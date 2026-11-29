@@ -1,0 +1,30 @@
+<resources>
+    <!-- Idioma por defecto: inglés. Traducciones en values-<idioma>/strings.xml -->
+    <string name="app_title">PetPal</string>
+    <string name="greeting">Hi! Tap the button and talk to me.</string>
+    <string name="offline">I can't connect right now. Let's try again in a little bit.</string>
+    <string name="need_mic">I need permission to use the microphone.</string>
+    <string name="no_stt">This device has no speech recognition. You can type to me instead.</string>
+    <string name="didnt_hear">I didn't quite hear you. Can you try again?</string>
+    <string name="too_many_requests">I need a little rest. Shall we talk again in a minute?</string>
+    <string name="not_authorized">I can't reach my brain. Please ask a grown-up for help.</string>
+    <string name="generic_error">Oops, I got a bit mixed up. Can you say that again?</string>
+    <string name="listening_hint">I'm listening…</string>
+    <string name="thinking">Hmm…</string>
+    <string name="type_placeholder">Type something…</string>
+    <string name="show_keyboard">⌨️ Type</string>
+    <string name="hide_keyboard">Hide keyboard</string>
+    <string name="talk">🎤 Talk</string>
+    <string name="done_talking">✋ Done</string>
+    <string name="pet_description">Your pet friend</string>
+    <string name="ttt_you_won">You won! 🎉</string>
+    <string name="ttt_pet_won">I won!</string>
+    <string name="ttt_draw">It's a draw!</string>
+    <string name="ttt_your_turn">Your turn ❌</string>
+    <string name="ttt_thinking">Let me think… ⭕</string>
+    <string name="game_exit">Exit</string>
+    <string name="cell_description">Cell %1$d: %2$s</string>
+    <string name="cell_empty">empty</string>
+    <string name="mark_x">cross</string>
+    <string name="mark_o">circle</string>
+</resources>

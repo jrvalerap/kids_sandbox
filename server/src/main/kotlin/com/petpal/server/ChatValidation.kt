@@ -1,0 +1,95 @@
+package com.petpal.server
+
+import com.petpal.protocol.ChatRequest
+import com.petpal.protocol.ChatTurn
+import com.petpal.protocol.Role
+
+/** Error de validación con un mensaje seguro para devolver al cliente. */
+class ValidationException(val safeMessage: String) : RuntimeException(safeMessage)
+
+object ChatValidation {
+    const val MAX_TURNS = 20
+    const val MAX_CHARS_PER_TURN = 1000
+    const val MAX_USER_NAME_CHARS = 40
+    const val MAX_BODY_BYTES = 64 * 1024L
+
+    private val LOCALE_REGEX = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$")
+
+    /**
+     * Valida la petición y devuelve una copia normalizada:
+     * - conserva solo los últimos [MAX_TURNS] turnos,
+     * - rechaza turnos de más de [MAX_CHARS_PER_TURN] caracteres,
+     * - quita etiquetas `[app_event]` falsificadas ([AppEvents.sanitize]),
+     * - exige que el último turno sea del usuario y no esté vacío,
+     * - valida el locale y sanea el nombre de usuario.
+     */
+    fun validate(request: ChatRequest): ChatRequest {
+        if (request.history.isEmpty()) throw ValidationException("History is empty.")
+        val trimmed = request.history.takeLast(MAX_TURNS)
+        if (trimmed.any { it.text.length > MAX_CHARS_PER_TURN }) {
+            throw ValidationException("A turn exceeds $MAX_CHARS_PER_TURN characters.")
+        }
+        val sanitized = trimmed.map(AppEvents::sanitize)
+        val last = sanitized.last()
+        if (last.role != Role.USER || last.text.isBlank()) {
+            throw ValidationException("The last turn must be a non-empty user turn.")
+        }
+        if (!LOCALE_REGEX.matches(request.locale)) {
+            throw ValidationException("Invalid locale.")
+        }
+        // Un nombre de cerebro desconocido no es un error: el router usará su cadena por defecto.
+        val brain = request.brain?.trim()?.lowercase()?.takeIf { BRAIN_ID_REGEX.matches(it) }
+        return request.copy(history = sanitized, userName = sanitizeUserName(request.userName), brain = brain)
+    }
+
+    private val BRAIN_ID_REGEX = Regex("^[a-z][a-z0-9_]{0,19}$")
+
+    /** Deja solo letras, espacios, guiones y apóstrofos; recorta longitud. Vacío -> null. */
+    fun sanitizeUserName(name: String?): String? {
+        if (name == null) return null
+        val cleaned = name.filter { it.isLetter() || it == ' ' || it == '-' || it == '\'' }
+            .trim()
+            .replace(Regex("\\s+"), " ")
+            .take(MAX_USER_NAME_CHARS)
+            .trim()
+        return cleaned.ifEmpty { null }
+    }
+}
+
+/** Notificaciones de la app enviadas como turno de usuario: `[app_event] game=<id> outcome=<resultado>`. */
+object AppEvents {
+    val EVENT_REGEX = Regex("^\\[app_event] game=[a-z_]+ outcome=(user_won|pet_won|draw|abandoned)$")
+
+    /**
+     * Anti-suplantación básica: un turno solo puede llevar la etiqueta `[app_event]` si es de
+     * usuario y coincide exactamente con [EVENT_REGEX]; en cualquier otro caso se quita la etiqueta.
+     */
+    fun sanitize(turn: ChatTurn): ChatTurn {
+        if (!turn.text.contains(Persona.APP_EVENT_TAG)) return turn
+        if (turn.role == Role.USER && EVENT_REGEX.matches(turn.text.trim())) return turn.copy(text = turn.text.trim())
+        return turn.copy(text = turn.text.replace(Persona.APP_EVENT_TAG, "").replace(Regex("\\s+"), " ").trim())
+    }
+}
+
+object HistoryMapping {
+    /**
+     * Prepara el historial para la API de mensajes: aplica [AppEvents.sanitize], descarta turnos
+     * vacíos, elimina los turnos iniciales de la mascota (la conversación debe empezar por el
+     * usuario) y fusiona turnos consecutivos del mismo rol (separados por salto de línea).
+     */
+    fun normalize(history: List<ChatTurn>): List<ChatTurn> {
+        val result = mutableListOf<ChatTurn>()
+        for (raw in history) {
+            val turn = AppEvents.sanitize(raw)
+            if (turn.text.isBlank()) continue
+            if (result.isEmpty() && turn.role != Role.USER) continue
+            val prev = result.lastOrNull()
+            if (prev != null && prev.role == turn.role) {
+                result[result.lastIndex] = prev.copy(text = prev.text + "\n" + turn.text)
+            } else {
+                result += turn
+            }
+        }
+        return result
+    }
+}

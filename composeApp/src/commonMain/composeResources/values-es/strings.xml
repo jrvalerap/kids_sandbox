@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_title">PetPal</string>
+    <string name="greeting">¡Hola! Toca el botón y háblame.</string>
+    <string name="offline">Ahora mismo no consigo conectarme. Probemos otra vez en un ratito.</string>
+    <string name="need_mic">Necesito permiso para usar el micrófono.</string>
+    <string name="no_stt">Este dispositivo no tiene reconocimiento de voz. Puedes escribirme.</string>
+    <string name="didnt_hear">No te he oído bien. ¿Lo intentas otra vez?</string>
+    <string name="too_many_requests">Necesito descansar un ratito. ¿Hablamos en un minuto?</string>
+    <string name="not_authorized">No consigo conectarme a mi cerebro. Pide ayuda a un adulto.</string>
+    <string name="generic_error">Uy, me he liado un poco. ¿Me lo repites?</string>
+    <string name="listening_hint">Te escucho…</string>
+    <string name="thinking">Mmm…</string>
+    <string name="type_placeholder">Escríbele algo…</string>
+    <string name="show_keyboard">⌨️ Escribir</string>
+    <string name="hide_keyboard">Ocultar teclado</string>
+    <string name="talk">🎤 Hablar</string>
+    <string name="done_talking">✋ Listo</string>
+    <string name="pet_description">Tu mascota amiga</string>
+    <string name="ttt_you_won">¡Ganaste! 🎉</string>
+    <string name="ttt_pet_won">¡Gané yo!</string>
+    <string name="ttt_draw">¡Empate!</string>
+    <string name="ttt_your_turn">Tu turno ❌</string>
+    <string name="ttt_thinking">Estoy pensando… ⭕</string>
+    <string name="game_exit">Salir</string>
+    <string name="cell_description">Casilla %1$d: %2$s</string>
+    <string name="cell_empty">vacía</string>
+    <string name="mark_x">equis</string>
+    <string name="mark_o">círculo</string>
+</resources>

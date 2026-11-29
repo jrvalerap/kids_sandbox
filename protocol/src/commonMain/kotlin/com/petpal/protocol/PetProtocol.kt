@@ -1,0 +1,96 @@
+package com.petpal.protocol
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * Contrato de red entre la app y el backend de PetPal.
+ *
+ * - El cliente envía [ChatRequest] (historial completo; el backend no guarda estado).
+ * - El backend responde un stream NDJSON: una línea JSON por [ChatEvent].
+ *
+ * Versionado: cualquier cambio incompatible incrementa [PROTOCOL_VERSION] y la ruta (/v1 -> /v2).
+ */
+const val PROTOCOL_VERSION = 1
+const val CHAT_PATH = "/v1/chat"
+const val NDJSON_CONTENT_TYPE = "application/x-ndjson"
+
+val PetJson: Json = Json {
+    ignoreUnknownKeys = true      // tolerante a campos nuevos (compatibilidad hacia adelante)
+    encodeDefaults = true
+    classDiscriminator = "type"
+}
+
+@Serializable
+enum class Role { @SerialName("user") USER, @SerialName("pet") PET }
+
+@Serializable
+data class ChatTurn(val role: Role, val text: String)
+
+@Serializable
+data class ChatRequest(
+    val history: List<ChatTurn>,
+    /** Idioma preferido BCP-47 (p. ej. "es-ES"); la mascota responde en ese idioma. */
+    val locale: String = "es-ES",
+    /** Nombre o apodo del usuario, si lo dio. Opcional y nunca obligatorio. */
+    val userName: String? = null,
+    /**
+     * Cerebro (proveedor de IA) preferido, p. ej. "claude" u "openai". Opcional: si falta o el
+     * servidor no lo tiene habilitado, se usa su cadena por defecto (con respaldo automático).
+     */
+    val brain: String? = null,
+)
+
+/** Emociones que la mascota puede expresar. El backend las expone al modelo como herramienta. */
+@Serializable
+enum class Emotion {
+    @SerialName("neutral") NEUTRAL,
+    @SerialName("happy") HAPPY,
+    @SerialName("excited") EXCITED,
+    @SerialName("curious") CURIOUS,
+    @SerialName("sad") SAD,
+    @SerialName("sleepy") SLEEPY,
+    @SerialName("surprised") SURPRISED;
+
+    val wireName: String get() = name.lowercase()
+
+    companion object {
+        fun fromWire(value: String): Emotion? = entries.firstOrNull { it.wireName == value }
+    }
+}
+
+/** Juegos que la mascota puede lanzar. Añadir un juego = nuevo valor aquí + implementación en la app. */
+@Serializable
+enum class GameId {
+    @SerialName("tic_tac_toe") TIC_TAC_TOE;
+
+    val wireName: String get() = name.lowercase()
+
+    companion object {
+        fun fromWire(value: String): GameId? = entries.firstOrNull { it.wireName == value }
+    }
+}
+
+@Serializable
+sealed interface ChatEvent {
+    /** Fragmento de texto de la respuesta (streaming). */
+    @Serializable @SerialName("text")
+    data class TextDelta(val text: String) : ChatEvent
+
+    /** La mascota cambia de emoción (resultado de la herramienta set_emotion). */
+    @Serializable @SerialName("emotion")
+    data class EmotionChanged(val emotion: Emotion) : ChatEvent
+
+    /** La mascota propone abrir un juego (herramienta start_game). */
+    @Serializable @SerialName("start_game")
+    data class StartGame(val game: GameId) : ChatEvent
+
+    /** Fin de la respuesta. */
+    @Serializable @SerialName("done")
+    data object Done : ChatEvent
+
+    /** Error recuperable; [userMessage] es apto para decirlo en voz alta. */
+    @Serializable @SerialName("error")
+    data class Error(val code: String, val userMessage: String) : ChatEvent
+}

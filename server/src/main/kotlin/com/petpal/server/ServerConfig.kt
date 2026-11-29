@@ -1,0 +1,58 @@
+package com.petpal.server
+
+import org.slf4j.LoggerFactory
+
+/**
+ * Configuración del backend leída de variables de entorno.
+ *
+ * Las claves (ANTHROPIC_API_KEY, OPENAI_API_KEY) no se guardan aquí: las leen los SDK y nunca se registran en logs.
+ */
+data class ServerConfig(
+    val port: Int = DEFAULT_PORT,
+    val model: String = DEFAULT_MODEL,
+    val appToken: String = DEV_TOKEN,
+    val devMode: Boolean = true,
+    val rateLimitPerMinute: Int = DEFAULT_RATE_LIMIT,
+    /** Cerebros en orden de preferencia: el primero es el principal, el resto respaldo (PET_BRAINS). */
+    val brainOrder: List<String> = listOf(BRAIN_CLAUDE),
+    /** Modelo de OpenAI (OPENAI_MODEL). Obligatorio para habilitar ese cerebro. */
+    val openaiModel: String? = null,
+    /** Esfuerzo de razonamiento de OpenAI (OPENAI_REASONING_EFFORT); null = no enviarlo ("omit"). */
+    val openaiReasoningEffort: String? = DEFAULT_OPENAI_REASONING_EFFORT,
+) {
+    companion object {
+        const val DEFAULT_PORT = 8080
+        const val DEFAULT_MODEL = "claude-opus-5-5"
+        const val DEFAULT_RATE_LIMIT = 20
+        const val DEV_TOKEN = "dev-token"
+        const val BRAIN_CLAUDE = "claude"
+        const val BRAIN_OPENAI = "openai"
+        const val DEFAULT_OPENAI_REASONING_EFFORT = "none"
+
+        private val log = LoggerFactory.getLogger(ServerConfig::class.java)
+
+        fun fromEnv(env: Map<String, String> = System.getenv()): ServerConfig {
+            val token = env["APP_TOKEN"]?.takeIf { it.isNotBlank() }
+            if (token == null) {
+                log.warn("APP_TOKEN no está definido: modo desarrollo con el token por defecto. No usar así en producción.")
+            }
+            val brains = env["PET_BRAINS"]?.split(",")?.map { it.trim().lowercase() }?.filter { it.isNotEmpty() }?.distinct()
+                ?.takeIf { it.isNotEmpty() } ?: listOf(BRAIN_CLAUDE)
+            return ServerConfig(
+                port = env["PORT"]?.toIntOrNull() ?: DEFAULT_PORT,
+                // CLAUDE_MODEL; se acepta PET_MODEL por compatibilidad con la primera versión.
+                model = (env["CLAUDE_MODEL"] ?: env["PET_MODEL"])?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL,
+                appToken = token ?: DEV_TOKEN,
+                devMode = token == null,
+                rateLimitPerMinute = env["RATE_LIMIT_PER_MINUTE"]?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_RATE_LIMIT,
+                brainOrder = brains,
+                openaiModel = env["OPENAI_MODEL"]?.takeIf { it.isNotBlank() },
+                openaiReasoningEffort = when (val v = env["OPENAI_REASONING_EFFORT"]?.trim()?.lowercase()) {
+                    null, "" -> DEFAULT_OPENAI_REASONING_EFFORT
+                    "omit" -> null
+                    else -> v
+                },
+            )
+        }
+    }
+}

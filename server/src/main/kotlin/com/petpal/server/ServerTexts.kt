@@ -1,0 +1,38 @@
+package com.petpal.server
+
+/** Textos que el servidor puede decir en voz alta (vía ChatEvent), por idioma. */
+data class ServerTexts(
+    val refusalRedirect: String,
+    val upstreamRateLimited: String,
+    val upstreamError: String,
+    val networkError: String,
+    val internalError: String,
+) {
+    companion object {
+        const val FALLBACK_LANGUAGE = "en"
+
+        /** Añadir un idioma = una entrada más en esta tabla. */
+        private val TABLE: Map<String, ServerTexts> = mapOf(
+            "en" to ServerTexts(
+                refusalRedirect = "Let's talk about something else. Want to play a game?",
+                upstreamRateLimited = "I'm a little tired. Can you tell me again in a moment?",
+                upstreamError = "Oops, my thoughts got tangled. Shall we try again?",
+                networkError = "I couldn't hear you well, the connection seems to be gone. Shall we try again?",
+                internalError = "Oops, something went wrong. Shall we try again?",
+            ),
+            "es" to ServerTexts(
+                refusalRedirect = "Mejor hablemos de otra cosa. ¿Jugamos a algo?",
+                upstreamRateLimited = "Estoy un poquito cansado. ¿Me lo repites en un momento?",
+                upstreamError = "Uy, se me enredaron las ideas. ¿Lo intentamos otra vez?",
+                networkError = "No te escuché bien, parece que se fue la conexión. ¿Probamos de nuevo?",
+                internalError = "Uy, algo salió mal. ¿Lo intentamos otra vez?",
+            ),
+        )
+
+        /** Usa el subtag de idioma del BCP-47 ("es-ES" -> "es"); idioma desconocido -> inglés. */
+        fun forLocale(locale: String?): ServerTexts {
+            val language = locale?.substringBefore('-')?.substringBefore('_')?.lowercase()
+            return TABLE[language] ?: TABLE.getValue(FALLBACK_LANGUAGE)
+        }
+    }
+}

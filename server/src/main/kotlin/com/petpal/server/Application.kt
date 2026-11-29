@@ -1,0 +1,130 @@
+package com.petpal.server
+
+import com.petpal.protocol.CHAT_PATH
+import com.petpal.protocol.ChatEvent
+import com.petpal.protocol.ChatRequest
+import com.petpal.protocol.NDJSON_CONTENT_TYPE
+import com.petpal.protocol.PetJson
+import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.calllogging.CallLogging
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.origin
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.receive
+import io.ktor.server.response.respondText
+import io.ktor.server.response.respondTextWriter
+import io.ktor.server.routing.get
+import io.ktor.server.routing.post
+import io.ktor.server.routing.routing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
+import org.slf4j.LoggerFactory
+import org.slf4j.event.Level
+import java.security.MessageDigest
+
+private val log = LoggerFactory.getLogger("com.petpal.server.Application")
+
+fun main() {
+    val config = ServerConfig.fromEnv()
+    val brain = BrainRouter(BrainFactory.build(config))
+    log.info("PetPal server en puerto {} (cerebros {}, devMode={})", config.port, brain.enabledBrains, config.devMode)
+    embeddedServer(Netty, port = config.port, host = "0.0.0.0") {
+        module(config, brain)
+    }.start(wait = true)
+}
+
+/** Excepciones HTTP propias con mensaje seguro. */
+class HttpError(val status: HttpStatusCode, val code: String, val safeMessage: String) : RuntimeException(code)
+
+fun Application.module(
+    config: ServerConfig,
+    brain: PetBrainService,
+    rateLimiter: RateLimiter = RateLimiter(config.rateLimitPerMinute),
+) {
+    install(ContentNegotiation) { json(PetJson) }
+    install(CallLogging) {
+        level = Level.INFO
+        // Formato propio: sin cabeceras ni cuerpo (nunca token ni contenido).
+        format { call -> "${call.response.status()?.value} ${call.request.local.method.value} ${call.request.local.uri.substringBefore('?')}" }
+    }
+    install(StatusPages) {
+        exception<HttpError> { call, e -> call.respondError(e.status, e.code, e.safeMessage) }
+        exception<ValidationException> { call, e -> call.respondError(HttpStatusCode.BadRequest, "invalid_request", e.safeMessage) }
+        exception<BadRequestException> { call, _ -> call.respondError(HttpStatusCode.BadRequest, "invalid_request", "Malformed request.") }
+        exception<ContentTransformationException> { call, _ -> call.respondError(HttpStatusCode.BadRequest, "invalid_request", "Malformed request.") }
+        exception<Throwable> { call, e ->
+            if (e is CancellationException) throw e
+            log.error("Error no controlado: {}", e.javaClass.simpleName)
+            call.respondError(HttpStatusCode.InternalServerError, "internal_error", "Internal error.")
+        }
+    }
+
+    routing {
+        get("/health") {
+            // Expone qué cerebros hay habilitados (sin modelos ni detalles de configuración).
+            val brains = (brain as? BrainRouter)?.enabledBrains.orEmpty()
+            call.respondText(
+                PetJson.encodeToString(HealthBody.serializer(), HealthBody("ok", brains)),
+                ContentType.Application.Json,
+            )
+        }
+
+        post(CHAT_PATH) {
+            val clientKey = call.request.origin.remoteHost
+            if (!rateLimiter.tryAcquire(clientKey)) {
+                throw HttpError(HttpStatusCode.TooManyRequests, "rate_limited", "Too many requests. Please wait a moment.")
+            }
+            if (!call.hasValidToken(config.appToken)) {
+                throw HttpError(HttpStatusCode.Unauthorized, "unauthorized", "Unauthorized.")
+            }
+            val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+            if (contentLength != null && contentLength > ChatValidation.MAX_BODY_BYTES) {
+                throw HttpError(HttpStatusCode.PayloadTooLarge, "payload_too_large", "Request too large.")
+            }
+
+            val request = ChatValidation.validate(call.receive<ChatRequest>())
+
+            call.respondTextWriter(ContentType.parse(NDJSON_CONTENT_TYPE)) {
+                brain.reply(request)
+                    .catch { e ->
+                        if (e is CancellationException) throw e
+                        log.error("Fallo en el cerebro: {}", e.javaClass.simpleName)
+                        emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
+                    }
+                    .collect { event ->
+                        write(PetJson.encodeToString(ChatEvent.serializer(), event))
+                        write("\n")
+                        flush()
+                    }
+            }
+        }
+    }
+}
+
+private fun ApplicationCall.hasValidToken(expected: String): Boolean {
+    val header = request.headers[HttpHeaders.Authorization] ?: return false
+    if (!header.startsWith("Bearer ", ignoreCase = true)) return false
+    val provided = header.substring(7).trim()
+    return MessageDigest.isEqual(provided.toByteArray(), expected.toByteArray())
+}
+
+private suspend fun ApplicationCall.respondError(status: HttpStatusCode, code: String, message: String) {
+    val body = PetJson.encodeToString(ErrorBody.serializer(), ErrorBody(code, message))
+    respondText(body, ContentType.Application.Json, status)
+}
+
+@kotlinx.serialization.Serializable
+data class ErrorBody(val error: String, val message: String)
+
+@kotlinx.serialization.Serializable
+data class HealthBody(val status: String, val brains: List<String>)
