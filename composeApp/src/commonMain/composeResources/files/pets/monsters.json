@@ -4,7 +4,7 @@
   "pets": [
     {
       "id": "monsters_pompi",
-      "name": {"es": "Pompi", "en": "Pompi"},
+      "name": {"es": "Cosqui", "en": "Tickly"},
       "desc": {"es": "Bola de pelusa con cuernitos suaves. Se esponja si le hacen cosquillas.", "en": "A fluffball with soft little horns. It puffs up when you tickle it."},
       "tag": {"es": "Peludo", "en": "Fluffy"},
       "outline": true, "faceDy": -4,
