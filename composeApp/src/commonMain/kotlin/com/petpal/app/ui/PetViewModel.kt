@@ -42,6 +42,7 @@ class PetViewModel(
     catalogLoader: suspend () -> PetCatalog,
     texts: PetTexts = ResourcePetTexts,
     private val gameSounds: GameSounds = GameSounds.None,
+    private val themeStore: ThemeStore = ThemeStore.InMemory,
 ) : ViewModel() {
 
     private val controller = PetController(brain, stt, tts, singer, texts, viewModelScope, config)
@@ -50,6 +51,10 @@ class PetViewModel(
 
     private val _skins = MutableStateFlow(SkinsUiState())
     val skins: StateFlow<SkinsUiState> = _skins.asStateFlow()
+
+    private val _theme = MutableStateFlow(AppTheme.fromId(themeStore.load()))
+    /** Tema visual elegido (se recuerda en el dispositivo). */
+    val theme: StateFlow<AppTheme> = _theme.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -71,6 +76,11 @@ class PetViewModel(
         val skin = _skins.value.catalog?.find(id) ?: return
         skinStore.save(id)
         _skins.update { it.copy(selected = skin) }
+    }
+
+    fun selectTheme(theme: AppTheme) {
+        themeStore.save(theme.id)
+        _theme.value = theme
     }
 
     override fun onCleared() {

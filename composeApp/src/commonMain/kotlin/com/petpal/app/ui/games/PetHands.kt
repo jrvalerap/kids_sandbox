@@ -126,9 +126,9 @@ private fun DrawScope.drawMitten(center: Offset, color: Color, degrees: Float) {
     rotate(degrees, pivot = center) {
         val thumb = center + Offset(-11f, -4f)
         drawCircle(color, 6f, thumb)
-        drawCircle(INK, 6f, thumb, style = Stroke(3f))
+        drawCircle(INK, 6f, thumb, style = STROKE_3)
         drawCircle(color, 13f, center)
-        drawCircle(INK, 13f, center, style = Stroke(4f))
+        drawCircle(INK, 13f, center, style = STROKE_4)
     }
 }
 
@@ -136,9 +136,9 @@ private fun DrawScope.drawMitten(center: Offset, color: Color, degrees: Float) {
 private fun DrawScope.drawPointingHand(center: Offset, color: Color) {
     val finger = Offset(center.x + 6f, center.y - 5f)
     drawRoundRect(color, finger, Size(18f, 8f), CornerRadius(4f))
-    drawRoundRect(INK, finger, Size(18f, 8f), CornerRadius(4f), style = Stroke(3f))
+    drawRoundRect(INK, finger, Size(18f, 8f), CornerRadius(4f), style = STROKE_3)
     drawCircle(color, 12f, center)
-    drawCircle(INK, 12f, center, style = Stroke(4f))
+    drawCircle(INK, 12f, center, style = STROKE_4)
 }
 
 /** Estrella de «¡pum!» (amarilla, de dibujo animado). */
@@ -153,14 +153,14 @@ private fun DrawScope.drawBurst(center: Offset, radius: Float) {
     }
     path.close()
     drawPath(path, Color(0xFFFFD84D))
-    drawPath(path, Color(0xFFFF8C2A), style = Stroke(2.5f))
+    drawPath(path, Color(0xFFFF8C2A), style = STROKE_2_5)
 }
 
 /** Bala de juguete dorada. */
 private fun DrawScope.drawBullet(center: Offset, alpha: Float) {
     val a = alpha.coerceIn(0f, 1f)
     drawRoundRect(Color(0xFFFFC93C).copy(alpha = a), center - Offset(4f, 7f), Size(8f, 14f), CornerRadius(4f))
-    drawRoundRect(INK.copy(alpha = a), center - Offset(4f, 7f), Size(8f, 14f), CornerRadius(4f), style = Stroke(2f))
+    drawRoundRect(INK.copy(alpha = a), center - Offset(4f, 7f), Size(8f, 14f), CornerRadius(4f), style = STROKE_2)
 }
 
 /** Espejo reflector (óvalo plateado con un destello que lo recorre). */
@@ -169,7 +169,7 @@ private fun DrawScope.drawMirror(center: Offset, shine: Float) {
     val topLeft = center - Offset(size.width / 2f, size.height / 2f)
     drawOval(Color(0xFFB98A4E), topLeft - Offset(4f, 4f), Size(size.width + 8f, size.height + 8f))
     drawOval(Color(0xFFE4F1F7), topLeft, size)
-    drawOval(INK, topLeft - Offset(4f, 4f), Size(size.width + 8f, size.height + 8f), style = Stroke(3.5f))
+    drawOval(INK, topLeft - Offset(4f, 4f), Size(size.width + 8f, size.height + 8f), style = STROKE_3_5)
     val x = topLeft.x + 8f + shine * (size.width - 16f)
     drawLine(Color.White, Offset(x - 5f, center.y + 10f), Offset(x + 5f, center.y - 10f), strokeWidth = 4f)
     drawLine(Color.White.copy(alpha = 0.7f), Offset(x + 3f, center.y + 8f), Offset(x + 9f, center.y - 4f), strokeWidth = 2.5f)
@@ -179,8 +179,15 @@ private fun DrawScope.drawMirror(center: Offset, shine: Float) {
 private fun DrawScope.drawShield(center: Offset, wobble: Float) {
     rotate(wobble, pivot = center) {
         drawCircle(Color(0xFF8FC9F0), 24f, center)
-        drawCircle(INK, 24f, center, style = Stroke(4f))
+        drawCircle(INK, 24f, center, style = STROKE_4)
         drawCircle(Color(0xFFDFF1FC), 15f, center)
         drawBurst(center, 8f)
     }
 }
+
+// Trazos creados una sola vez (antes, uno nuevo en cada frame).
+private val STROKE_2 = Stroke(2f)
+private val STROKE_2_5 = Stroke(2.5f)
+private val STROKE_3 = Stroke(3f)
+private val STROKE_3_5 = Stroke(3.5f)
+private val STROKE_4 = Stroke(4f)

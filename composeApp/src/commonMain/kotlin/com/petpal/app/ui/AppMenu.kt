@@ -1,6 +1,8 @@
 package com.petpal.app.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +11,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,57 +38,129 @@ import com.petpal.app.resources.close
 import com.petpal.app.resources.language
 import com.petpal.app.resources.language_system
 import com.petpal.app.resources.menu
+import com.petpal.app.resources.theme
+import com.petpal.app.resources.theme_classic
+import com.petpal.app.resources.theme_sky
+import com.petpal.app.resources.theme_warm
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Menú de la pantalla principal: cambiar mascota e idioma. */
+/** Menú de la pantalla principal: cambiar mascota, idioma y tema (estos dos, cosa de adultos). */
 @Composable
-fun AppMenu(onChangePet: () -> Unit, changePetEnabled: Boolean, language: LanguageSettings) {
+fun AppMenu(
+    onChangePet: () -> Unit,
+    changePetEnabled: Boolean,
+    language: LanguageSettings,
+    theme: AppTheme,
+    onThemeSelected: (AppTheme) -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     var choosingLanguage by remember { mutableStateOf(false) }
+    var choosingTheme by remember { mutableStateOf(false) }
     val menuLabel = stringResource(Res.string.menu)
 
     Box {
         TextButton(onClick = { open = true }, modifier = Modifier.size(56.dp).semantics { contentDescription = menuLabel }) {
-            Text("⋮", fontSize = 28.sp, color = PetColors.Ink)
+            Text("⋮", fontSize = 28.sp, color = PetColors.ink)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(stringResource(Res.string.change_pet), fontSize = 18.sp) },
+                text = { Text("🎨  " + stringResource(Res.string.change_pet), style = MaterialTheme.typography.titleSmall) },
                 enabled = changePetEnabled,
                 onClick = { open = false; onChangePet() },
+                modifier = Modifier.heightIn(min = 52.dp),
             )
             DropdownMenuItem(
-                text = { Text(stringResource(Res.string.language), fontSize = 18.sp) },
+                text = { Text("🌐  " + stringResource(Res.string.language), style = MaterialTheme.typography.titleSmall) },
                 onClick = { open = false; choosingLanguage = true },
+                modifier = Modifier.heightIn(min = 52.dp),
+            )
+            DropdownMenuItem(
+                text = { Text("🖌️  " + stringResource(Res.string.theme), style = MaterialTheme.typography.titleSmall) },
+                onClick = { open = false; choosingTheme = true },
+                modifier = Modifier.heightIn(min = 52.dp),
             )
         }
     }
 
     if (choosingLanguage) {
         val current = language.current
-        AlertDialog(
-            onDismissRequest = { choosingLanguage = false },
-            title = { Text(stringResource(Res.string.language)) },
-            text = {
-                Column {
-                    LANGUAGE_OPTIONS.forEach { option ->
-                        val selected = option.tag == current
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .selectable(selected = selected, role = Role.RadioButton) {
-                                    choosingLanguage = false
-                                    if (!selected) language.set(option.tag) // recarga la pantalla en el nuevo idioma
-                                }
-                                .padding(horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
-                            Text(option.nativeName ?: stringResource(Res.string.language_system), fontSize = 18.sp, modifier = Modifier.padding(start = 12.dp))
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { choosingLanguage = false }) { Text(stringResource(Res.string.close)) } },
-        )
+        ChoiceDialog(
+            title = stringResource(Res.string.language),
+            onDismiss = { choosingLanguage = false },
+        ) {
+            LANGUAGE_OPTIONS.forEach { option ->
+                val selected = option.tag == current
+                ChoiceRow(
+                    selected = selected,
+                    label = option.nativeName ?: stringResource(Res.string.language_system),
+                    onClick = {
+                        choosingLanguage = false
+                        if (!selected) language.set(option.tag) // recarga la pantalla en el nuevo idioma
+                    },
+                )
+            }
+        }
+    }
+
+    if (choosingTheme) {
+        ChoiceDialog(
+            title = stringResource(Res.string.theme),
+            onDismiss = { choosingTheme = false },
+        ) {
+            AppTheme.entries.forEach { option ->
+                ChoiceRow(
+                    selected = option == theme,
+                    label = stringResource(themeName(option)),
+                    onClick = { choosingTheme = false; onThemeSelected(option) },
+                    trailing = { ThemeSwatch(option) },
+                )
+            }
+        }
+    }
+}
+
+private fun themeName(theme: AppTheme): StringResource = when (theme) {
+    AppTheme.WARM -> Res.string.theme_warm
+    AppTheme.SKY -> Res.string.theme_sky
+    AppTheme.CLASSIC -> Res.string.theme_classic
+}
+
+/** Muestra de los colores de un tema: fondo, principal y dos acentos. */
+@Composable
+private fun ThemeSwatch(theme: AppTheme) {
+    val p = PetPalette.of(theme)
+    Row(
+        Modifier.background(p.background, RoundedCornerShape(50)).border(1.dp, p.outline, RoundedCornerShape(50)).padding(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(p.primary, p.success, p.tertiary).forEach { color ->
+            Box(Modifier.size(18.dp).background(color, CircleShape))
+        }
+    }
+}
+
+@Composable
+private fun ChoiceDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, style = MaterialTheme.typography.headlineSmall) },
+        text = { Column { content() } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.close)) } },
+        containerColor = PetColors.surface,
+    )
+}
+
+@Composable
+private fun ChoiceRow(selected: Boolean, label: String, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp).weight(1f))
+        trailing?.invoke()
     }
 }

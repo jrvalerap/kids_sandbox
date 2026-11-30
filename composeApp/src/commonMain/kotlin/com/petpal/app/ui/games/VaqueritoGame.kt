@@ -1,11 +1,30 @@
 package com.petpal.app.ui.games
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.Role
+import com.petpal.app.resources.vaq_hint_block
+import com.petpal.app.resources.vaq_hint_none
+import com.petpal.app.resources.vaq_hint_reflect
+import com.petpal.app.resources.vaq_hint_reload
+import com.petpal.app.resources.vaq_hint_shoot
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +34,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -274,23 +290,47 @@ fun VaqueritoGame(
     val petName = skin?.name?.forLocale(Locale.current.toLanguageTag()) ?: "🐾" // el catálogo carga en milisegundos
     val canChoose = stage == Stage.CHOOSING && game.awaitingUser
     val outcome = if (game.matchWinner == Duelist.USER) GameOutcome.USER_WON else GameOutcome.PET_WON
+    val c = PetColors
 
     Column(
         modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(stringResource(Res.string.vaq_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink)
-            TextButton(onClick = { matchKey++ }) { Text(stringResource(Res.string.vaq_restart)) }
+        // Barra superior: salir, título y reiniciar (acciones secundarias, discretas).
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(
+                // Al salir tras terminar, Pipo comenta el resultado; antes de terminar cuenta como abandonada.
+                onClick = { onFinished(if (stage == Stage.FINISHED) outcome else GameOutcome.ABANDONED) },
+                modifier = Modifier.heightIn(min = 48.dp),
+                border = BorderStroke(1.5.dp, c.outline),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+            ) { Text("← " + stringResource(Res.string.game_exit), color = c.ink, style = MaterialTheme.typography.labelMedium) }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(Res.string.vaq_title), style = MaterialTheme.typography.titleLarge, color = c.ink, maxLines = 1)
+                // La meta («gana quien llegue a N») se lee en las estrellas de cada tarjeta y para lectores de pantalla.
+                val goal = stringResource(Res.string.vaq_goal, game.rules.roundsToWin)
+                Text(
+                    stringResource(Res.string.vaq_round_turn, game.round, game.turnNumber),
+                    style = MaterialTheme.typography.labelSmall, color = c.inkSoft, maxLines = 1,
+                    modifier = Modifier.semantics { contentDescription = goal },
+                )
+            }
+            val restartLabel = stringResource(Res.string.vaq_restart)
+            OutlinedButton(
+                onClick = { matchKey++ },
+                modifier = Modifier.size(48.dp).semantics { contentDescription = restartLabel },
+                border = BorderStroke(1.5.dp, c.outline),
+                contentPadding = PaddingValues(0.dp),
+            ) { Text("↻", color = c.ink, style = MaterialTheme.typography.titleMedium) }
         }
         DifficultyPicker(difficulty, onSelect = { difficulty = it })
-        Scoreboard(game, petName)
 
-        // Mensaje del turno (se anuncia a lectores de pantalla).
-        Box(
+        // Mensaje del turno (se anuncia a lectores de pantalla). Al terminar lo dice la tarjeta final.
+        if (stage != Stage.FINISHED) Box(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .background(PetColors.Bubble, RoundedCornerShape(20.dp))
+                .background(c.surface, RoundedCornerShape(20.dp))
+                .border(1.5.dp, c.outline.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                 .padding(10.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             contentAlignment = Alignment.Center,
@@ -300,68 +340,76 @@ fun VaqueritoGame(
             } else {
                 Text(
                     text = messageFor(stage, game, petName),
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.titleMedium, color = c.ink, textAlign = TextAlign.Center,
                 )
             }
         }
 
-        // Los dos vaqueros enfrentados, con la bala de juguete volando por encima.
+        // Duelo simétrico: Pipo a la izquierda, el niño a la derecha, con la bala de juguete por encima.
         Box(Modifier.fillMaxWidth().weight(1f)) {
-            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1.3f).fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ActionBadge(
-                        // Hasta que el niño elige se ve «❓»: Pipo ya eligió pero no lo enseña.
-                        text = if (stage == Stage.CHOOSING) "❓" else game.lastTurn?.pet?.let(::emojiFor) ?: "❓",
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth()) {
-                        if (skin != null) {
-                            val graphics = remember(skin.id) { SkinGraphics(skin) }
-                            PetAvatar(graphics, phase, emotion, Modifier.fillMaxSize(), description = petName)
-                            PetHands(gesture, remember(skin.id) { hexColor(skin.colors.body) }, Modifier.fillMaxSize())
-                        }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DuelistCard(
+                    name = petName,
+                    badge = if (stage == Stage.CHOOSING) "❓" else game.lastTurn?.pet?.let(::emojiFor) ?: "❓",
+                    game = game, who = Duelist.PET,
+                    winner = stage == Stage.FINISHED && game.matchWinner == Duelist.PET,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    if (skin != null) {
+                        val graphics = remember(skin.id) { SkinGraphics(skin) }
+                        PetAvatar(graphics, phase, emotion, Modifier.fillMaxSize(), description = petName)
+                        PetHands(gesture, remember(skin.id) { hexColor(skin.colors.body) }, Modifier.fillMaxSize())
                     }
-                    Resources(petName, game, Duelist.PET)
                 }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    val userAction = game.lastTurn?.user
-                    ActionBadge(text = if (stage == Stage.CHOOSING || userAction == null) "🤠" else emojiFor(userAction), big = true)
-                    Text(stringResource(Res.string.vaq_you), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink)
-                    Resources(stringResource(Res.string.vaq_you), game, Duelist.USER)
+                val userAction = game.lastTurn?.user
+                DuelistCard(
+                    name = stringResource(Res.string.vaq_you),
+                    badge = if (stage == Stage.CHOOSING || userAction == null) "🤠" else emojiFor(userAction),
+                    game = game, who = Duelist.USER,
+                    winner = stage == Stage.FINISHED && game.matchWinner == Duelist.USER,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) {
+                    Text("🤠", fontSize = 64.sp, modifier = Modifier.align(Alignment.Center))
                 }
             }
             shot?.let { ShotOverlay(it, shotProgress.value, Modifier.fillMaxSize()) }
         }
 
-        History(game, petName)
-
-        // Botones grandes (2×2, ≥ 64 dp, pensados para niños). Las acciones no disponibles se ven apagadas.
-        val reflectorLeft = game.reflectorUsesLeft(Duelist.USER)
-        val actions = DuelAction.entries.filter { it != DuelAction.REFLECT || rules.reflectorEnabled }
-        for (row in actions.chunked(2)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (action in row) {
-                    val label = stringResource(labelFor(action)) +
-                        if (action == DuelAction.REFLECT && reflectorLeft != null) " ($reflectorLeft)" else ""
-                    ActionButton(
-                        emoji = emojiFor(action),
-                        label = label,
-                        enabled = canChoose && game.isLegal(Duelist.USER, action),
-                        onClick = { choices.trySend(action) },
-                        modifier = Modifier.weight(1f),
-                    )
+        if (stage == Stage.FINISHED) {
+            MatchEndCard(game, petName)
+            Button(
+                onClick = { matchKey++ },
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                shape = RoundedCornerShape(32.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
+            ) { Text("↻  " + stringResource(Res.string.vaq_play_again), style = MaterialTheme.typography.labelLarge) }
+        } else {
+            History(game, petName)
+            // Botones grandes (2×2, ≥ 64 dp): cada acción con su color, icono y una pista corta.
+            val reflectorLeft = game.reflectorUsesLeft(Duelist.USER)
+            val actions = DuelAction.entries.filter { it != DuelAction.REFLECT || rules.reflectorEnabled }
+            for (row in actions.chunked(2)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    for (action in row) {
+                        ActionButton(
+                            action = action,
+                            hint = when (action) {
+                                DuelAction.RELOAD -> stringResource(Res.string.vaq_hint_reload)
+                                DuelAction.SHOOT -> stringResource(Res.string.vaq_hint_shoot)
+                                DuelAction.BLOCK -> stringResource(Res.string.vaq_hint_block)
+                                DuelAction.REFLECT -> when (reflectorLeft) {
+                                    null -> stringResource(Res.string.vaq_hint_block)
+                                    0 -> stringResource(Res.string.vaq_hint_none)
+                                    else -> stringResource(Res.string.vaq_hint_reflect, reflectorLeft)
+                                }
+                            },
+                            enabled = canChoose && game.isLegal(Duelist.USER, action),
+                            onClick = { choices.trySend(action) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (stage == Stage.FINISHED) {
-                Button(onClick = { matchKey++ }, colors = ButtonDefaults.buttonColors(containerColor = PetColors.Accent)) {
-                    Text(stringResource(Res.string.vaq_play_again))
-                }
-            }
-            // Al salir tras terminar, Pipo comenta el resultado; antes de terminar cuenta como abandonada.
-            OutlinedButton(onClick = {
-                onFinished(if (stage == Stage.FINISHED) outcome else GameOutcome.ABANDONED)
-            }) { Text(stringResource(Res.string.game_exit)) }
         }
     }
 }
@@ -369,23 +417,31 @@ fun VaqueritoGame(
 @Composable
 private fun DifficultyPicker(selected: Difficulty, onSelect: (Difficulty) -> Unit) {
     val label = stringResource(Res.string.vaq_difficulty)
+    val c = PetColors
     Row(Modifier.semantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (d in Difficulty.entries) {
-            FilterChip(
-                selected = d == selected,
-                onClick = { onSelect(d) },
-                label = {
-                    Text(
-                        stringResource(
-                            when (d) {
-                                Difficulty.EASY -> Res.string.vaq_difficulty_easy
-                                Difficulty.NORMAL -> Res.string.vaq_difficulty_normal
-                                Difficulty.HARD -> Res.string.vaq_difficulty_hard
-                            },
-                        ),
-                    )
-                },
-            )
+            val on = d == selected
+            Box(
+                Modifier.heightIn(min = 44.dp)
+                    .background(if (on) c.primaryContainer else c.surface, RoundedCornerShape(50))
+                    .border(if (on) 2.dp else 1.dp, if (on) c.primary else c.outline, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .selectable(selected = on, role = Role.RadioButton) { onSelect(d) }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    (if (on) "✓ " else "") + stringResource(
+                        when (d) {
+                            Difficulty.EASY -> Res.string.vaq_difficulty_easy
+                            Difficulty.NORMAL -> Res.string.vaq_difficulty_normal
+                            Difficulty.HARD -> Res.string.vaq_difficulty_hard
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (on) c.onPrimaryContainer else c.ink,
+                )
+            }
         }
     }
 }
@@ -393,118 +449,178 @@ private fun DifficultyPicker(selected: Difficulty, onSelect: (Difficulty) -> Uni
 /** Canto con la sílaba actual resaltada: «VA · que · ri · to». */
 @Composable
 private fun ChantText(syllables: List<String>, beat: Int) {
+    val c = PetColors
     val text = buildAnnotatedString {
         syllables.forEachIndexed { i, syllable ->
             if (i > 0) append(" · ")
             val style = when {
-                i == beat -> SpanStyle(color = PetColors.AccentDark, fontWeight = FontWeight.Black)
-                i < beat -> SpanStyle(color = PetColors.Ink)
-                else -> SpanStyle(color = PetColors.Ink.copy(alpha = 0.3f))
+                i == beat -> SpanStyle(color = c.secondary, fontWeight = FontWeight.Black)
+                i < beat -> SpanStyle(color = c.ink)
+                else -> SpanStyle(color = c.ink.copy(alpha = 0.3f))
             }
             withStyle(style) { append(if (i == beat) syllable.uppercase() else syllable.lowercase()) }
         }
     }
-    Text(text, fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(text, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
 }
 
+/**
+ * Tarjeta de un vaquero: jugada revelada arriba, figura en el centro y, debajo, estrellas, balas
+ * y usos del Reflector. Las dos tarjetas son iguales para que el duelo se vea equilibrado.
+ */
 @Composable
-private fun Scoreboard(game: VaqueritoState, petName: String) {
-    val description = stringResource(Res.string.vaq_score_description, game.userScore, petName, game.petScore)
+private fun DuelistCard(
+    name: String,
+    badge: String,
+    game: VaqueritoState,
+    who: Duelist,
+    winner: Boolean,
+    modifier: Modifier = Modifier,
+    figure: @Composable BoxScope.() -> Unit,
+) {
+    val c = PetColors
+    val cowboy = game.cowboy(who)
+    val score = if (who == Duelist.USER) game.userScore else game.petScore
     val target = game.rules.roundsToWin
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier.clearAndSetSemantics { contentDescription = description },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(stringResource(Res.string.vaq_you), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink)
-            Text(stars(game.userScore, target), fontSize = 18.sp)
-            Text("·", fontSize = 18.sp, color = PetColors.Ink)
-            Text(stars(game.petScore, target), fontSize = 18.sp)
-            Text(petName, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink)
-        }
-        // Indicador del turno actual.
+    Column(
+        modifier
+            .background(if (winner) c.successContainer else c.surface, RoundedCornerShape(24.dp))
+            .border(if (winner) 3.dp else 1.5.dp, if (winner) c.success else c.outline.copy(alpha = 0.5f), RoundedCornerShape(24.dp))
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.background(c.surfaceLow, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 2.dp),
+            contentAlignment = Alignment.Center,
+        ) { Text(badge, fontSize = 30.sp) }
+        Box(Modifier.weight(1f).fillMaxWidth(), content = figure)
+        Text(name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
+        val scoreDescription = stringResource(Res.string.vaq_score_description, game.userScore, name, game.petScore)
         Text(
-            stringResource(Res.string.vaq_round_turn, game.round, game.turnNumber) + "  ·  " + stringResource(Res.string.vaq_goal, target),
-            fontSize = 13.sp, color = PetColors.Ink.copy(alpha = 0.6f),
+            stars(score, target), fontSize = 18.sp,
+            modifier = Modifier.clearAndSetSemantics { contentDescription = scoreDescription },
+        )
+        val bulletsDescription = stringResource(Res.string.vaq_bullets_description, name, cowboy.bullets)
+        Row(
+            Modifier.heightIn(min = 22.dp).clearAndSetSemantics { contentDescription = bulletsDescription },
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (cowboy.bullets == 0) {
+                Text(stringResource(Res.string.vaq_bullets, 0), style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+            } else {
+                repeat(cowboy.bullets.coerceAtMost(5)) { BulletIcon() }
+                if (cowboy.bullets > 5) Text("+", style = MaterialTheme.typography.labelMedium, color = c.ink)
+            }
+        }
+        if (game.rules.lives > 1) Text(stringResource(Res.string.vaq_lives, cowboy.lives), style = MaterialTheme.typography.labelSmall, color = c.ink)
+        game.reflectorUsesLeft(who)?.let {
+            Text("🪞 " + stringResource(Res.string.vaq_reflector_left, it), style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+        }
+    }
+}
+
+/** Bala de juguete pequeña (la misma que vuela en la animación), para contar balas. */
+@Composable
+private fun BulletIcon() {
+    Canvas(Modifier.size(width = 18.dp, height = 10.dp)) {
+        drawRoundRect(TOY_GOLD, cornerRadius = CornerRadius(size.height / 2f))
+        drawRoundRect(TOY_INK, cornerRadius = CornerRadius(size.height / 2f), style = Stroke(1.5.dp.toPx()))
+    }
+}
+
+/** Historial de la ronda: «Pipo | Tú» por turno; solo los 3 últimos para no distraer. */
+@Composable
+private fun History(game: VaqueritoState, petName: String) {
+    if (game.roundTurns.isEmpty()) return
+    val c = PetColors
+    val first = (game.roundTurns.size - 3).coerceAtLeast(0)
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+    ) {
+        Text(stringResource(Res.string.vaq_history), style = MaterialTheme.typography.labelSmall, color = c.inkSoft)
+        game.roundTurns.drop(first).forEachIndexed { i, turn ->
+            val description = stringResource(
+                Res.string.vaq_history_turn, first + i + 1, petName,
+                stringResource(labelFor(turn.pet)), stringResource(labelFor(turn.user)),
+            )
+            Box(
+                Modifier.background(c.surfaceLow, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
+                    .clearAndSetSemantics { contentDescription = description },
+            ) { Text("${emojiFor(turn.pet)} | ${emojiFor(turn.user)}", fontSize = 15.sp) }
+        }
+    }
+}
+
+/** Fin de la partida: trofeo, quién ganó y el marcador final. */
+@Composable
+private fun MatchEndCard(game: VaqueritoState, petName: String) {
+    val c = PetColors
+    val userWon = game.matchWinner == Duelist.USER
+    val pop = remember { Animatable(0.7f) }
+    LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+    Column(
+        Modifier.fillMaxWidth().scale(pop.value)
+            .background(if (userWon) c.successContainer else c.tertiaryContainer, RoundedCornerShape(24.dp))
+            .border(2.dp, if (userWon) c.success else c.tertiary, RoundedCornerShape(24.dp))
+            .padding(14.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(if (userWon) "🏆" else "🤝", fontSize = 36.sp)
+        Text(
+            if (userWon) stringResource(Res.string.vaq_user_wins_match) else stringResource(Res.string.vaq_pet_wins_match, petName),
+            style = MaterialTheme.typography.titleLarge, color = c.ink, textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(Res.string.vaq_score_description, game.userScore, petName, game.petScore),
+            style = MaterialTheme.typography.labelMedium, color = c.inkSoft,
         )
     }
 }
 
-/** Balas, vidas (si hay más de una) y usos del Reflector que quedan. */
 @Composable
-private fun Resources(owner: String, game: VaqueritoState, who: Duelist) {
-    val cowboy = game.cowboy(who)
-    val description = stringResource(Res.string.vaq_bullets_description, owner, cowboy.bullets)
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(Modifier.clearAndSetSemantics { contentDescription = description }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(if (cowboy.bullets == 0) "—" else "🟡".repeat(cowboy.bullets.coerceAtMost(5)) + if (cowboy.bullets > 5) "+" else "", fontSize = 16.sp)
-            Text(stringResource(Res.string.vaq_bullets, cowboy.bullets), fontSize = 15.sp, color = PetColors.Ink)
-        }
-        if (game.rules.lives > 1) Text(stringResource(Res.string.vaq_lives, cowboy.lives), fontSize = 14.sp, color = PetColors.Ink)
-        game.reflectorUsesLeft(who)?.let {
-            Text(stringResource(Res.string.vaq_reflector_left, it), fontSize = 14.sp, color = PetColors.Ink.copy(alpha = 0.75f))
-        }
+private fun ActionButton(action: DuelAction, hint: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = PetColors
+    val (accent, container) = when (action) {
+        DuelAction.RELOAD -> c.reload
+        DuelAction.SHOOT -> c.shoot
+        DuelAction.BLOCK -> c.block
+        DuelAction.REFLECT -> c.reflect
     }
-}
-
-/** Historial de la ronda: «Pipo | Tú» por turno (Pipo a la izquierda, como en la pantalla). */
-@Composable
-private fun History(game: VaqueritoState, petName: String) {
-    if (game.roundTurns.isEmpty()) return
+    val label = stringResource(labelFor(action))
+    val shape = RoundedCornerShape(20.dp)
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        modifier.height(72.dp)
+            .background(if (enabled) container else c.disabled, shape)
+            .border(2.dp, if (enabled) accent else c.disabled, shape)
+            .clip(shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = "$label. $hint" }
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
     ) {
-        Text(stringResource(Res.string.vaq_history), fontSize = 13.sp, color = PetColors.Ink.copy(alpha = 0.6f))
-        game.roundTurns.forEachIndexed { i, turn ->
-            val description = stringResource(
-                Res.string.vaq_history_turn, i + 1, petName,
-                stringResource(labelFor(turn.pet)), stringResource(labelFor(turn.user)),
-            )
-            Box(
-                Modifier.background(PetColors.Soft, RoundedCornerShape(10.dp)).padding(horizontal = 6.dp, vertical = 2.dp)
-                    .clearAndSetSemantics { contentDescription = description },
-            ) { Text("${emojiFor(turn.pet)}|${emojiFor(turn.user)}", fontSize = 15.sp) }
-        }
-    }
-}
-
-@Composable
-private fun ActionBadge(text: String, big: Boolean = false) {
-    Box(
-        Modifier.background(PetColors.Soft, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 2.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, fontSize = if (big) 56.sp else 30.sp) }
-}
-
-@Composable
-private fun ActionButton(emoji: String, label: String, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier.height(68.dp),
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = PetColors.Accent),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(emoji, fontSize = 26.sp)
-            Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(emojiFor(action), fontSize = 28.sp, modifier = Modifier.alpha(if (enabled) 1f else 0.4f))
+        Column {
+            Text(label, style = MaterialTheme.typography.titleSmall, color = if (enabled) c.ink else c.onDisabled, maxLines = 1)
+            Text(hint, style = MaterialTheme.typography.labelSmall, color = if (enabled) accent else c.onDisabled, maxLines = 1)
         }
     }
 }
 
 /**
- * Bala de juguete que vuela entre los vaqueros. Pipo está a la izquierda (~28 % del ancho) y el
- * niño a la derecha (~78 %). Sin violencia gráfica: al impactar solo sale una estrella.
+ * Bala de juguete que vuela entre los vaqueros. Pipo está a la izquierda (centro de su tarjeta,
+ * ~25 % del ancho) y el niño a la derecha (~75 %). Sin violencia gráfica: al impactar solo sale una estrella.
  */
 @Composable
 private fun ShotOverlay(fx: ShotFx, progress: Float, modifier: Modifier) {
     Canvas(modifier) {
         val y = size.height * 0.45f
-        val petX = size.width * 0.28f
-        val userX = size.width * 0.78f
+        val petX = size.width * 0.25f
+        val userX = size.width * 0.75f
         val from = if (fx.shooter == Duelist.PET) petX else userX
         val to = if (fx.shooter == Duelist.PET) userX else petX
         fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t.coerceIn(0f, 1f)

@@ -3,6 +3,8 @@ package com.petpal.app
 import android.app.Application
 import com.petpal.app.platform.AndroidSpeechToText
 import com.petpal.app.platform.AndroidSkinStore
+import com.petpal.app.platform.AndroidThemeStore
+import com.petpal.app.ui.ThemeStore
 import com.petpal.shared.skins.SkinStore
 import com.petpal.app.platform.AndroidTextToSpeech
 import com.petpal.app.platform.SynthBackgroundMusic
@@ -38,6 +40,7 @@ class AppContainer(app: Application) {
     val textToSpeech: TextToSpeech get() = nativeTts
     // Opción 1 de canto: voz melódica + música sintetizada. Para canto real, cambiar solo esta línea.
     val skinStore: SkinStore by lazy { AndroidSkinStore(app) }
+    val themeStore: ThemeStore by lazy { AndroidThemeStore(app) }
     val songPerformer: SongPerformer by lazy { MelodicSongPerformer(textToSpeech, SynthBackgroundMusic()) }
     // Efectos de sonido de los juegos, sintetizados (sin archivos de audio).
     val gameSounds: GameSounds by lazy { SynthGameSounds() }
