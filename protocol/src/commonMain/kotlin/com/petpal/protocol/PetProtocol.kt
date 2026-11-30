@@ -64,7 +64,11 @@ enum class Emotion {
 @Serializable
 enum class GameId {
     @SerialName("tic_tac_toe") TIC_TAC_TOE,
-    @SerialName("vaquerito") VAQUERITO;
+    @SerialName("vaquerito") VAQUERITO,
+    // Minijuegos visuales (docs/MINIGAMES.md).
+    @SerialName("balloons") BALLOONS,
+    @SerialName("math_balloons") MATH_BALLOONS,
+    @SerialName("critter_hunt") CRITTER_HUNT;
 
     val wireName: String get() = name.lowercase()
 
