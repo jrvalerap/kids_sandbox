@@ -24,14 +24,18 @@ import kotlinx.serialization.SerializationException
  */
 class RemotePetBrain(
     private val client: HttpClient,
-    private val baseUrl: String,
-    private val appToken: String,
+    /** Se consulta en cada petición: un cambio de servidor en el dispositivo se aplica sin reiniciar. */
+    private val endpoint: () -> BackendEndpoint,
 ) : PetBrain {
 
+    constructor(client: HttpClient, baseUrl: String, appToken: String) :
+        this(client, { BackendEndpoint(baseUrl, appToken) })
+
     override fun chat(request: ChatRequest): Flow<ChatEvent> = flow {
-        client.preparePost(baseUrl.trimEnd('/') + CHAT_PATH) {
+        val target = endpoint()
+        client.preparePost(target.baseUrl.trimEnd('/') + CHAT_PATH) {
             contentType(ContentType.Application.Json)
-            bearerAuth(appToken)
+            bearerAuth(target.appToken)
             setBody(PetJson.encodeToString(ChatRequest.serializer(), request))
         }.execute { response ->
             if (!response.status.isSuccess()) {

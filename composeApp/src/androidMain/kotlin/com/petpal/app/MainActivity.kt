@@ -70,7 +70,13 @@ class MainActivity : ComponentActivity() {
             }
             // El ViewModel sobrevive al cambio de idioma: se le pasa el idioma activo en cada creación.
             LaunchedEffect(activeLocale) { vm.setLocale(activeLocale) }
-            PetApp(viewModel = vm, requestMicPermission = ::withMicPermission, language = languageSettings)
+            PetApp(
+                viewModel = vm,
+                requestMicPermission = ::withMicPermission,
+                language = languageSettings,
+                // Opción «Servidor» del menú: solo en compilaciones de desarrollo.
+                server = container.backendSettings.takeIf { BuildConfig.DEBUG },
+            )
         }
         handleVoiceTuning(intent)
     }

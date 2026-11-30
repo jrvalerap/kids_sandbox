@@ -107,4 +107,16 @@
     <string name="vaq_hint_block">Stay safe</string>
     <string name="vaq_hint_reflect">%1$d left</string>
     <string name="vaq_hint_none">None left</string>
+    <!-- Menú: servidor (solo desarrollo) -->
+    <string name="server">Server</string>
+    <string name="server_url">Server URL</string>
+    <string name="server_token">App token</string>
+    <string name="server_hint">Developers only. Use it when the tunnel URL changes; no rebuild needed.</string>
+    <string name="server_using_custom">Using the server saved on this phone.</string>
+    <string name="server_using_default">Using the server from the build.</string>
+    <string name="server_invalid_url">Write an http:// or https:// address.</string>
+    <string name="server_invalid_token">The token can't be empty or have spaces.</string>
+    <string name="server_save">Save</string>
+    <string name="server_reset">Use build default</string>
+    <string name="cancel">Cancel</string>
 </resources>

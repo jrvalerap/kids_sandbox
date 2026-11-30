@@ -107,4 +107,16 @@
     <string name="vaq_hint_block">Te protege</string>
     <string name="vaq_hint_reflect">Quedan %1$d</string>
     <string name="vaq_hint_none">No quedan</string>
+    <!-- Menú: servidor (solo desarrollo) -->
+    <string name="server">Servidor</string>
+    <string name="server_url">URL del servidor</string>
+    <string name="server_token">Token de la app</string>
+    <string name="server_hint">Solo para desarrollo. Úsalo cuando cambie la URL del túnel, sin recompilar.</string>
+    <string name="server_using_custom">Usando el servidor guardado en este teléfono.</string>
+    <string name="server_using_default">Usando el servidor de la compilación.</string>
+    <string name="server_invalid_url">Escribe una dirección http:// o https://.</string>
+    <string name="server_invalid_token">El token no puede estar vacío ni tener espacios.</string>
+    <string name="server_save">Guardar</string>
+    <string name="server_reset">Usar el de la compilación</string>
+    <string name="cancel">Cancelar</string>
 </resources>

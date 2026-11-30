@@ -99,6 +99,8 @@ fun PetApp(
     viewModel: PetViewModel,
     requestMicPermission: (onGranted: () -> Unit) -> Unit,
     language: LanguageSettings,
+    /** Servidor elegible desde el menú (solo desarrollo); null = sin la opción. */
+    server: com.petpal.shared.data.BackendSettings? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val skins by viewModel.skins.collectAsState()
@@ -145,6 +147,7 @@ fun PetApp(
                                 language = language,
                                 theme = theme,
                                 onThemeSelected = viewModel::selectTheme,
+                                server = server,
                             )
                         },
                         onTalk = {

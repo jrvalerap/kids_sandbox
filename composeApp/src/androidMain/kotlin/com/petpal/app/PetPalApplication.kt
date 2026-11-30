@@ -10,6 +10,10 @@ import com.petpal.app.platform.AndroidTextToSpeech
 import com.petpal.app.platform.SynthBackgroundMusic
 import com.petpal.app.platform.SynthGameSounds
 import com.petpal.shared.domain.GameSounds
+import com.petpal.app.platform.AndroidBackendSettings
+import com.petpal.shared.data.BackendEndpoint
+import com.petpal.shared.data.BackendSettings
+import com.petpal.shared.data.InMemoryBackendSettings
 import com.petpal.shared.data.RemotePetBrain
 import com.petpal.shared.data.createHttpClient
 import com.petpal.shared.domain.PetBrain
@@ -34,7 +38,12 @@ class PetPalApplication : Application() {
 
 class AppContainer(app: Application) {
     private val httpClient by lazy { createHttpClient() }
-    val brain: PetBrain by lazy { RemotePetBrain(httpClient, BuildConfig.BACKEND_URL, BuildConfig.APP_TOKEN) }
+    /** Servidor: el de la compilación, o el guardado en el teléfono desde el menú (solo en debug). */
+    val backendSettings: BackendSettings by lazy {
+        val default = BackendEndpoint(BuildConfig.BACKEND_URL, BuildConfig.APP_TOKEN)
+        if (BuildConfig.DEBUG) AndroidBackendSettings(app, default) else InMemoryBackendSettings(default)
+    }
+    val brain: PetBrain by lazy { RemotePetBrain(httpClient) { backendSettings.current } }
     val speechToText: SpeechToText by lazy { AndroidSpeechToText(app) }
     val nativeTts: AndroidTextToSpeech by lazy { AndroidTextToSpeech(app) }
     val textToSpeech: TextToSpeech get() = nativeTts

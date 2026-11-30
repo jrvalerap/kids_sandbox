@@ -42,6 +42,23 @@ import com.petpal.app.resources.theme
 import com.petpal.app.resources.theme_classic
 import com.petpal.app.resources.theme_sky
 import com.petpal.app.resources.theme_warm
+import com.petpal.app.resources.cancel
+import com.petpal.app.resources.server
+import com.petpal.app.resources.server_hint
+import com.petpal.app.resources.server_invalid_token
+import com.petpal.app.resources.server_invalid_url
+import com.petpal.app.resources.server_reset
+import com.petpal.app.resources.server_save
+import com.petpal.app.resources.server_token
+import com.petpal.app.resources.server_url
+import com.petpal.app.resources.server_using_custom
+import com.petpal.app.resources.server_using_default
+import com.petpal.shared.data.BackendEndpoint
+import com.petpal.shared.data.BackendSettings
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,10 +70,13 @@ fun AppMenu(
     language: LanguageSettings,
     theme: AppTheme,
     onThemeSelected: (AppTheme) -> Unit,
+    /** Servidor elegido en el dispositivo; null oculta la opción (compilaciones que no son de desarrollo). */
+    server: BackendSettings? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     var choosingLanguage by remember { mutableStateOf(false) }
     var choosingTheme by remember { mutableStateOf(false) }
+    var editingServer by remember { mutableStateOf(false) }
     val menuLabel = stringResource(Res.string.menu)
 
     Box {
@@ -80,7 +100,18 @@ fun AppMenu(
                 onClick = { open = false; choosingTheme = true },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
+            if (server != null) {
+                DropdownMenuItem(
+                    text = { Text("🛰️  " + stringResource(Res.string.server), style = MaterialTheme.typography.titleSmall) },
+                    onClick = { open = false; editingServer = true },
+                    modifier = Modifier.heightIn(min = 52.dp),
+                )
+            }
         }
+    }
+
+    if (editingServer && server != null) {
+        ServerDialog(server, onDismiss = { editingServer = false })
     }
 
     if (choosingLanguage) {
@@ -138,6 +169,68 @@ private fun ThemeSwatch(theme: AppTheme) {
             Box(Modifier.size(18.dp).background(color, CircleShape))
         }
     }
+}
+
+/**
+ * Servidor del backend (solo desarrollo): URL y token de app guardados en el teléfono. El estado de
+ * los campos es solo de edición; al guardar se escribe en [BackendSettings] y la siguiente petición ya lo usa.
+ */
+@Composable
+private fun ServerDialog(server: BackendSettings, onDismiss: () -> Unit) {
+    val current = server.current
+    var url by remember { mutableStateOf(current.baseUrl) }
+    var token by remember { mutableStateOf(current.appToken) }
+    var tried by remember { mutableStateOf(false) }
+    val cleaned = BackendEndpoint.cleaned(url, token)
+    val urlOk = BackendEndpoint.isValidUrl(cleaned.baseUrl)
+    val tokenOk = BackendEndpoint.isValidToken(cleaned.appToken)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.server), style = MaterialTheme.typography.headlineSmall) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(Res.string.server_hint), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(if (server.isCustom) Res.string.server_using_custom else Res.string.server_using_default),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    label = { Text(stringResource(Res.string.server_url)) },
+                    singleLine = true,
+                    isError = tried && !urlOk,
+                    supportingText = if (tried && !urlOk) {{ Text(stringResource(Res.string.server_invalid_url)) }} else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = token,
+                    onValueChange = { token = it },
+                    label = { Text(stringResource(Res.string.server_token)) },
+                    singleLine = true,
+                    isError = tried && !tokenOk,
+                    supportingText = if (tried && !tokenOk) {{ Text(stringResource(Res.string.server_invalid_token)) }} else null,
+                    // El token no se muestra en pantalla.
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (server.isCustom) {
+                    TextButton(onClick = { server.reset(); onDismiss() }) { Text(stringResource(Res.string.server_reset)) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                tried = true
+                if (urlOk && tokenOk) { server.save(cleaned); onDismiss() }
+            }) { Text(stringResource(Res.string.server_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.cancel)) } },
+        containerColor = PetColors.surface,
+    )
 }
 
 @Composable
