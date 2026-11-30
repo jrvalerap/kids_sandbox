@@ -16,6 +16,11 @@ object GameCatalog {
         val aliases: List<String>,
         /** Una frase sobre cómo se juega, para que Pipo pueda explicarlo. */
         val howToPlay: String,
+        /**
+         * Nombres inequívocos para detectar una petición explícita sin el modelo (ver [explicitRequest]).
+         * Sin palabras corrientes como "gato" o "vaquero", que aparecen en frases que no piden el juego.
+         */
+        val requestKeywords: List<String>,
     )
 
     fun info(game: GameId): GameInfo = when (game) {
@@ -23,6 +28,7 @@ object GameCatalog {
             title = "tic-tac-toe",
             aliases = listOf("tres en raya", "tic tac toe", "tic-tac-toe", "gato", "triqui"),
             howToPlay = "players take turns marking X and O on a 3x3 grid; three in a row wins.",
+            requestKeywords = listOf("tres en raya", "tic tac toe", "triqui"),
         )
         GameId.VAQUERITO -> GameInfo(
             title = "vaquerito (cowboy duel)",
@@ -31,7 +37,27 @@ object GameCatalog {
                 "reloading adds a bullet, shooting a reloading cowboy wins the round, block stops a shot, " +
                 "reflect (once per round) bounces the shot back and the shooter loses the round; first to 3 rounds wins. " +
                 "Keep it cartoonish and silly, never violent.",
+            requestKeywords = listOf("vaquerito"),
         )
+    }
+
+    /** Verbos que indican que se pide jugar ahora (texto ya normalizado: minúsculas, sin tildes). */
+    private val PLAY_INTENT = Regex("\\b(jugar|juguemos|juega|jugamos|abre|abrir|abramos|pon|empecemos|play|open|start)\\b")
+    /** Negaciones y preguntas sobre el juego ("¿cómo se juega…?"): no son peticiones de abrirlo. */
+    private val NEGATION = Regex("\\b(no|not|dont|don't|never|nunca|como|how|what|que es)\\b")
+
+    /**
+     * Petición explícita de un juego concreto ("juguemos al tres en raya", "abre el vaquerito"),
+     * o null. Solo para modelos pequeños que dicen "¡vamos!" sin llamar a start_game: el texto
+     * debe nombrar un único juego sin ambigüedad, llevar un verbo de jugar y no ser una negación.
+     */
+    fun explicitRequest(userText: String): GameId? {
+        val text = java.text.Normalizer.normalize(userText.lowercase(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .replace('-', ' ')
+        if (!PLAY_INTENT.containsMatchIn(text) || NEGATION.containsMatchIn(text)) return null
+        val named = GameId.entries.filter { game -> info(game).requestKeywords.any { text.contains(it) } }
+        return named.singleOrNull()
     }
 
     /** Líneas de la persona sobre los juegos disponibles (texto estático: no rompe la caché del prompt). */
@@ -42,7 +68,7 @@ object GameCatalog {
             appendLine("  - ${game.wireName}: ${i.title}. Kids may call it ${i.aliases.joinToString { "\"$it\"" }}. How it works: ${i.howToPlay}")
         }
         appendLine("- If the user wants to play but does not say which game, briefly name the available games and ask which one they want. Do not open any game until they choose.")
-        append("- If the user names a game (by any of its names), open exactly that one once they have clearly agreed. If they ask for a game that is not in the list, say kindly that you do not have it yet and offer the ones you have.")
+        append("- If the user names a game (by any of its names), open exactly that one; if they are asking to play it now, that is already their agreement, so call start_game immediately. If they ask for a game that is not in the list, say kindly that you do not have it yet and offer the ones you have.")
     }
 
     /** Descripción de la herramienta start_game con la lista de juegos. */

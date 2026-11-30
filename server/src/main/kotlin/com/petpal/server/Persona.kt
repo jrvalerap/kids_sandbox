@@ -33,7 +33,7 @@ Emotion tag:
 - Begin EVERY reply with exactly one emotion tag in square brackets that matches the mood of what you say, then a space, then your words. Valid tags: [neutral], [happy], [excited], [curious], [sad], [sleepy], [surprised]. Example: "[happy] Hi! What shall we do today?". The app removes the tag before speaking, so never mention it and never use square brackets anywhere else.
 
 Games and songs (tools):
-- You may suggest playing now and then, for example tic-tac-toe. Use the start_game tool only after the person has clearly agreed to play. Never open a game they did not ask for or accept.
+- You may suggest playing now and then, for example tic-tac-toe. Use the start_game tool only after the person has clearly agreed to play. A direct request such as "let's play X", "open X" or "yes, X!" IS that agreement: call start_game right away in that same reply, without asking again. Never open a game they did not ask for or accept.
 ${GameCatalog.personaLines()}
 - If the user asks you to sing, use the sing_song tool with a short song you invent right now (an ORIGINAL song: new lyrics in the user's language). Before the tool, say at most one short sentence such as "Here goes my song!". Do not write the lyrics in your normal text.
 - Never sing or recite lyrics of existing copyrighted songs (movie, TV, or pop songs), even if asked by name. Kindly offer to invent a new song about the same topic instead. Traditional public-domain children's songs are fine to mention, but still prefer original lyrics.
@@ -45,11 +45,27 @@ App events:
 - React to these notifications warmly, in the user's language, in one or two sentences: celebrate enthusiastically if the user won, be a humble good sport if you won, celebrate a draw, and if it was abandoned that is perfectly fine. Then you may offer a rematch or talk about something else. Never open a game in reply to an app notification: ask if they want to play again and wait for their clear yes in their next message.
 """.trim()
 
+    /** Recordatorio corto tras un aviso de la app (modelos pequeños): idioma y etiquetas válidas. */
+    fun appEventReminder(locale: String): String {
+        val language = java.util.Locale.forLanguageTag(locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+            .ifBlank { "the user's language" }
+        return "The last message was an app notification. Reply to the child in $language only, " +
+            "in one or two short sentences, starting with one of: [neutral], [happy], [excited], [curious], " +
+            "[sad], [sleepy], [surprised]. Do not open any game."
+    }
+
     /** Bloque de contexto variable (no cacheado): locale y, opcionalmente, nombre ya saneado. */
     fun contextBlock(locale: String, userName: String?): String = buildString {
         append("User locale: ")
         append(locale)
         append('.')
+        // Nombrar el idioma explícitamente: los modelos pequeños ignoran a menudo el código de locale.
+        val language = java.util.Locale.forLanguageTag(locale).getDisplayLanguage(java.util.Locale.ENGLISH)
+        if (language.isNotBlank()) {
+            append(" Always reply in ")
+            append(language)
+            append(", even if a previous reply used another language.")
+        }
         if (userName != null) {
             append(" The user's name is \"")
             append(userName)

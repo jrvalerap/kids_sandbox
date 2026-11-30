@@ -15,3 +15,29 @@ class GameCatalogTest {
         assertTrue("ask which one" in Persona.PERSONA, "Si no dicen qué juego, Pipo pregunta cuál")
     }
 }
+
+class ExplicitGameRequestTest {
+    @Test
+    fun detectsExplicitRequests() {
+        kotlin.test.assertEquals(GameId.VAQUERITO, GameCatalog.explicitRequest("¡Sí! Abre el vaquerito, quiero jugar ya"))
+        kotlin.test.assertEquals(GameId.TIC_TAC_TOE, GameCatalog.explicitRequest("¡Sí, juguemos al tres en raya ahora!"))
+        kotlin.test.assertEquals(GameId.TIC_TAC_TOE, GameCatalog.explicitRequest("Let's play tic-tac-toe"))
+    }
+
+    @Test
+    fun ignoresAmbiguousOrNegativeText() {
+        kotlin.test.assertNull(GameCatalog.explicitRequest("Quiero jugar"))
+        kotlin.test.assertNull(GameCatalog.explicitRequest("Quiero jugar con mi gato"))
+        kotlin.test.assertNull(GameCatalog.explicitRequest("No quiero jugar al vaquerito"))
+        kotlin.test.assertNull(GameCatalog.explicitRequest("¿Cómo se juega el vaquerito?"))
+        kotlin.test.assertNull(GameCatalog.explicitRequest("Juguemos vaquerito o tres en raya"))
+    }
+}
+
+class PersonaContextTest {
+    @Test
+    fun contextNamesTheLanguageExplicitly() {
+        assertTrue("Always reply in Spanish" in Persona.contextBlock("es-ES", null))
+        assertTrue("Always reply in English" in Persona.contextBlock("en-US", null))
+    }
+}

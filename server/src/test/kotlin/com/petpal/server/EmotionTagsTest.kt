@@ -69,3 +69,46 @@ class TextGameTagTest {
         assertEquals(ChatEvent.StartGame(com.petpal.protocol.GameId.TIC_TAC_TOE), EmotionTagFilter.tagToEvent("start_game: tic_tac_toe"))
     }
 }
+
+/** Comandos escritos como texto por modelos pequeños: nunca deben leerse en voz alta. */
+class SmallModelCommandTextTest {
+    private fun run(vararg chunks: String) = kotlinx.coroutines.test.runTest {
+        result = flowOf(*chunks.map { ChatEvent.TextDelta(it) }.toTypedArray<ChatEvent>(), ChatEvent.Done)
+            .extractEmotionTags().toList()
+    }
+    private var result: List<ChatEvent> = emptyList()
+    private fun spoken() = result.filterIsInstance<ChatEvent.TextDelta>().joinToString("") { it.text }
+
+    @Test
+    fun startGameTagWithGameKeyOpensGame() {
+        run("[happy] ¡Vamos! [start_game game=tic_tac_toe]")
+        assertEquals(listOf(com.petpal.protocol.GameId.TIC_TAC_TOE), result.filterIsInstance<ChatEvent.StartGame>().map { it.game })
+        kotlin.test.assertFalse("[" in spoken())
+    }
+
+    @Test
+    fun songBlockBecomesSingEvent() {
+        run("[happy] ¡Aquí va! [sing", "_song] Title: Gatitos Lines: Miau miau / ", "Saltan los gatitos [/sing_song]")
+        val sing = result.filterIsInstance<ChatEvent.Sing>().single()
+        assertEquals("Gatitos", sing.title)
+        assertEquals(listOf("Miau miau", "Saltan los gatitos"), sing.lines)
+        assertEquals("¡Aquí va! ", spoken())
+    }
+
+    @Test
+    fun unclosedSongIsStillSungNotSpoken() {
+        run("[sing_song] Title: Sol\nLines:\nBrilla el sol\nY canto yo")
+        assertEquals(listOf("Brilla el sol", "Y canto yo"), result.filterIsInstance<ChatEvent.Sing>().single().lines)
+        assertEquals("", spoken())
+    }
+
+    @Test
+    fun duplicateGameIsOpenedOnce() = kotlinx.coroutines.test.runTest {
+        val events = flowOf<ChatEvent>(
+            ChatEvent.TextDelta("[game=vaquerito]"),
+            ChatEvent.StartGame(com.petpal.protocol.GameId.VAQUERITO),
+            ChatEvent.Done,
+        ).extractEmotionTags().toList()
+        assertEquals(1, events.count { it is ChatEvent.StartGame })
+    }
+}

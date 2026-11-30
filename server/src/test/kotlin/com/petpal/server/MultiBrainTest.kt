@@ -207,6 +207,34 @@ class NoAutoGameAfterAppEventTest {
     }
 
     @Test
+    fun silentReplyAfterAppEventGetsFallbackText() = kotlinx.coroutines.test.runTest {
+        // Caso real con OpenAI: tras "abandoned" el modelo solo llamó a start_game, sin texto.
+        val toolOnly = object : PetBrainService {
+            override fun reply(request: ChatRequest) = kotlinx.coroutines.flow.flow {
+                emit(ChatEvent.StartGame(com.petpal.protocol.GameId.TIC_TAC_TOE))
+                emit(ChatEvent.Done)
+            }
+        }
+        val afterGame = ChatRequest(
+            history = listOf(ChatTurn(Role.USER, "[app_event] game=tic_tac_toe outcome=abandoned")),
+            locale = "es-ES",
+        )
+        val events = BrainRouter(linkedMapOf("x" to toolOnly)).reply(afterGame).toList()
+        assertEquals(
+            listOf(ChatEvent.TextDelta(ServerTexts.forLocale("es-ES").afterGame), ChatEvent.Done),
+            events,
+        )
+    }
+
+    @Test
+    fun startGameToolIsNotOfferedAfterAppEvent() {
+        val afterGame = ChatRequest(history = listOf(ChatTurn(Role.USER, "[app_event] game=vaquerito outcome=abandoned")))
+        val normal = ChatRequest(history = listOf(ChatTurn(Role.USER, "hola")))
+        assertEquals(setOf(PetTools.singSong.name), PetTools.namesFor(afterGame))
+        assertTrue(PetTools.startGame.name in PetTools.namesFor(normal))
+    }
+
+    @Test
     fun gameIsAllowedWhenUserAsked() = kotlinx.coroutines.test.runTest {
         val router = BrainRouter(linkedMapOf("x" to brainThatOpensGame()))
         val asked = ChatRequest(history = listOf(ChatTurn(Role.USER, "¡sí, juguemos otra vez!")))

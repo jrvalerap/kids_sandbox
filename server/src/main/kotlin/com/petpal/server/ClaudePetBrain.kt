@@ -132,7 +132,7 @@ class ClaudePetBrain(
                         .build(),
                 ),
             )
-            .apply { tools.forEach { addTool(it) } }
+            .apply { PetTools.namesFor(request).let { allowed -> tools.filter { it.name() in allowed }.forEach { addTool(it) } } }
             // Fallback del lado del servidor ante rechazos (refusal) del modelo principal.
             .putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
             .putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))

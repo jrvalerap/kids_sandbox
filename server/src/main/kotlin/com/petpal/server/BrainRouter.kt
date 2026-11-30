@@ -46,6 +46,7 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
         for ((index, name) in chain.withIndex()) {
             val isLast = index == chain.lastIndex
             var spoke = false
+            var saidText = false
             var retryWith: ChatEvent.Error? = null
 
             brains.getValue(name).reply(request).extractEmotionTags().collect { event ->
@@ -56,7 +57,14 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
                 }
                 when {
                     event is ChatEvent.Error && !spoke && !isLast && event.code in BrainErrors.RETRYABLE -> retryWith = event
+                    // Tras un aviso de la app Pipo siempre dice algo: una burbuja vacía parece un cuelgue.
+                    event is ChatEvent.Done && blockGames && !saidText -> {
+                        log.info("Respuesta vacía tras aviso de la app: se usa el texto de respaldo")
+                        emit(ChatEvent.TextDelta(ServerTexts.forLocale(request.locale).afterGame))
+                        emit(event)
+                    }
                     else -> {
+                        if (event is ChatEvent.TextDelta && event.text.isNotBlank()) saidText = true
                         if (event is ChatEvent.TextDelta || event is ChatEvent.EmotionChanged || event is ChatEvent.StartGame) spoke = true
                         emit(event)
                     }

@@ -23,6 +23,8 @@ data class ServerConfig(
     val localModel: String? = null,
     /** URL de ese servidor (LOCAL_LLM_URL). */
     val localUrl: String = DEFAULT_LOCAL_URL,
+    /** Idioma con el que se precalienta el modelo local (LOCAL_WARMUP_LOCALE). */
+    val localWarmUpLocale: String = "es-ES",
 ) {
     companion object {
         const val DEFAULT_PORT = 8080
@@ -55,6 +57,7 @@ data class ServerConfig(
                 openaiModel = env["OPENAI_MODEL"]?.takeIf { it.isNotBlank() },
                 localModel = env["LOCAL_LLM_MODEL"]?.takeIf { it.isNotBlank() },
                 localUrl = env["LOCAL_LLM_URL"]?.takeIf { it.isNotBlank() } ?: DEFAULT_LOCAL_URL,
+                localWarmUpLocale = env["LOCAL_WARMUP_LOCALE"]?.takeIf { it.isNotBlank() } ?: "es-ES",
                 openaiReasoningEffort = when (val v = env["OPENAI_REASONING_EFFORT"]?.trim()?.lowercase()) {
                     null, "" -> DEFAULT_OPENAI_REASONING_EFFORT
                     "omit" -> null

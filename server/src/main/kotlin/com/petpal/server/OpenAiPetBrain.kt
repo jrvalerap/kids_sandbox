@@ -45,6 +45,8 @@ class OpenAiPetBrain(
     private val brainName: String = ServerConfig.BRAIN_OPENAI,
     /** Modelos pequeños (local): quitar comillas que envuelven la respuesta y precalentar al arrancar. */
     private val smallModelTweaks: Boolean = false,
+    /** Idioma con el que se precalienta la persona (debe coincidir con el de los usuarios para aprovechar la caché). */
+    private val warmUpLocale: String = "es-ES",
     clientProvider: () -> OpenAIClient = { OpenAIOkHttpClient.fromEnv() },
 ) : PetBrainService {
 
@@ -52,11 +54,13 @@ class OpenAiPetBrain(
 
     override fun reply(request: ChatRequest): Flow<ChatEvent> = flow {
         val started = System.nanoTime()
+        lastUseMillis = System.currentTimeMillis()
         val texts = ServerTexts.forLocale(request.locale)
         var iterations = 0
         var outcome = "ok"
         try {
             val params = buildParams(request).toBuilder()
+            var usedTool = false
             while (true) {
                 iterations++
                 val accumulator = ChatCompletionAccumulator.create()
@@ -91,6 +95,7 @@ class OpenAiPetBrain(
                         null -> "error: ${(action as ToolAction.Invalid).reason}"
                         else -> {
                             out(event)
+                            usedTool = true
                             if (event is ChatEvent.Sing || event is ChatEvent.StartGame) sang = true
                             TOOL_OK
                         }
@@ -100,6 +105,15 @@ class OpenAiPetBrain(
                 // Tras cantar o abrir un juego el turno termina: un texto posterior sonaría antes de la canción
                 // (o con el juego ya abierto) y costaría otra llamada al modelo.
                 if (sang || iterations >= MAX_ITERATIONS) break
+            }
+            // Los modelos pequeños a menudo responden "¡vamos al vaquerito!" sin llamar a start_game:
+            // si el niño pidió explícitamente un juego concreto, se abre igualmente.
+            if (smallModelTweaks && !usedTool && !AppEvents.lastTurnIsAppEvent(request.history)) {
+                val lastUser = request.history.lastOrNull()?.takeIf { it.role == Role.USER }?.text
+                lastUser?.let(GameCatalog::explicitRequest)?.let { game ->
+                    log.info("tool brain={} name=start_game valid=true source=intent_fallback", brainName)
+                    out(ChatEvent.StartGame(game))
+                }
             }
             out(ChatEvent.Done)
         } catch (e: RateLimitException) {
@@ -130,29 +144,47 @@ class OpenAiPetBrain(
      */
     override suspend fun warmUp() {
         if (!smallModelTweaks) return
+        // Si hubo conversación hace poco, el modelo ya está cargado y su caché contiene esa
+        // conversación: precalentar ahora la sustituiría por la persona sola y el siguiente turno
+        // tendría que recalcular todo (en modelos híbridos la caché solo sirve si el prompt nuevo
+        // continúa exactamente el anterior).
+        if (System.currentTimeMillis() - lastUseMillis < WARM_UP_IDLE_MILLIS) return
         val started = System.nanoTime()
         withContext(Dispatchers.IO) {
-            val params = buildParams(ChatRequest(history = listOf(ChatTurn(Role.USER, "hola")), locale = "es-ES"))
+            // SOLO la persona (sin mensaje de usuario): cualquier primera pregunta real la continúa
+            // y reutiliza la caché. Medido: lectura del prompt 8–9 s → 0,8 s.
+            val params = buildParams(ChatRequest(history = emptyList(), locale = warmUpLocale))
                 .toBuilder().maxCompletionTokens(1L).build()
             client.chat().completions().create(params)
         }
         log.info("brain={} precalentado en {} ms", brainName, (System.nanoTime() - started) / 1_000_000)
     }
 
+    /** Momento del último uso real (para no precalentar en mitad de una conversación). */
+    @Volatile private var lastUseMillis = 0L
+
     internal fun buildParams(request: ChatRequest): ChatCompletionCreateParams {
         val builder = ChatCompletionCreateParams.builder()
             .model(model)
-            .maxCompletionTokens(MAX_TOKENS)
+            // Modelos pequeños: tope bajo para que una generación desbocada (p. ej. una canción sin fin
+            // dentro de la herramienta) no tenga la CPU ocupada minutos. 512 da para 8 versos de sobra.
+            .maxCompletionTokens(if (smallModelTweaks) SMALL_MODEL_MAX_TOKENS else MAX_TOKENS)
             // "none" por defecto: menor latencia para voz y requisito de algunos modelos para usar herramientas.
             .apply { reasoningEffort?.let { reasoningEffort(ReasoningEffort.of(it)) } }
             // Persona estática primero (aprovecha la caché automática de prefijos) y contexto variable después.
             .addSystemMessage(Persona.PERSONA + "\n\n" + Persona.contextBlock(request.locale, request.userName))
-            .apply { tools.forEach { addTool(it) } }
+            .apply { PetTools.namesFor(request).let { allowed -> tools.filter { it.function().name() in allowed }.forEach { addTool(it) } } }
         for (turn in HistoryMapping.normalize(request.history)) {
             when (turn.role) {
                 Role.USER -> builder.addUserMessage(turn.text)
                 Role.PET -> builder.addAssistantMessage(turn.text)
             }
+        }
+        // Los avisos de la app van en inglés y los modelos pequeños contestan en inglés: recordatorio
+        // final de idioma. Solo en ese caso, porque un mensaje al final rompe la reutilización de la
+        // caché en el turno siguiente.
+        if (smallModelTweaks && AppEvents.lastTurnIsAppEvent(request.history)) {
+            builder.addSystemMessage(Persona.appEventReminder(request.locale))
         }
         return builder.build()
     }
@@ -160,7 +192,10 @@ class OpenAiPetBrain(
     companion object {
         private val log = LoggerFactory.getLogger(OpenAiPetBrain::class.java)
         const val MAX_TOKENS = 4096L
+        const val SMALL_MODEL_MAX_TOKENS = 512L
         const val MAX_ITERATIONS = 3
+        /** No precalentar si hubo conversación en estos últimos milisegundos. */
+        const val WARM_UP_IDLE_MILLIS = 3 * 60 * 1000L
         /** Comillas rectas y tipográficas con las que los modelos pequeños envuelven la respuesta. */
         private val QUOTES = Regex("[\"“”]")
 

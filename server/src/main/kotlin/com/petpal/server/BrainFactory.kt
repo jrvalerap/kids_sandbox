@@ -56,6 +56,7 @@ object BrainFactory {
                 reasoningEffort = "none",
                 brainName = ServerConfig.BRAIN_LOCAL,
                 smallModelTweaks = true,
+                warmUpLocale = config.localWarmUpLocale,
             ) {
                 OpenAIOkHttpClient.builder().baseUrl(config.localUrl).apiKey("local").build()
             }

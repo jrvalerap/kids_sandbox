@@ -44,4 +44,12 @@ object PetTools {
     )
 
     val all: List<ToolSpec> = listOf(startGame, singSong)
+
+    /**
+     * Nombres de las herramientas que se ofrecen en esta petición. Tras un aviso de la app no se
+     * ofrece start_game: algunos modelos solo llamaban a la herramienta (el router la descarta) y
+     * la respuesta quedaba vacía. Sin ella, el modelo tiene que contestar con palabras.
+     */
+    fun namesFor(request: com.petpal.protocol.ChatRequest): Set<String> =
+        if (AppEvents.lastTurnIsAppEvent(request.history)) setOf(singSong.name) else all.mapTo(mutableSetOf()) { it.name }
 }
