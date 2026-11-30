@@ -61,6 +61,25 @@ Tests (no llaman a la API real):
 | `APP_TOKEN` | `dev-token` | Token bearer que debe enviar la app. Si falta, el servidor arranca en modo desarrollo y lo avisa en el log. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Peticiones por minuto y por IP (token bucket en memoria). |
 | `PORT` | `8080` | Puerto HTTP. |
+| `HOST` | `0.0.0.0` | Interfaz de red. Detrás de un túnel, `127.0.0.1` (solo `cloudflared` llega al servidor). |
+| `TRUST_PROXY` | `false` | `true` solo detrás de un proxy de confianza (Cloudflare Tunnel): el límite de peticiones usa `CF-Connecting-IP` o la última entrada de `X-Forwarded-For`. Exige `APP_TOKEN` de al menos 32 caracteres y distinto de `dev-token`; si no, el servidor no arranca. |
+
+## Exponerlo a internet desde otra máquina (Cloudflare Tunnel)
+
+Guía completa (también para asistentes de IA en la máquina remota): [docs/REMOTE_SERVER.md](../docs/REMOTE_SERVER.md).
+
+Para pruebas con teléfonos fuera de la red local. `scripts/remote-server.ps1` se ejecuta **en la máquina que hará de servidor** (p. ej. por Escritorio remoto):
+
+1. Copia el repositorio a esa máquina: `git clone`, o en el PC de desarrollo `git archive -o petpal-server.zip HEAD` y cópialo (no lleva `local.properties` ni claves).
+2. Necesita JDK 17 y `cloudflared`, solo de la fuente oficial (<https://github.com/cloudflare/cloudflared/releases>). Con `-InstallCloudflared` el script lo descarga de ahí a `%LOCALAPPDATA%\petpal` y comprueba la firma de Cloudflare.
+3. Ejecuta, por ejemplo: `.\scripts\remote-server.ps1 -Brains openai -OpenAiModel <modelo>`.
+   - Genera un `APP_TOKEN` aleatorio (32 bytes) y lo muestra **una sola vez**; no se guarda en archivos ni en logs.
+   - Abre otra ventana con `dev-server.ps1` (las claves de IA se escriben ahí, ocultas) con `TRUST_PROXY=true` y `HOST=127.0.0.1`.
+   - Espera a `/health`, arranca `cloudflared tunnel --url http://localhost:8080` y muestra la URL `https://….trycloudflare.com` (cambia en cada arranque).
+4. En el PC de desarrollo, en `local.properties` (no se sube): `petpal.backendUrl=<URL del túnel>` y `petpal.appToken=<token>`; recompila e instala el APK. Ya no hace falta `adb reverse`.
+5. Para parar: Ctrl+C en la ventana del túnel y en la del servidor (o `Get-Process cloudflared | Stop-Process`).
+
+El túnel rápido no tiene garantía de disponibilidad: es para pruebas. Antes de exponer algo desde la red corporativa, confirmar con IT/seguridad.
 
 ## Endpoints
 
@@ -83,7 +102,7 @@ curl.exe -N -H "Authorization: Bearer dev-token" -H "Content-Type: application/j
 ## Notas de seguridad
 
 - El token de la app es un secreto compartido sencillo: en producción, usar HTTPS (detrás de un proxy o balanceador) y un `APP_TOKEN` largo y aleatorio. No es autenticación por usuario.
-- El límite de peticiones es en memoria y por IP de conexión; detrás de un proxy todas las peticiones pueden compartir IP (habría que configurar `X-Forwarded-For` de forma confiable).
+- El límite de peticiones es en memoria y por IP de conexión; detrás de un proxy todas las peticiones comparten IP, por eso existe `TRUST_PROXY` (ver la sección siguiente). No lo actives si el puerto es accesible sin pasar por el proxy: las cabeceras se podrían falsear.
 - Validación de entrada: máximo 20 turnos (se conservan los últimos), 1000 caracteres por turno, último turno del usuario no vacío, `locale` BCP-47, nombre de usuario saneado.
 - Los logs solo contienen tamaños, latencia y estado; nunca el contenido de la conversación ni cabeceras.
 - Los errores devueltos al cliente son mensajes genéricos; nunca se filtra el texto de las excepciones.
