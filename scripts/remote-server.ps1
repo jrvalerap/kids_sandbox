@@ -59,20 +59,25 @@ function Stop-WithError([string] $text) { Write-Host $text -ForegroundColor Red;
 
 # --- 1. JDK 17 ---------------------------------------------------------------------------------
 Write-Step "Comprobando JDK 17"
-if (-not $env:JAVA_HOME) {
-    $jdk = Get-ChildItem "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium", "C:\Program Files\Microsoft" `
-        -Directory -Filter "jdk-17*" -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($jdk) { $env:JAVA_HOME = $jdk.FullName }
+function Test-Jdk17([string] $jdkHome) {
+    if (-not $jdkHome) { return $false }
+    $exe = Join-Path $jdkHome "bin\java.exe"
+    if (-not (Test-Path $exe)) { return $false }
+    return ((& cmd /c "`"$exe`" -version 2>&1") -join " ") -match 'version "17'
 }
-$javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin\java.exe" } else { $null }
-if (-not $javaExe -or -not (Test-Path $javaExe)) {
-    Stop-WithError "No encuentro un JDK 17. Instálalo y define JAVA_HOME (p. ej. C:\Program Files\Java\jdk-17...)."
+# El código se compila con toolchain 17 (no sirve 8 ni 21). Si JAVA_HOME apunta a otra versión
+# (p. ej. la que usa otra aplicación), se busca un JDK 17 instalado y se usa solo en esta ventana.
+if (-not (Test-Jdk17 $env:JAVA_HOME)) {
+    $previous = $env:JAVA_HOME
+    $jdk = Get-ChildItem "C:\Program Files\Java", "C:\Program Files\Eclipse Adoptium", "C:\Program Files\Microsoft", "C:\Program Files\Zulu" `
+        -Directory -Filter "*jdk*17*" -ErrorAction SilentlyContinue | Where-Object { Test-Jdk17 $_.FullName } | Select-Object -First 1
+    if (-not $jdk) {
+        Stop-WithError ("No encuentro un JDK 17 (JAVA_HOME actual: '$previous'). Instala uno, p. ej. " +
+            "'winget install Microsoft.OpenJDK.17', y vuelve a ejecutar; no hace falta cambiar JAVA_HOME del sistema.")
+    }
+    $env:JAVA_HOME = $jdk.FullName
 }
-$javaVersion = (& cmd /c "`"$javaExe`" -version 2>&1") -join " "
-if ($javaVersion -notmatch 'version "17') {
-    Stop-WithError "JAVA_HOME apunta a un JDK que no es 17 ($env:JAVA_HOME). Gradle 8.13 necesita JDK 17."
-}
-Write-Host "    JDK: $env:JAVA_HOME"
+Write-Host "    JDK: $env:JAVA_HOME (solo para esta ventana)"
 
 # --- 2. cloudflared (no se descarga aquí) -------------------------------------------------------
 Write-Step "Comprobando cloudflared"
