@@ -57,10 +57,10 @@ se podría añadir un matiz por mascota (lista cerrada de rasgos extra) en un pa
 |---|---|---|---|---|
 | Estilo al hablar de la IA (campo `personality` en `ChatRequest`, lista cerrada) | Alto: la conversación cambia | Bajo | Medio (prompt): mitigado con lista cerrada y prioridad de la persona | **Hecho** |
 | Tono y velocidad del TTS por personalidad | Medio, inmediato y sin IA | Muy bajo | Bajo (límites en tests) | **Hecho** |
-| Movimiento en reposo (rebote y balanceo) | Medio, se ve al instante | Bajo | Bajo; ojo con «reducir movimiento» | **Hecho** |
-| Frase de personalidad en el selector | Ayuda a elegir | Muy bajo | Nulo | **Hecho** |
+| Movimiento en reposo por personalidad (diseño de Stitch) | Medio, se ve al instante | Bajo | Bajo; con «reducir movimiento» queda quieto | **Hecho** |
+| Insignia (icono + palabra) en selector e inicio, frase en el selector (Stitch) | Ayuda a elegir | Muy bajo | Nulo | **Hecho** |
 | Saludo propio al elegir la mascota (frase local, sin IA) | Alto, primer contacto | Bajo: 8 × 2 idiomas en `strings.xml` + `sayInGame` al confirmar | Bajo | Siguiente paso |
-| Reacciones propias (bostezo del tranquilo, saltito del juguetón, timidez) | Alto | Medio: nuevos dibujos en `PetAvatar` por fase de reposo | Bajo | Después |
+| Adornos (estrellas, «?», corazones, luna…) y reacción al tocar o al empezar a responder (Stitch) | Alto | Medio | Bajo; sin movimiento con «reducir movimiento» | **Hecho** |
 | Juego o canción favorita (la IA lo propone primero) | Medio | Bajo: una línea más por personalidad en `Personalities.kt` | Bajo; no forzar juegos | Después |
 | Nombre de la mascota para la IA (hoy siempre «Pipo») | Alto | Medio: el servidor debería conocer el catálogo y recibir solo el `id` | Medio (texto libre si se manda el nombre) | Proponer: enviar `petId` y validar contra un catálogo del servidor |
 | Voz distinta (otra voz instalada) por personalidad | Alto | Medio | Medio: depende de las voces del teléfono | Más adelante |
@@ -82,6 +82,21 @@ se podría añadir un matiz por mascota (lista cerrada de rasgos extra) en un pa
 - **Tests**: `shared/commonTest/PersonalityTest` (envío al cerebro, voz, juegos, límites, validación) y
   `server/PersonalityTest` (validación, bloque bajo las reglas de seguridad, valores desconocidos o
   maliciosos ignorados, Claude y OpenAI lo envían). Ninguno llama a APIs reales.
+
+## Segundo paso: diseño con Stitch (30 de noviembre de 2026)
+
+Briefing en `docs/design/personality-brief.md` y resultado en `docs/design/personality-feedback.md`
+(tabla de movimiento, insignias, selector e inicio). Aplicado:
+
+- `PersonalityTraits` (shared) describe por personalidad el movimiento en reposo (`IdleMotion`), el
+  adorno (`PersonalityOverlay`) y la reacción (`Reaction`); los límites se comprueban en tests.
+- `PetAvatar` dibuja ese movimiento sin crear objetos por fotograma, el adorno (aparece unos 2,4 s cada
+  6 s) y la reacción al tocar la mascota, al empezar a responder y al marcarla en el selector
+  (`personalityDecor = true` solo en inicio y selector; los juegos no cambian).
+- «Reducir movimiento» del sistema (escala de animaciones 0): sin balanceo ni reacciones, adorno fijo
+  (`LocalReduceMotion`, leído en `MainActivity`).
+- `PersonalityBadge`: icono (la misma forma que el adorno) + palabra; en las tarjetas del selector, en
+  su panel inferior (con nombre · tipo, frase destacada y descripción) y en el globo del inicio.
 
 ## Pendiente de verificar
 
