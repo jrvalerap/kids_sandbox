@@ -18,7 +18,8 @@ import kotlin.random.Random
 /**
  * Efectos de sonido sintetizados en el momento (sin archivos de audio, todo original):
  * palmada, «clic-clac» de recarga, «¡pum!» de corcho, «ting» de escudo, «boing» de rebote,
- * choque de balas, arpegio de victoria y «wah-wah» de derrota.
+ * choque de balas, arpegio de victoria, «wah-wah» de derrota y, en los minijuegos visuales,
+ * globo que explota, «ding» de acierto y «boop» amable de fallo.
  */
 class SynthGameSounds : GameSounds {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -79,6 +80,15 @@ class SynthGameSounds : GameSounds {
             val pop = noise() * exp(-t * 40)
             val sparkle = if (t > 0.08) sin(2 * PI * sweep(t - 0.08, 1800.0, 3200.0, 0.4)) * exp(-(t - 0.08) * 7) * 0.5 else 0.0
             0.7 * pop + sparkle
+        }
+        GameSound.POP -> mix(seconds = 0.16) { t ->
+            // Globo: chasquido corto de ruido + «plop» agudo que cae.
+            0.75 * noise() * exp(-t * 55) + 0.6 * sin(2 * PI * sweep(t, 900.0, 300.0, 0.12)) * exp(-t * 25)
+        }
+        GameSound.CORRECT -> notes(listOf(E5, G5, C6), noteSeconds = 0.08, tail = 0.3)
+        GameSound.OOPS -> mix(seconds = 0.3) { t ->
+            // «Boop» suave descendente: amable, sin sonar a error.
+            sin(2 * PI * sweep(t, 520.0, 360.0, 0.25)) * exp(-t * 8) * minOf(1.0, t * 200) * 0.7
         }
         GameSound.WIN -> notes(listOf(C5, E5, G5, C6), noteSeconds = 0.11, tail = 0.35)
         GameSound.LOSE -> mix(seconds = 0.95) { t ->
