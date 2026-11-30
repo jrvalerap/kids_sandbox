@@ -66,6 +66,8 @@ Tests (no llaman a la API real):
 
 ## Exponerlo a internet desde otra máquina (Cloudflare Tunnel)
 
+Guía completa (también para asistentes de IA en la máquina remota): [docs/REMOTE_SERVER.md](../docs/REMOTE_SERVER.md).
+
 Para pruebas con teléfonos fuera de la red local. `scripts/remote-server.ps1` se ejecuta **en la máquina que hará de servidor** (p. ej. por Escritorio remoto):
 
 1. Copia el repositorio a esa máquina: `git clone`, o en el PC de desarrollo `git archive -o petpal-server.zip HEAD` y cópialo (no lleva `local.properties` ni claves).

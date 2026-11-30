@@ -10,3 +10,6 @@ captures/
 *.keystore
 .claude/settings.local.json
 *.stackdump
+
+# Zip para copiar el repositorio a la máquina servidor (git archive)
+petpal-server.zip
