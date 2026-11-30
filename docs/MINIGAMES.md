@@ -1,0 +1,71 @@
+# Minijuegos visuales: evaluación y recomendación
+
+_30 de noviembre de 2026._ Origen: una tester pidió juegos «más visuales» (globos que se explotan,
+cazar animalitos según la mascota, sumas con las respuestas en globos o gotas y un efecto al acertar).
+
+## Cómo se evaluó
+
+- **Prototipos en Stitch: pendiente.** Google Stitch pidió iniciar sesión con una cuenta de Google
+  (`accounts.google.com`) y la sesión de trabajo no tenía la sesión iniciada. El briefing quedó listo en
+  [design/minigames-brief.md](design/minigames-brief.md) para pegarlo en Stitch cuando alguien inicie sesión.
+- Mientras tanto, la evaluación se basó en el sistema de diseño que Stitch ya devolvió
+  (`design/export/design-system/`, `design/stitch-feedback.md`): objetivos ≥ 48 dp (aquí ≥ 72 dp),
+  colores de `PetColors`, nunca solo color (siempre forma o texto), Pipo siempre visible arriba con su
+  bocadillo, y animaciones que no recomponen en cada fotograma (lección del rendimiento en el A05).
+
+## Las tres ideas
+
+| | Globos | Cazar según la mascota | Mates en globos |
+|---|---|---|---|
+| Mecánica | Globos suben; tocar = explotar. 45 s. | Agujeros 3×3; un bichito se asoma y se esconde; tocarlo = atraparlo. 40 s. | Abajo, una suma pequeña (con puntitos para contar); 3 globos con respuestas. 5 rondas. |
+| Edad | 3+ (no hace falta leer) | 3+ | 5+ (sumas hasta 10) |
+| Valor | Diversión inmediata, motricidad | Personalización: «mi gato caza ratoncitos» | Aprendizaje, lo que más piden los padres |
+| Riesgo | Pocos | Tono: «cazar» debe ser amable (el bichito se va con un corazón, nada de daño) | Frustración al fallar → reacción amable, se puede reintentar, sin restar puntos |
+| Esfuerzo (sobre la base común) | **M** (crea la base) | **S–M** (agujeros + presas por familia) | **S** (reutiliza globos y confeti) |
+
+## Mecánica común reutilizable
+
+Las tres comparten la misma forma: **objetos que aparecen en un campo, se mueven o se esconden, y se
+tocan**, con **puntuación**, **partida corta** (tiempo o rondas) y **efectos** al acertar. Por eso:
+
+- `shared/games/arcade/` (lógica pura, testeable, sin Compose):
+  - `ArcadeTarget` + `hitTest`: objetos con posición normalizada (0..1) y radio; el toque elige el más
+    cercano dentro de un margen generoso (los dedos de un niño no son precisos).
+  - `BalloonPop` (globos), `CritterHunt` (cazar) y `MathBalloons` (sumas): funciones puras
+    `step(state, dtMs)` / `tap(state, x, y)` con `Random` inyectado → los tests son deterministas.
+  - `Prey.forFamily(familyId)`: qué se caza con cada familia del catálogo.
+- `composeApp/.../ui/games/arcade/`:
+  - `ArcadeHud`: salir, Pipo con su bocadillo y su emoción, puntos y barra de tiempo.
+  - `BalloonShape` (globo dibujado en Canvas) y `ConfettiBurst` (confeti y estrellas, sin bitmaps).
+  - `ArcadeResult`: «Jugar otra vez» / «Volver con Pipo» (como en tres en raya).
+  - Bucle de juego con `withFrameMillis` y estado leído **solo dentro del Canvas** (no recompone por frame).
+- Aviso a la IA: `[app_event] game=<id> outcome=<user_won|draw|abandoned> score=<n>` (el `score` es
+  opcional y nuevo; el servidor acepta el formato antiguo y el nuevo).
+- La mascota participa: frases cortas localizadas por `sayInGame` (al empezar, cada pocas jugadas buenas,
+  al fallar de forma amable y al terminar) y emoción en el avatar (contenta, sorprendida, emocionada).
+
+## Presas por familia (cazar)
+
+| Familia | Presa | Por qué |
+|---|---|---|
+| Gatitos | 🐭 ratoncitos y 🐟 pececitos | La idea de la tester |
+| Perritos | 🦴 huesitos y 🎾 pelotas | Juguetes de perro, nada vivo |
+| Aves | 🐛 gusanitos | Clásico de pájaros |
+| Peces | 🦀 cangrejitos | Se esconden en la arena |
+| Selva | 🍌 plátanos | Monos y compañía |
+| Monstruitos | 🧦 calcetines perdidos | Gracioso, nada que dé miedo |
+| Verduras | 🐞 mariquitas | Huerto |
+| Huevitos | 🐣 pollitos | Nacen del huevo |
+| Superhéroes | ⭐ estrellas | Rescatar estrellas |
+| Resto (por defecto) | 🦋 mariposas | Amable para cualquier mascota |
+
+Los bichitos «atrapados» salen con un corazón y vuelven a su casa: jugar a pillar, no hacer daño.
+
+## Recomendación y orden
+
+1. **Globos** primero: crea toda la base (campo, toques, puntos, tiempo, confeti, HUD, aviso a la IA).
+2. **Mates en globos**: reutiliza globos y confeti; solo añade la ronda de suma y la reacción amable.
+3. **Cazar según la mascota**: reutiliza HUD, puntos, tiempo y efectos; añade agujeros y presas.
+
+Siguientes ideas con la misma base: restas pequeñas, contar objetos, globos de colores («toca los rojos»),
+y dificultad que se adapta a cada niño.
