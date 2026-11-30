@@ -84,7 +84,11 @@ enum class Emotion {
     }
 }
 
-/** Juegos que la mascota puede lanzar. Añadir un juego = nuevo valor aquí + implementación en la app. */
+/**
+ * Juegos que la mascota puede lanzar. Añadir un juego = nuevo valor aquí + implementación en la app.
+ * Compatibilidad: una app antigua que recibe un id que no conoce descarta esa línea del stream
+ * (`RemotePetBrain` ignora los eventos que no puede leer), así que no se rompe la conversación.
+ */
 @Serializable
 enum class GameId {
     @SerialName("tic_tac_toe") TIC_TAC_TOE,
@@ -92,7 +96,9 @@ enum class GameId {
     // Minijuegos visuales (docs/MINIGAMES.md).
     @SerialName("balloons") BALLOONS,
     @SerialName("math_balloons") MATH_BALLOONS,
-    @SerialName("critter_hunt") CRITTER_HUNT;
+    @SerialName("critter_hunt") CRITTER_HUNT,
+    /** «Pastel de letras»: adivinar una palabra letra a letra; cada fallo, la mascota se come un pedazo. */
+    @SerialName("letter_cake") LETTER_CAKE;
 
     val wireName: String get() = name.lowercase()
 

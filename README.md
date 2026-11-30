@@ -1,6 +1,6 @@
 # PetPal
 
-PetPal es una mascota virtual que conversa por voz: el niño o la niña toca un botón y habla, y la mascota responde en voz alta, cambia de emoción y puede proponer juegos (por ahora, tres en raya). La app está hecha con **Kotlin Multiplatform + Compose Multiplatform** (Android primero, iOS planificado) y usa un **backend Ktor** como proxy hacia la API de Claude, de modo que ninguna clave de IA viaja en la app.
+PetPal es una mascota virtual que conversa por voz: el niño o la niña toca un botón y habla, y la mascota responde en voz alta, cambia de emoción y puede proponer juegos (tres en raya, Vaquerito y Pastel de letras). La app está hecha con **Kotlin Multiplatform + Compose Multiplatform** (Android primero, iOS planificado) y usa un **backend Ktor** como proxy hacia la API de Claude, de modo que ninguna clave de IA viaja en la app.
 
 La arquitectura, las decisiones de diseño, las pautas de seguridad y protección de menores y la hoja de ruta están en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

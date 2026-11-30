@@ -25,6 +25,20 @@ class ExplicitGameRequestTest {
         kotlin.test.assertEquals(GameId.BALLOONS, GameCatalog.explicitRequest("¡Vamos a jugar a explotar globos!"))
         kotlin.test.assertEquals(GameId.MATH_BALLOONS, GameCatalog.explicitRequest("Quiero jugar a las matemáticas"))
         kotlin.test.assertEquals(GameId.CRITTER_HUNT, GameCatalog.explicitRequest("Juguemos a cazar bichitos"))
+        kotlin.test.assertEquals(GameId.LETTER_CAKE, GameCatalog.explicitRequest("¡Juguemos al pastel de letras!"))
+        kotlin.test.assertEquals(GameId.LETTER_CAKE, GameCatalog.explicitRequest("Quiero jugar al ahorcado"))
+        kotlin.test.assertEquals(GameId.LETTER_CAKE, GameCatalog.explicitRequest("Let's play hangman"))
+        kotlin.test.assertEquals(GameId.LETTER_CAKE, GameCatalog.explicitRequest("Play letter cake please"))
+    }
+
+    @Test
+    fun letterCakeIsNeverDescribedAsHanging() {
+        val info = GameCatalog.info(GameId.LETTER_CAKE)
+        assertTrue("never mention hanging" in info.howToPlay)
+        assertTrue(info.aliases.none { "ahorcado" in it || "hangman" in it }, "El modelo no debe ver «ahorcado» como nombre del juego")
+        assertTrue("ahorcado" !in GameCatalog.personaLines() && "hangman\"" !in GameCatalog.personaLines())
+        assertTrue(GameCatalog.toolDescription().contains("letter_cake"))
+        kotlin.test.assertNull(GameCatalog.explicitRequest("Me gusta el pastel de chocolate"), "Hablar de pasteles no abre el juego")
     }
 
     @Test

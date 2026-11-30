@@ -103,6 +103,12 @@ class PetController(
 
     fun onGameClosed() = _state.update { it.copy(activeGame = null) }
 
+    /** Abre un juego desde el menú de juegos (sin pasar por la IA); corta lo que la mascota esté diciendo. */
+    fun openGame(game: GameId) {
+        interrupt()
+        _state.update { it.copy(activeGame = game) }
+    }
+
     /**
      * Frase corta que la mascota dice dentro de un juego (p. ej. «¡Vaquerito!»). No pasa por la IA
      * ni entra en el historial; la fase SPEAKING anima la boca mientras suena. Suspende hasta

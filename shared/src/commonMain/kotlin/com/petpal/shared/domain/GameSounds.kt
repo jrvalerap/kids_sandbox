@@ -9,6 +9,8 @@ enum class GameSound {
     CORRECT,
     /** Fallo amable: «boop» suave, nada de alarma. */
     OOPS,
+    /** Mordisco de dibujo animado («ñam»): la mascota se come un pedazo de pastel. */
+    MUNCH,
 }
 
 /** Puerto de efectos de sonido. Cada plataforma decide cómo producirlos. */

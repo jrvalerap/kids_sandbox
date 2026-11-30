@@ -34,6 +34,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petpal.app.resources.Res
 import com.petpal.app.resources.change_pet
+import com.petpal.app.resources.game_tic_tac_toe
+import com.petpal.app.resources.games
+import com.petpal.app.resources.games_choose
+import com.petpal.app.resources.lc_title
+import com.petpal.app.resources.balloons_title
+import com.petpal.app.resources.math_title
+import com.petpal.app.resources.hunt_title
+import com.petpal.app.resources.vaq_title
+import com.petpal.protocol.GameId
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.OutlinedButton
 import com.petpal.app.resources.close
 import com.petpal.app.resources.language
 import com.petpal.app.resources.language_system
@@ -72,11 +83,14 @@ fun AppMenu(
     onThemeSelected: (AppTheme) -> Unit,
     /** Servidor elegido en el dispositivo; null oculta la opción (compilaciones que no son de desarrollo). */
     server: BackendSettings? = null,
+    /** Abre un juego elegido en el menú de juegos (sin pasar por la IA); null oculta la opción. */
+    onOpenGame: ((GameId) -> Unit)? = null,
 ) {
     var open by remember { mutableStateOf(false) }
     var choosingLanguage by remember { mutableStateOf(false) }
     var choosingTheme by remember { mutableStateOf(false) }
     var editingServer by remember { mutableStateOf(false) }
+    var choosingGame by remember { mutableStateOf(false) }
     val menuLabel = stringResource(Res.string.menu)
 
     Box {
@@ -84,6 +98,13 @@ fun AppMenu(
             Text("⋮", fontSize = 28.sp, color = PetColors.ink)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (onOpenGame != null) {
+                DropdownMenuItem(
+                    text = { Text("🎲  " + stringResource(Res.string.games), style = MaterialTheme.typography.titleSmall) },
+                    onClick = { open = false; choosingGame = true },
+                    modifier = Modifier.heightIn(min = 52.dp),
+                )
+            }
             DropdownMenuItem(
                 text = { Text("🎨  " + stringResource(Res.string.change_pet), style = MaterialTheme.typography.titleSmall) },
                 enabled = changePetEnabled,
@@ -106,6 +127,21 @@ fun AppMenu(
                     onClick = { open = false; editingServer = true },
                     modifier = Modifier.heightIn(min = 52.dp),
                 )
+            }
+        }
+    }
+
+    if (choosingGame && onOpenGame != null) {
+        ChoiceDialog(
+            title = stringResource(Res.string.games_choose),
+            onDismiss = { choosingGame = false },
+        ) {
+            GameId.entries.forEach { game ->
+                OutlinedButton(
+                    onClick = { choosingGame = false; onOpenGame(game) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 56.dp),
+                    border = BorderStroke(1.5.dp, PetColors.outline),
+                ) { Text(stringResource(gameName(game)), style = MaterialTheme.typography.titleMedium, color = PetColors.ink) }
             }
         }
     }
@@ -149,6 +185,16 @@ fun AppMenu(
             }
         }
     }
+}
+
+/** Nombre de cada juego en el menú de juegos (el `when` exhaustivo avisa si falta uno). */
+private fun gameName(game: GameId): StringResource = when (game) {
+    GameId.TIC_TAC_TOE -> Res.string.game_tic_tac_toe
+    GameId.VAQUERITO -> Res.string.vaq_title
+    GameId.BALLOONS -> Res.string.balloons_title
+    GameId.MATH_BALLOONS -> Res.string.math_title
+    GameId.CRITTER_HUNT -> Res.string.hunt_title
+    GameId.LETTER_CAKE -> Res.string.lc_title
 }
 
 private fun themeName(theme: AppTheme): StringResource = when (theme) {

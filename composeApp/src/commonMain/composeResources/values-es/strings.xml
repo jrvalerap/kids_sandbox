@@ -169,4 +169,24 @@
     <string name="hunt_prey_eggs">pollitos</string>
     <string name="hunt_prey_heroes">estrellas</string>
     <string name="hunt_prey_default">mariposas</string>
+    <!-- Pastel de letras (adivinar la palabra; cada fallo, la mascota se come un pedazo) -->
+    <string name="lc_title">Pastel de letras 🎂</string>
+    <string name="lc_start">¡Adivina mi palabra! Si fallas, me como un pedazo 😋</string>
+    <string name="lc_hit">¡Sí! Hay una %1$s</string>
+    <string name="lc_miss">¡Ñam! No hay %1$s</string>
+    <string name="lc_yum">¡Ñam!</string>
+    <string name="lc_slices_left">Quedan %1$d de %2$d pedazos</string>
+    <string name="lc_hint">💡 Pista</string>
+    <string name="lc_hint_description">Ver una pista con dibujo</string>
+    <string name="lc_misses">Fallos: %1$s</string>
+    <string name="lc_user_won">¡Salvaste el pastel! 🎉 Lo compartimos</string>
+    <string name="lc_pet_won">¡Ñam! Me comí todo el pastel. La palabra era %1$s</string>
+    <string name="lc_slot_hidden">oculta</string>
+    <string name="lc_slot_description">Letra %1$d: %2$s</string>
+    <string name="lc_key_description">Letra %1$s</string>
+    <string name="lc_loading">Horneando el pastel…</string>
+    <!-- Menú de juegos -->
+    <string name="games">Juegos</string>
+    <string name="games_choose">Elige un juego</string>
+    <string name="game_tic_tac_toe">Tres en raya ❌⭕</string>
 </resources>
