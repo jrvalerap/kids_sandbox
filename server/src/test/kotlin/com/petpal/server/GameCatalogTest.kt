@@ -22,6 +22,9 @@ class ExplicitGameRequestTest {
         kotlin.test.assertEquals(GameId.VAQUERITO, GameCatalog.explicitRequest("¡Sí! Abre el vaquerito, quiero jugar ya"))
         kotlin.test.assertEquals(GameId.TIC_TAC_TOE, GameCatalog.explicitRequest("¡Sí, juguemos al tres en raya ahora!"))
         kotlin.test.assertEquals(GameId.TIC_TAC_TOE, GameCatalog.explicitRequest("Let's play tic-tac-toe"))
+        kotlin.test.assertEquals(GameId.BALLOONS, GameCatalog.explicitRequest("¡Vamos a jugar a explotar globos!"))
+        kotlin.test.assertEquals(GameId.MATH_BALLOONS, GameCatalog.explicitRequest("Quiero jugar a las matemáticas"))
+        kotlin.test.assertEquals(GameId.CRITTER_HUNT, GameCatalog.explicitRequest("Juguemos a cazar bichitos"))
     }
 
     @Test

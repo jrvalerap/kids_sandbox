@@ -67,7 +67,7 @@ class PetViewModel(
 
     fun onTalkPressed() = controller.onTalkPressed()
     fun onTextSubmitted(text: String) = controller.onTextSubmitted(text)
-    fun onGameFinished(game: GameId, outcome: GameOutcome) = controller.onGameFinished(game, outcome)
+    fun onGameFinished(game: GameId, outcome: GameOutcome, score: Int? = null) = controller.onGameFinished(game, outcome, score)
     fun onGameClosed() = controller.onGameClosed()
     fun playSound(sound: GameSound) = gameSounds.play(sound)
     suspend fun sayInGame(text: String, style: VoiceStyle = VoiceStyle.NORMAL) = controller.sayInGame(text, style)

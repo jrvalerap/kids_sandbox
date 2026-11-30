@@ -1,0 +1,315 @@
+package com.petpal.app.ui.games.arcade
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.petpal.app.resources.Res
+import com.petpal.app.resources.arcade_cheer_1
+import com.petpal.app.resources.arcade_cheer_2
+import com.petpal.app.resources.arcade_cheer_3
+import com.petpal.app.resources.arcade_goal
+import com.petpal.app.resources.arcade_last_seconds
+import com.petpal.app.resources.hunt_end_try
+import com.petpal.app.resources.hunt_end_won
+import com.petpal.app.resources.hunt_hole_busy
+import com.petpal.app.resources.hunt_hole_empty
+import com.petpal.app.resources.hunt_prey_birds
+import com.petpal.app.resources.hunt_prey_cats
+import com.petpal.app.resources.hunt_prey_default
+import com.petpal.app.resources.hunt_prey_dogs
+import com.petpal.app.resources.hunt_prey_eggs
+import com.petpal.app.resources.hunt_prey_fish
+import com.petpal.app.resources.hunt_prey_heroes
+import com.petpal.app.resources.hunt_prey_jungle
+import com.petpal.app.resources.hunt_prey_monsters
+import com.petpal.app.resources.hunt_prey_veggies
+import com.petpal.app.resources.hunt_start
+import com.petpal.app.resources.hunt_title
+import com.petpal.app.ui.PetColors
+import com.petpal.protocol.Emotion
+import com.petpal.shared.domain.GameOutcome
+import com.petpal.shared.domain.GameSound
+import com.petpal.shared.domain.PetPhase
+import com.petpal.shared.domain.VoiceStyle
+import com.petpal.shared.games.arcade.CritterHunt
+import com.petpal.shared.games.arcade.CritterHuntState
+import com.petpal.shared.games.arcade.PreySet
+import com.petpal.shared.skins.PetSkin
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * «Atrapa bichitos»: en una rejilla de 3×3 agujeros, algo se asoma y se vuelve a esconder; tocarlo
+ * a tiempo lo atrapa. Qué aparece depende de la familia de la mascota ([PreySet]). Es jugar a
+ * pillar: el atrapado sale con un corazón y vuelve a casa. 40 s; la mascota anima desde arriba.
+ */
+@Composable
+fun HuntGame(
+    skin: PetSkin?,
+    familyId: String?,
+    phase: PetPhase,
+    say: suspend (String, VoiceStyle) -> Unit,
+    playSound: (GameSound) -> Unit,
+    onFinished: (GameOutcome, Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var matchKey by remember { mutableIntStateOf(0) }
+    key(matchKey) {
+        HuntMatch(skin, PreySet.forFamily(familyId), phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, modifier)
+    }
+}
+
+@Composable
+private fun HuntMatch(
+    skin: PetSkin?,
+    preySet: PreySet,
+    phase: PetPhase,
+    say: suspend (String, VoiceStyle) -> Unit,
+    playSound: (GameSound) -> Unit,
+    onFinished: (GameOutcome, Int?) -> Unit,
+    onPlayAgain: () -> Unit,
+    modifier: Modifier,
+) {
+    val currentSay by rememberUpdatedState(say)
+    val petName = petNameOf(skin)
+
+    var game by remember { mutableStateOf(CritterHunt.newGame(preySet)) }
+    val score by remember { derivedStateOf { game.score } }
+    val over by remember { derivedStateOf { game.isOver } }
+    val lastSeconds by remember { derivedStateOf { !game.isOver && game.timeLeftFraction < 0.2f } }
+    val goal = remember { game.rules.goal }
+    val catching by remember { derivedStateOf { game.critters.any { it.caughtAtMs != null } } }
+
+    val startText = stringResource(Res.string.hunt_start, stringResource(preyName(preySet)))
+    val cheers = listOf(
+        stringResource(Res.string.arcade_cheer_1),
+        stringResource(Res.string.arcade_cheer_2),
+        stringResource(Res.string.arcade_cheer_3),
+    )
+    var message by remember { mutableStateOf(startText) }
+
+    LaunchedEffect(Unit) { currentSay(startText, VoiceStyle.NORMAL) }
+    LaunchedEffect(score) {
+        if (score > 0 && score % 4 == 0 && !over) {
+            val cheer = cheers[(score / 4 - 1) % cheers.size]
+            message = cheer
+            currentSay(cheer, VoiceStyle.NORMAL)
+        }
+    }
+    LaunchedEffect(lastSeconds) {
+        if (lastSeconds) {
+            val text = getString(Res.string.arcade_last_seconds)
+            message = text
+            currentSay(text, VoiceStyle.NORMAL)
+        }
+    }
+    LaunchedEffect(over) {
+        if (!over) return@LaunchedEffect
+        val won = game.outcome == GameOutcome.USER_WON
+        playSound(if (won) GameSound.WIN else GameSound.CLAP)
+        val text = getString(if (won) Res.string.hunt_end_won else Res.string.hunt_end_try, game.score)
+        message = text
+        currentSay(text, VoiceStyle.NORMAL)
+    }
+
+    GameLoop(running = !over, key = Unit) { dt -> game = CritterHunt.step(game, dt) }
+
+    val emotion = when {
+        over && game.outcome == GameOutcome.USER_WON -> Emotion.EXCITED
+        over -> Emotion.HAPPY
+        catching -> Emotion.EXCITED
+        else -> Emotion.CURIOUS
+    }
+
+    Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ArcadeHud(
+            title = stringResource(Res.string.hunt_title) + " · " + stringResource(Res.string.arcade_goal, goal),
+            skin = skin,
+            phase = phase,
+            emotion = emotion,
+            message = message,
+            score = score,
+            onExit = if (over) null else ({ onFinished(GameOutcome.ABANDONED, null) }),
+            timeLeft = { game.timeLeftFraction },
+        )
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            Column(
+                Modifier.fillMaxSize()
+                    .background(PetColors.successContainer.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                for (row in 0 until 3) {
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (col in 0 until 3) {
+                            val hole = row * 3 + col
+                            Hole(
+                                hole = hole,
+                                preySet = preySet,
+                                state = { game },
+                                onPress = {
+                                    if (!over) {
+                                        val next = CritterHunt.tap(game, hole)
+                                        if (next.score != game.score) playSound(GameSound.POP)
+                                        game = next
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
+            }
+            if (over) {
+                ArcadeResult(
+                    message = message,
+                    petName = petName,
+                    onPlayAgain = onPlayAgain,
+                    onBack = { onFinished(game.outcome ?: GameOutcome.DRAW, game.score) },
+                    modifier = Modifier.align(Alignment.Center).padding(12.dp),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Un agujero. Quién está dentro solo cambia al aparecer o ser atrapado (derivedStateOf); la subida
+ * y bajada se calcula dentro de graphicsLayer, así no se recompone en cada fotograma.
+ */
+@Composable
+private fun Hole(hole: Int, preySet: PreySet, state: () -> CritterHuntState, onPress: () -> Unit, modifier: Modifier) {
+    val c = PetColors
+    val critter by remember { derivedStateOf { state().critters.firstOrNull { it.hole == hole } } }
+    val press by rememberUpdatedState(onPress)
+    val description = if (critter != null) stringResource(Res.string.hunt_hole_busy, hole + 1)
+    else stringResource(Res.string.hunt_hole_empty, hole + 1)
+    Box(
+        modifier
+            .pointerInput(Unit) {
+                // Al tocar (no al soltar): responde al instante, como piden los niños.
+                awaitEachGesture {
+                    awaitFirstDown()
+                    press()
+                }
+            }
+            .semantics { contentDescription = description; role = Role.Button },
+    ) {
+        // Agujero (detrás).
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val holeSize = Size(w * 0.8f, h * 0.28f)
+            val topLeft = Offset((w - holeSize.width) / 2, h * 0.62f)
+            drawOval(c.tertiary.copy(alpha = 0.55f), topLeft - Offset(w * 0.04f, h * 0.03f), Size(holeSize.width + w * 0.08f, holeSize.height + h * 0.06f))
+            drawOval(c.ink.copy(alpha = 0.85f), topLeft, holeSize)
+        }
+        // El bichito asoma desde el agujero: se recorta por la línea media del agujero.
+        val current = critter
+        if (current != null) {
+            val emoji = preySet.emojis[current.variant % preySet.emojis.size]
+            Box(Modifier.fillMaxWidth().fillMaxHeight(0.76f).align(Alignment.TopCenter).clipToBounds()) {
+                Text(
+                    emoji,
+                    style = TextStyle(fontSize = 46.sp),
+                    modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer {
+                        val s = state()
+                        val rise = riseOf(s, current.appearedAtMs, current.visibleMs, current.caughtAtMs)
+                        translationY = (1f - rise) * size.height * 1.1f
+                        val caught = current.caughtAtMs
+                        if (caught != null) {
+                            val t = ((s.elapsedMs - caught).toFloat() / s.rules.caughtFxMs).coerceIn(0f, 1f)
+                            scaleX = 1f + t * 0.25f
+                            scaleY = 1f + t * 0.25f
+                            alpha = 1f - t * 0.6f
+                        }
+                    },
+                )
+            }
+            if (current.caughtAtMs != null) {
+                Text(
+                    "❤️",
+                    style = TextStyle(fontSize = 30.sp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).graphicsLayer {
+                        val s = state()
+                        val t = ((s.elapsedMs - (current.caughtAtMs ?: 0)).toFloat() / s.rules.caughtFxMs).coerceIn(0f, 1f)
+                        translationY = -t * 24.dp.toPx()
+                        alpha = 1f - t * 0.5f
+                    },
+                )
+            }
+        }
+        // Borde delantero del agujero (tapa la parte de abajo del bichito).
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val holeSize = Size(w * 0.8f, h * 0.28f)
+            val topLeft = Offset((w - holeSize.width) / 2, h * 0.62f)
+            drawArc(
+                c.tertiary, startAngle = 0f, sweepAngle = 180f, useCenter = false,
+                topLeft = topLeft, size = holeSize, style = Stroke(width = h * 0.05f),
+            )
+        }
+    }
+}
+
+/** Cuánto asoma (0 escondido, 1 fuera): sube rápido, espera y baja. Atrapado: se queda fuera. */
+private fun riseOf(s: CritterHuntState, appearedAt: Long, visibleMs: Long, caughtAt: Long?): Float {
+    if (caughtAt != null) return 1f
+    val p = ((s.elapsedMs - appearedAt).toFloat() / visibleMs).coerceIn(0f, 1f)
+    return when {
+        p < 0.15f -> p / 0.15f
+        p > 0.85f -> (1f - p) / 0.15f
+        else -> 1f
+    }
+}
+
+private fun preyName(set: PreySet): StringResource = when (set) {
+    PreySet.CATS -> Res.string.hunt_prey_cats
+    PreySet.DOGS -> Res.string.hunt_prey_dogs
+    PreySet.BIRDS -> Res.string.hunt_prey_birds
+    PreySet.FISH -> Res.string.hunt_prey_fish
+    PreySet.JUNGLE -> Res.string.hunt_prey_jungle
+    PreySet.MONSTERS -> Res.string.hunt_prey_monsters
+    PreySet.VEGGIES -> Res.string.hunt_prey_veggies
+    PreySet.EGGS -> Res.string.hunt_prey_eggs
+    PreySet.HEROES -> Res.string.hunt_prey_heroes
+    PreySet.DEFAULT -> Res.string.hunt_prey_default
+}

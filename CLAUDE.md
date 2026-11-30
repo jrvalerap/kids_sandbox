@@ -32,7 +32,7 @@ $env:JAVA_HOME="C:\Program Files\Java\jdk-17.0.11"; $env:JAVA_TOOL_OPTIONS="-Djd
 - **UDF**: la UI solo lee `PetUiState` y llama a métodos del ViewModel. Nada de estado de negocio en Composables.
 - **Temas y colores**: en pantallas, colores solo desde `PetColors` (tokens de `PetPalette`, tema activo) y tipografía desde `MaterialTheme.typography` (Sniglet / Plus Jakarta Sans). Un tema nuevo = una entrada en `AppTheme` + su paleta en `PetTheme.kt`. Diseño de referencia en `docs/design/`.
 - **Sin textos fijos**: UI en `composeResources/values*/strings.xml` (en = por defecto, es). Mensajes del dominio como claves `PetMessage`. Textos del servidor en `ServerTexts`. Al añadir un idioma, actualizar también `androidMain/res/xml/locales_config.xml`.
-- **Eventos de la app hacia la IA** en formato neutro `[app_event] game=<id> outcome=<resultado>` (ver `AppEvent`); el servidor valida el formato exacto.
+- **Eventos de la app hacia la IA** en formato neutro `[app_event] game=<id> outcome=<resultado>`, con ` score=<n>` opcional en los juegos por puntos (ver `AppEvent` y [docs/MINIGAMES.md](docs/MINIGAMES.md)); el servidor valida el formato exacto.
 - **Seguridad**: claves de IA solo en el servidor, nunca en la app, el repo ni los logs. Logs sin contenido de conversación. Público probable: niños → cualquier cambio de persona o datos requiere pensar en privacidad y seguridad infantil.
 - **SDK de IA**: no inventar APIs. Claude → SDK Java oficial (`com.anthropic:anthropic-java`); OpenAI → `com.openai:openai-java` (Chat Completions). Consultar la documentación oficial antes de usar clases nuevas.
 - **Tests**: lógica pura en `commonTest` con dobles; servidor con `testApplication`. Ningún test llama a APIs reales.

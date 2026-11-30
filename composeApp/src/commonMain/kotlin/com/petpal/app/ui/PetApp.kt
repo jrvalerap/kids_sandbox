@@ -86,6 +86,7 @@ import com.petpal.app.resources.thinking
 import com.petpal.app.resources.type_placeholder
 import com.petpal.app.ui.games.TicTacToeGame
 import com.petpal.app.ui.games.VaqueritoGame
+import com.petpal.app.ui.games.arcade.ArcadeGame
 import com.petpal.app.ui.skins.SkinGraphics
 import com.petpal.protocol.GameId
 import com.petpal.shared.domain.PetPhase
@@ -134,6 +135,18 @@ fun PetApp(
                             say = { text, style -> viewModel.sayInGame(text, style) },
                             playSound = viewModel::playSound,
                             onFinished = { viewModel.onGameFinished(GameId.VAQUERITO, it) },
+                        )
+                    }
+                    // Minijuegos visuales (docs/MINIGAMES.md).
+                    GameId.BALLOONS, GameId.MATH_BALLOONS, GameId.CRITTER_HUNT -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        ArcadeGame(
+                            game = game,
+                            skin = skins.selected,
+                            familyId = skins.catalog?.families?.firstOrNull { f -> f.pets.any { it.id == skins.selected?.id } }?.id,
+                            phase = state.phase,
+                            say = { text, style -> viewModel.sayInGame(text, style) },
+                            playSound = viewModel::playSound,
+                            onFinished = { outcome, score -> viewModel.onGameFinished(game, outcome, score) },
                         )
                     }
                     null -> PetHome(

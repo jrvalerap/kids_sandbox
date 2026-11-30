@@ -100,7 +100,19 @@ data class PetPalette(
     val block: Pair<Color, Color> get() = COBALT to COBALT_CONTAINER
     val reflect: Pair<Color, Color> get() = tertiary to tertiaryContainer
 
+    // Juguetes de los minijuegos visuales (globos, confeti): vivos e iguales en todos los temas.
+    // Nunca solo color: los globos de respuesta llevan su número y los bichitos su dibujo.
+    val toys: List<Color> get() = TOYS
+
     companion object {
+        private val TOYS = listOf(
+            Color(0xFFE5484D), // rojo
+            Color(0xFF3B82F6), // azul
+            Color(0xFFFFB020), // amarillo
+            Color(0xFF2FB67C), // verde
+            Color(0xFF9B6BFF), // morado
+            Color(0xFFFF7A3D), // naranja
+        )
         private val INK = Color(0xFF2A2230) // igual que el contorno de Pipo
         private val COBALT = Color(0xFF005387)
         private val COBALT_CONTAINER = Color(0xFFCFE5FF)

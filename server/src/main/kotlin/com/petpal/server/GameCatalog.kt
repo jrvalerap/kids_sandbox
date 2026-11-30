@@ -39,6 +39,29 @@ object GameCatalog {
                 "Keep it cartoonish and silly, never violent.",
             requestKeywords = listOf("vaquerito"),
         )
+        // Minijuegos visuales (docs/MINIGAMES.md): partidas cortas por puntos, sin perder contra Pipo.
+        GameId.BALLOONS -> GameInfo(
+            title = "pop the balloons",
+            aliases = listOf("globos", "explotar globos", "reventar globos", "balloons", "pop the balloons"),
+            howToPlay = "balloons float up for 45 seconds and the child taps them to pop them; pop 15 to reach the goal. " +
+                "You cheer from the top of the screen.",
+            requestKeywords = listOf("explotar globos", "reventar globos", "pop the balloons", "balloon pop"),
+        )
+        GameId.MATH_BALLOONS -> GameInfo(
+            title = "math balloons",
+            aliases = listOf("mates", "matematicas", "matemáticas", "sumas", "juego de sumas", "math", "math game", "sums"),
+            howToPlay = "5 rounds of small additions shown at the bottom (with dots to count); the answers float in balloons " +
+                "and the child taps the right one. A wrong tap is fine: they just try again.",
+            requestKeywords = listOf("mates", "matematicas", "sumas", "math", "sums"),
+        )
+        GameId.CRITTER_HUNT -> GameInfo(
+            title = "catch the critters",
+            aliases = listOf("atrapa bichitos", "atrapar bichitos", "cazar", "cazar ratoncitos", "catch the critters", "whack"),
+            howToPlay = "for 40 seconds little critters peek out of holes and hide again; the child taps them to catch them. " +
+                "What appears depends on the pet's family (a cat catches mice and fish, a dog bones and balls). " +
+                "Caught critters get a heart and go home: it is a gentle game of tag, never hurting anyone.",
+            requestKeywords = listOf("bichitos", "cazar", "critter"),
+        )
     }
 
     /** Verbos que indican que se pide jugar ahora (texto ya normalizado: minúsculas, sin tildes). */
