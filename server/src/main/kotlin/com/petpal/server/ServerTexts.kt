@@ -21,7 +21,7 @@ data class ServerTexts(
                 upstreamError = "Oops, my thoughts got tangled. Shall we try again?",
                 networkError = "I couldn't hear you well, the connection seems to be gone. Shall we try again?",
                 internalError = "Oops, something went wrong. Shall we try again?",
-                afterGame = "That was fun! Do you want to play again or talk for a while?",
+                afterGame = "That was fun! Do you want to play something or talk for a while?",
             ),
             "es" to ServerTexts(
                 refusalRedirect = "Mejor hablemos de otra cosa. ¿Jugamos a algo?",
@@ -29,7 +29,7 @@ data class ServerTexts(
                 upstreamError = "Uy, se me enredaron las ideas. ¿Lo intentamos otra vez?",
                 networkError = "No te escuché bien, parece que se fue la conexión. ¿Probamos de nuevo?",
                 internalError = "Uy, algo salió mal. ¿Lo intentamos otra vez?",
-                afterGame = "¡Qué divertido! ¿Quieres jugar otra vez o charlamos un rato?",
+                afterGame = "¡Qué divertido! ¿Quieres jugar a algo o charlamos un rato?",
             ),
         )
 
