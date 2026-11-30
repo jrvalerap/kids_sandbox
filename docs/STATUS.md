@@ -45,7 +45,8 @@ Verificado:
 
 - **Cumplimiento con menores** (COPPA, GDPR-K, políticas de uso de los proveedores de IA): requiere revisión de Legal y Compliance antes de cualquier lanzamiento.
 - `APP_TOKEN` es solo una barrera básica: en producción, Play Integrity / App Attest y cuentas de padres.
-- Rate limit en memoria y por IP (no sirve con varias instancias ni detrás de proxy sin `X-Forwarded-For` confiable).
+- Rate limit en memoria y por IP (no sirve con varias instancias); detrás de Cloudflare Tunnel usar `TRUST_PROXY=true`.
+- Túnel rápido de Cloudflare: sin garantía de disponibilidad y URL cambiante; solo para pruebas.
 - `AndroidTextToSpeech.shutdown()` no se llama; `ChatRequest.userName` aún no se rellena.
 - La app no expone todavía la elección de cerebro (`brain`) en la UI.
 
@@ -56,7 +57,9 @@ Verificado:
 3. Revisión de UI con la skill `impeccable` (accesibilidad, tamaños táctiles para niños).
 4. Personalidad y memoria: nombre del niño, preferencias, con controles de privacidad.
 5. Más juegos (adivinanzas, memoria; «Vaquerito» ya está: falta entrada por voz para elegir la jugada) y ajustes/controles para padres.
-6. iOS: habilitar targets, `MainViewController`, adaptadores AVSpeechSynthesizer/SFSpeechRecognizer, motor Ktor Darwin.
+6. **Opción «Servidor» en el menú** de la app (solo desarrollo: URL y token guardados en el teléfono) para no recompilar cada vez que cambia la URL del túnel. No se hizo junto con el túnel porque `AppMenu.kt`, `PetApp.kt` y los strings estaban en obras en la rama `stitch-ui-polish`.
+7. Túnel con nombre (URL fija, cuenta de Cloudflare) si las pruebas fuera de la LAN se vuelven habituales.
+8. iOS: habilitar targets, `MainViewController`, adaptadores AVSpeechSynthesizer/SFSpeechRecognizer, motor Ktor Darwin.
 
 ## Entorno de desarrollo (máquina actual)
 
@@ -65,6 +68,8 @@ Verificado:
 - Teléfono de pruebas: Samsung Galaxy A05 por USB con `adb reverse tcp:8080 tcp:8080`.
 
 ## Bitácora
+
+- **29 de noviembre de 2026 (servidor remoto con túnel)**: el backend puede correr en otra máquina Windows de la LAN (192.168.0.14, por Escritorio remoto) y exponerse con **Cloudflare Tunnel** (túnel rápido, URL `*.trycloudflare.com` que cambia en cada arranque). IT/seguridad lo aprobó según el usuario. Nuevo `scripts/remote-server.ps1` (se ejecuta en la máquina remota): comprueba JDK 17, aplica `JAVA_TOOL_OPTIONS`, genera un `APP_TOKEN` de 32 bytes mostrado una sola vez, abre `dev-server.ps1` en otra ventana (claves ocultas) con `TRUST_PROXY=true` y `HOST=127.0.0.1`, espera `/health` y arranca `cloudflared`; `-InstallCloudflared` lo descarga solo de la página oficial de Cloudflare en GitHub y comprueba la firma. Servidor: `TRUST_PROXY` (límite de peticiones por `CF-Connecting-IP` o última entrada de `X-Forwarded-For`, `ClientIp.kt`), y con él `APP_TOKEN` obligatorio (≥ 32 caracteres, distinto de `dev-token`) o el servidor no arranca; `HOST` configurable. 11 tests nuevos (`ProxyTest`); server 70 tests en verde. La app apunta al túnel con `petpal.backendUrl` y `petpal.appToken` en `local.properties` (no se sube).
 
 - **29 de noviembre de 2026 (cierre del día)**: **juegos por catálogo** (`server/.../GameCatalog.kt`): la persona y la herramienta `start_game` se generan desde ahí; si el niño quiere jugar sin decir a qué, Pipo ofrece los juegos disponibles y espera su elección. **Corregido**: al cerrar un juego, el aviso `[app_event] ... abandoned` hacía que el modelo lo reabriera; ahora está bloqueado en la app (`PetController`) y en el servidor (`BrainRouter`), y la persona pide preguntar por la revancha. Log de herramientas usadas (solo el nombre). Todo junto compila y pasan 94 tests. **Nada commiteado desde el commit inicial**. **Para mañana** (acordado con el usuario): exponer el servidor con **Cloudflare Tunnel** (túnel rápido, URL cambiante) + opción «Servidor» en el menú de la app (solo desarrollo: URL y token guardados en el teléfono) + `APP_TOKEN` fuerte obligatorio al exponerlo (riesgo de gasto de créditos de OpenAI); confirmar antes con IT/seguridad si exponer un servicio desde el portátil corporativo requiere aprobación; pedir OK antes de descargar `cloudflared`.
 

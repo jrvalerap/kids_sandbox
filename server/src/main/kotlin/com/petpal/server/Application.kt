@@ -46,7 +46,10 @@ private val log = LoggerFactory.getLogger("com.petpal.server.Application")
 fun main() {
     val config = ServerConfig.fromEnv()
     val brain = BrainRouter(BrainFactory.build(config))
-    log.info("PetPal server en puerto {} (cerebros {}, devMode={})", config.port, brain.enabledBrains, config.devMode)
+    log.info(
+        "PetPal server en puerto {} (cerebros {}, devMode={}, trustProxy={})",
+        config.port, brain.enabledBrains, config.devMode, config.trustProxy,
+    )
     // Precalentamiento en segundo plano (no retrasa el arranque) y cada pocos minutos, para que un
     // modelo local no se descargue de memoria (Ollama lo hace tras 5 min sin uso).
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
@@ -60,7 +63,7 @@ fun main() {
         configure = {
             connector {
                 port = config.port
-                host = "0.0.0.0"
+                host = config.host
             }
             // Las respuestas son streams largos: un modelo lento (p. ej. local en CPU) puede tardar
             // más de 10 s (valor por defecto de Netty) en enviar la primera palabra.
@@ -119,7 +122,12 @@ fun Application.module(
         }
 
         post(CHAT_PATH) {
-            val clientKey = call.request.origin.remoteHost
+            val clientKey = ClientIp.resolve(
+                remoteHost = call.request.origin.remoteHost,
+                cfConnectingIp = call.request.headers[ClientIp.CF_CONNECTING_IP],
+                forwardedFor = call.request.headers[HttpHeaders.XForwardedFor],
+                trustProxy = config.trustProxy,
+            )
             if (!rateLimiter.tryAcquire(clientKey)) {
                 throw HttpError(HttpStatusCode.TooManyRequests, "rate_limited", "Too many requests. Please wait a moment.")
             }
