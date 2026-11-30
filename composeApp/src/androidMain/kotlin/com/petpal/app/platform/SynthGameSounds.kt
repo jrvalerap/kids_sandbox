@@ -110,7 +110,6 @@ class SynthGameSounds : GameSounds {
             val hum = 0.25 * sin(2 * PI * 180 * t) * (1 - t / 0.5) * minOf(1.0, t * 30)
             bite(0.0) + bite(0.22) + hum
         }
-        GameSound.DING -> notes(listOf(E6), noteSeconds = 0.05, tail = 0.3)
     }
 
     private fun click(t: Double, start: Double, freq: Double): Double {
@@ -151,6 +150,6 @@ class SynthGameSounds : GameSounds {
         const val SAMPLE_RATE = 22_050
         const val VOLUME = 0.7f
         const val G4 = 392.00; const val FS4 = 369.99; const val F4 = 349.23
-        const val C5 = 523.25; const val E5 = 659.25; const val G5 = 783.99; const val C6 = 1046.50; const val E6 = 1318.51
+        const val C5 = 523.25; const val E5 = 659.25; const val G5 = 783.99; const val C6 = 1046.50
     }
 }

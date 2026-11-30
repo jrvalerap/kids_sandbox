@@ -214,7 +214,7 @@ private fun LetterCakeBoard(
             GuessResult.HIT -> {
                 game = next
                 message = CakeMessage.Hit(letter)
-                currentPlaySound(GameSound.DING)
+                currentPlaySound(GameSound.CORRECT)
                 emotion = Emotion.SURPRISED
                 scope.launch { delay(700); if (!game.isOver) emotion = Emotion.HAPPY }
             }

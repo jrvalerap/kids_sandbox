@@ -20,5 +20,7 @@
 
 ## No aplicado (por ahora)
 
-- La crítica escrita de Stitch no se pudo leer (la página se quedó ocupada); solo se usaron las pantallas.
+- La crítica escrita de Stitch y la exportación (HTML/código) no se pudieron obtener: después de generar las
+  pantallas, la página de Stitch dejó de responder a la extensión del navegador. Lo exportado es la imagen
+  `stitch-propuesta.png` (pantallas «Letter Cake — Playing», «Letter Cake — Child Wins» y «Letter Cake — Pet Wins»).
 - Stitch no dibuja la animación del pedazo volando; se mantiene la de la app.
