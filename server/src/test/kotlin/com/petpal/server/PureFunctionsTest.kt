@@ -60,6 +60,9 @@ class AppEventsTest {
         // Juegos por puntos: score opcional.
         val scored = "[app_event] game=balloons outcome=draw score=12"
         assertEquals(scored, AppEvents.sanitize(ChatTurn(Role.USER, scored)).text)
+        val leveled = "[app_event] game=critter_hunt outcome=user_won score=20 level=hard"
+        assertEquals(leveled, AppEvents.sanitize(ChatTurn(Role.USER, leveled)).text)
+        assertEquals("game=balloons outcome=draw score=3 level=imposible", AppEvents.sanitize(ChatTurn(Role.USER, "[app_event] game=balloons outcome=draw score=3 level=imposible")).text)
         assertEquals("game=balloons outcome=draw score=12345", AppEvents.sanitize(ChatTurn(Role.USER, "[app_event] game=balloons outcome=draw score=12345")).text)
         assertEquals("game=balloons outcome=draw score=muchos", AppEvents.sanitize(ChatTurn(Role.USER, "[app_event] game=balloons outcome=draw score=muchos")).text)
     }

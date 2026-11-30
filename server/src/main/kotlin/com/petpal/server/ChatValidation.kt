@@ -64,10 +64,10 @@ object ChatValidation {
 
 /**
  * Notificaciones de la app enviadas como turno de usuario: `[app_event] game=<id> outcome=<resultado>`,
- * con ` score=<n>` opcional (juegos por puntos; las apps antiguas no lo envían).
+ * con ` score=<n>` y ` level=<easy|normal|hard>` opcionales (juegos por puntos; las apps antiguas no los envían).
  */
 object AppEvents {
-    val EVENT_REGEX = Regex("^\\[app_event] game=[a-z_]+ outcome=(user_won|pet_won|draw|abandoned)( score=\\d{1,3})?$")
+    val EVENT_REGEX = Regex("^\\[app_event] game=[a-z_]+ outcome=(user_won|pet_won|draw|abandoned)( score=\\d{1,3})?( level=(easy|normal|hard))?$")
 
     /** true si el último turno es un aviso automático de la app (no una respuesta del usuario). */
     fun lastTurnIsAppEvent(history: List<ChatTurn>): Boolean =

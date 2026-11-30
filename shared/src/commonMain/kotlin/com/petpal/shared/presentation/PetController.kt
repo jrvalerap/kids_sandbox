@@ -94,11 +94,11 @@ class PetController(
         launchExclusive { runTurn(clean) }
     }
 
-    fun onGameFinished(game: GameId, outcome: GameOutcome, score: Int? = null) {
+    fun onGameFinished(game: GameId, outcome: GameOutcome, score: Int? = null, level: String? = null) {
         _state.update { it.copy(activeGame = null) }
         // Aviso de la app en formato neutro (independiente del idioma); el backend lo valida
         // y el system prompt indica a la mascota que no son palabras del usuario.
-        launchExclusive { runTurn(AppEvent.gameFinished(game, outcome, score)) }
+        launchExclusive { runTurn(AppEvent.gameFinished(game, outcome, score, level)) }
     }
 
     fun onGameClosed() = _state.update { it.copy(activeGame = null) }

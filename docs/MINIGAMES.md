@@ -67,8 +67,25 @@ Los bichitos «atrapados» salen con un corazón y vuelven a su casa: jugar a pi
 2. **Mates en globos**: reutiliza globos y confeti; solo añade la ronda de suma y la reacción amable.
 3. **Cazar según la mascota**: reutiliza HUD, puntos, tiempo y efectos; añade agujeros y presas.
 
-Siguientes ideas con la misma base: restas pequeñas, contar objetos, globos de colores («toca los rojos»),
-y dificultad que se adapta a cada niño.
+Siguientes ideas con la misma base: contar objetos, globos de colores («toca los rojos») y
+dificultad que se adapta sola a cada niño (hoy el niño elige el nivel).
+
+## Niveles de dificultad
+
+Antes de cada partida, la mascota pregunta «¿Qué nivel quieres?» y hay tres botones grandes con
+estrellas (⭐ Fácil, ⭐⭐ Normal, ⭐⭐⭐ Difícil). «Jugar otra vez» repite el nivel; «Cambiar nivel» vuelve
+a elegir. El nivel viaja a la IA (` level=easy|normal|hard`) para que Pipo lo comente y proponga
+subir de nivel si ganó con facilidad. Reglas en `shared/.../games/arcade` (`*Rules.forLevel`):
+
+| Juego | Fácil (el ritmo original) | Normal | Difícil |
+|---|---|---|---|
+| Globos (45 s) | meta 15, globos grandes y lentos | meta 22, más rápidos y algo más pequeños | meta 30, muy rápidos y pequeños, hasta 9 a la vez |
+| Mates | 5 sumas hasta 10, 3 globos, puntitos | 6 rondas, sumas hasta 15 y restas (~35 %), 4 globos | 8 rondas, sumas y restas hasta 20 (~50 %), 4 globos, sin puntitos |
+| Bichitos (40 s) | meta 12, 3×3, asoman 1,7 s | meta 18, asoman 1,3 s, hasta 3 a la vez, **cactus** 🌵 (18 %) | meta 22, 4×3 agujeros, asoman 1 s, cactus (28 %) |
+
+El cactus es la trampa: tocarlo «pincha» (sonido suave, «¡Ay, el cactus pincha!») y resta un
+punto, nunca por debajo de 0. Las trampas no cuentan para el máximo a la vez: siempre hay algo
+bueno que atrapar. En las restas, los puntitos del número que se quita van huecos.
 
 ## Pruebas pendientes en el teléfono
 
@@ -80,3 +97,5 @@ Con el backend de `main` en el PC (`adb reverse tcp:8080 tcp:8080`, «Servidor»
 4. **Salir** a mitad de cualquiera: Pipo recibe `abandoned` y no reabre el juego.
 5. **Fluidez en el A05**: sin tirones con 7 globos en pantalla ni durante el confeti; los emojis se ven completos dentro de los agujeros.
 6. Repetir 1–3 con el idioma en inglés.
+7. **Niveles**: al abrir cada juego aparece «¿Qué nivel quieres?» con tres botones. Normal y Difícil se notan más difíciles (globos más rápidos y pequeños, metas 22/30; restas en mates; cactus y, en difícil, 4 filas de agujeros en bichitos). Tocar el cactus resta un punto con frase amable. En la tarjeta final, «Cambiar nivel» vuelve a la elección y «Jugar otra vez» repite el nivel. Al volver, Pipo menciona el nivel.
+8. **Últimos segundos**: si vas lejos de la meta (por ejemplo 0/15), Pipo dice «¡Rápido, se acaba el tiempo!»; «¡Ya casi!» solo cuando llevas al menos el 60 % de la meta. El título «Explotar globos» se ve completo (puede ocupar dos líneas).

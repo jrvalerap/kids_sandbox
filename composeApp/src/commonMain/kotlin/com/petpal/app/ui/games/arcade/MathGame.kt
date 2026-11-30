@@ -56,7 +56,9 @@ import com.petpal.app.resources.math_correct_3
 import com.petpal.app.resources.math_end
 import com.petpal.app.resources.math_option_description
 import com.petpal.app.resources.math_question_description
+import com.petpal.app.resources.math_question_description_minus
 import com.petpal.app.resources.math_question_spoken
+import com.petpal.app.resources.math_question_spoken_minus
 import com.petpal.app.resources.math_round
 import com.petpal.app.resources.math_start
 import com.petpal.app.resources.math_title
@@ -71,6 +73,8 @@ import com.petpal.shared.domain.VoiceStyle
 import com.petpal.shared.games.arcade.AnswerResult
 import com.petpal.shared.games.arcade.MathBalloons
 import com.petpal.shared.games.arcade.MathBalloonsState
+import com.petpal.shared.games.arcade.MathRules
+import com.petpal.shared.games.arcade.ArcadeLevel
 import com.petpal.shared.skins.PetSkin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,33 +82,39 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «Sumas en globos»: abajo, una suma pequeña con puntitos para contar; arriba, tres globos con
- * respuestas. Acertar: el globo explota, cae confeti y la mascota celebra. Fallar: el globo se
- * balancea, se apaga y la mascota anima a probar otra vez (sin restar nada). 5 rondas.
+ * «Mates en globos»: abajo, una cuenta con puntitos para contar; arriba, globos con respuestas.
+ * Acertar: el globo explota, cae confeti y la mascota celebra. Fallar: el globo se balancea, se
+ * apaga y la mascota anima a probar otra vez (sin restar nada). Rondas, tamaño de los números,
+ * restas y puntitos dependen del nivel ([MathRules.forLevel]).
  */
 @Composable
 fun MathGame(
     skin: PetSkin?,
+    level: ArcadeLevel,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var matchKey by remember { mutableIntStateOf(0) }
+    val rules = remember(level) { MathRules.forLevel(level) }
     key(matchKey) {
-        MathMatch(skin, phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, modifier)
+        MathMatch(skin, rules, phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, onChangeLevel, modifier)
     }
 }
 
 @Composable
 private fun MathMatch(
     skin: PetSkin?,
+    rules: MathRules,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
     onPlayAgain: () -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier,
 ) {
     val c = PetColors
@@ -112,7 +122,7 @@ private fun MathMatch(
     val currentSay by rememberUpdatedState(say)
     val petName = petNameOf(skin)
 
-    var game by remember { mutableStateOf(MathBalloons.newGame()) }
+    var game by remember { mutableStateOf(MathBalloons.newGame(rules = rules)) }
     var message by remember { mutableStateOf("") }
     var emotion by remember { mutableStateOf(Emotion.CURIOUS) }
     var finished by remember { mutableStateOf(false) }
@@ -128,7 +138,7 @@ private fun MathMatch(
     // Cada ronda: la mascota lee la suma (en la primera, antes explica el juego).
     LaunchedEffect(game.roundIndex) {
         val q = game.round.question
-        val question = getString(Res.string.math_question_spoken, q.a, q.b)
+        val question = getString(if (q.minus) Res.string.math_question_spoken_minus else Res.string.math_question_spoken, q.a, q.b)
         emotion = Emotion.CURIOUS
         if (game.roundIndex == 0) {
             val start = getString(Res.string.math_start)
@@ -209,6 +219,7 @@ private fun MathMatch(
                     message = message,
                     petName = petName,
                     onPlayAgain = onPlayAgain,
+                    onChangeLevel = onChangeLevel,
                     onBack = { onFinished(GameOutcome.USER_WON, game.firstTryCorrect) },
                     modifier = Modifier.align(Alignment.Center).padding(12.dp),
                 )
@@ -307,7 +318,10 @@ private fun AnswerBalloon(
 private fun QuestionCard(game: MathBalloonsState) {
     val c = PetColors
     val q = game.round.question
-    val description = stringResource(Res.string.math_question_description, q.a, q.b)
+    val description = stringResource(
+        if (q.minus) Res.string.math_question_description_minus else Res.string.math_question_description, q.a, q.b,
+    )
+    val dotsUpTo = game.rules.dotsUpTo
     Row(
         Modifier.fillMaxWidth().widthIn(max = 480.dp)
             .background(c.surface, RoundedCornerShape(28.dp))
@@ -317,9 +331,10 @@ private fun QuestionCard(game: MathBalloonsState) {
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Addend(q.a, c.toys[1])
-        Text("+", style = MaterialTheme.typography.displaySmall, color = c.ink)
-        Addend(q.b, c.toys[0])
+        Addend(q.a, c.toys[1], showDots = q.a <= dotsUpTo)
+        Text(if (q.minus) "−" else "+", style = MaterialTheme.typography.displaySmall, color = c.ink)
+        // En las restas, los puntitos del segundo número van huecos: son los que «se quitan».
+        Addend(q.b, c.toys[0], showDots = q.b <= dotsUpTo && q.a <= dotsUpTo, hollow = q.minus)
         Text("=", style = MaterialTheme.typography.displaySmall, color = c.ink)
         Box(
             Modifier.size(64.dp)
@@ -337,17 +352,22 @@ private fun QuestionCard(game: MathBalloonsState) {
 }
 
 @Composable
-private fun Addend(value: Int, color: Color) {
+private fun Addend(value: Int, color: Color, showDots: Boolean, hollow: Boolean = false) {
     val c = PetColors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // Número del color de sus puntitos (y además los puntitos: nunca solo color).
         Text(value.toString(), style = MaterialTheme.typography.displayMedium, color = color)
         // Puntitos en filas de 5 (como en los dedos de una mano).
-        (0 until value).chunked(5).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 3.dp)) {
-                row.forEach { Box(Modifier.size(13.dp).background(color, CircleShape)) }
+        if (showDots) {
+            (0 until value).chunked(5).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 3.dp)) {
+                    row.forEach {
+                        val dot = Modifier.size(13.dp)
+                        Box(if (hollow) dot.border(2.dp, color, CircleShape) else dot.background(color, CircleShape))
+                    }
+                }
             }
         }
-        if (value == 0) Spacer(Modifier.height(14.dp))
+        if (value == 0 || !showDots) Spacer(Modifier.height(14.dp))
     }
 }

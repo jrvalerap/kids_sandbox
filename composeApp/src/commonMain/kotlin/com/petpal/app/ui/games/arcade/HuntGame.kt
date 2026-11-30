@@ -45,7 +45,8 @@ import com.petpal.app.resources.Res
 import com.petpal.app.resources.arcade_cheer_1
 import com.petpal.app.resources.arcade_cheer_2
 import com.petpal.app.resources.arcade_cheer_3
-import com.petpal.app.resources.arcade_last_seconds
+import com.petpal.app.resources.hunt_avoid_cactus
+import com.petpal.app.resources.hunt_cactus
 import com.petpal.app.resources.hunt_end_try
 import com.petpal.app.resources.hunt_end_won
 import com.petpal.app.resources.hunt_hole_busy
@@ -68,8 +69,10 @@ import com.petpal.shared.domain.GameOutcome
 import com.petpal.shared.domain.GameSound
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.domain.VoiceStyle
+import com.petpal.shared.games.arcade.ArcadeLevel
 import com.petpal.shared.games.arcade.CritterHunt
 import com.petpal.shared.games.arcade.CritterHuntState
+import com.petpal.shared.games.arcade.HuntRules
 import com.petpal.shared.games.arcade.PreySet
 import com.petpal.shared.skins.PetSkin
 import org.jetbrains.compose.resources.StringResource
@@ -77,23 +80,27 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «Atrapa bichitos»: en una rejilla de 3×3 agujeros, algo se asoma y se vuelve a esconder; tocarlo
+ * «Atrapa bichitos»: en una rejilla de agujeros (3×3; 4×3 en difícil), algo se asoma y se vuelve a esconder; tocarlo
  * a tiempo lo atrapa. Qué aparece depende de la familia de la mascota ([PreySet]). Es jugar a
  * pillar: el atrapado sale con un corazón y vuelve a casa. 40 s; la mascota anima desde arriba.
+ * Desde el nivel normal se asoma a veces un cactus: tocarlo pincha y resta un punto.
  */
 @Composable
 fun HuntGame(
     skin: PetSkin?,
     familyId: String?,
+    level: ArcadeLevel,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var matchKey by remember { mutableIntStateOf(0) }
+    val rules = remember(level) { HuntRules.forLevel(level) }
     key(matchKey) {
-        HuntMatch(skin, PreySet.forFamily(familyId), phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, modifier)
+        HuntMatch(skin, PreySet.forFamily(familyId), rules, phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, onChangeLevel, modifier)
     }
 }
 
@@ -101,24 +108,29 @@ fun HuntGame(
 private fun HuntMatch(
     skin: PetSkin?,
     preySet: PreySet,
+    rules: HuntRules,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
     onPlayAgain: () -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier,
 ) {
     val currentSay by rememberUpdatedState(say)
     val petName = petNameOf(skin)
 
-    var game by remember { mutableStateOf(CritterHunt.newGame(preySet)) }
+    var game by remember { mutableStateOf(CritterHunt.newGame(preySet, rules)) }
     val score by remember { derivedStateOf { game.score } }
     val over by remember { derivedStateOf { game.isOver } }
     val lastSeconds by remember { derivedStateOf { !game.isOver && game.timeLeftFraction < 0.2f } }
     val goal = remember { game.rules.goal }
-    val catching by remember { derivedStateOf { game.critters.any { it.caughtAtMs != null } } }
+    val catching by remember { derivedStateOf { game.critters.any { it.caughtAtMs != null && !it.decoy } } }
+    val pricks by remember { derivedStateOf { game.pricks } }
 
-    val startText = stringResource(Res.string.hunt_start, stringResource(preyName(preySet)))
+    val catchText = stringResource(Res.string.hunt_start, stringResource(preyName(preySet)))
+    // Con trampas, Pipo avisa desde el principio de que el cactus no se toca.
+    val startText = if (rules.decoyChance > 0f) catchText + " " + stringResource(Res.string.hunt_avoid_cactus) else catchText
     val cheers = listOf(
         stringResource(Res.string.arcade_cheer_1),
         stringResource(Res.string.arcade_cheer_2),
@@ -136,7 +148,16 @@ private fun HuntMatch(
     }
     LaunchedEffect(lastSeconds) {
         if (lastSeconds) {
-            val text = getString(Res.string.arcade_last_seconds)
+            val text = getString(lastSecondsText(game.score, goal))
+            message = text
+            currentSay(text, VoiceStyle.NORMAL)
+        }
+    }
+    // Tocó el cactus: sonido suave y una frase amable (resta un punto, nunca baja de 0).
+    LaunchedEffect(pricks) {
+        if (pricks > 0 && !over) {
+            playSound(GameSound.OOPS)
+            val text = getString(Res.string.hunt_cactus)
             message = text
             currentSay(text, VoiceStyle.NORMAL)
         }
@@ -179,10 +200,11 @@ private fun HuntMatch(
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                for (row in 0 until 3) {
+                val columns = HuntRules.COLUMNS
+                for (row in 0 until rules.holes / columns) {
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (col in 0 until 3) {
-                            val hole = row * 3 + col
+                        for (col in 0 until columns) {
+                            val hole = row * columns + col
                             Hole(
                                 hole = hole,
                                 preySet = preySet,
@@ -190,7 +212,7 @@ private fun HuntMatch(
                                 onPress = {
                                     if (!over) {
                                         val next = CritterHunt.tap(game, hole)
-                                        if (next.score != game.score) playSound(GameSound.POP)
+                                        if (next.score > game.score) playSound(GameSound.POP)
                                         game = next
                                     }
                                 },
@@ -205,6 +227,7 @@ private fun HuntMatch(
                     message = message,
                     petName = petName,
                     onPlayAgain = onPlayAgain,
+                    onChangeLevel = onChangeLevel,
                     onBack = { onFinished(game.outcome ?: GameOutcome.DRAW, game.score) },
                     modifier = Modifier.align(Alignment.Center).padding(12.dp),
                 )
@@ -245,7 +268,7 @@ private fun Hole(hole: Int, preySet: PreySet, state: () -> CritterHuntState, onP
         // El bichito asoma desde el agujero: se recorta por la línea media del agujero.
         val current = critter
         if (current != null) {
-            val emoji = preySet.emojis[current.variant % preySet.emojis.size]
+            val emoji = if (current.decoy) PreySet.DECOY else preySet.emojis[current.variant % preySet.emojis.size]
             Box(Modifier.fillMaxWidth().fillMaxHeight(0.80f).align(Alignment.TopCenter).clipToBounds()) {
                 Text(
                     emoji,
@@ -266,7 +289,7 @@ private fun Hole(hole: Int, preySet: PreySet, state: () -> CritterHuntState, onP
             }
             if (current.caughtAtMs != null) {
                 Text(
-                    "❤️",
+                    if (current.decoy) "💢" else "❤️",
                     style = TextStyle(fontSize = 30.sp),
                     modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).graphicsLayer {
                         val s = state()

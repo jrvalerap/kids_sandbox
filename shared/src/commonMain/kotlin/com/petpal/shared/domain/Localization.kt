@@ -29,9 +29,14 @@ fun interface PetTexts {
 object AppEvent {
     const val TAG = "[app_event]"
 
-    /** [score] (opcional) es la puntuación de los juegos por puntos (globos, cazar, mates). */
-    fun gameFinished(game: GameId, outcome: GameOutcome, score: Int? = null): String =
-        "$TAG game=${game.wireName} outcome=${outcome.wireName}" + (score?.let { " score=${it.coerceIn(0, 999)}" } ?: "")
+    /**
+     * [score] (opcional) es la puntuación de los juegos por puntos (globos, cazar, mates) y
+     * [level] (opcional) el nivel de dificultad elegido (`easy`, `normal`, `hard`).
+     */
+    fun gameFinished(game: GameId, outcome: GameOutcome, score: Int? = null, level: String? = null): String =
+        "$TAG game=${game.wireName} outcome=${outcome.wireName}" +
+            (score?.let { " score=${it.coerceIn(0, 999)}" } ?: "") +
+            (level?.takeIf { it.matches(Regex("[a-z]{1,10}")) }?.let { " level=$it" } ?: "")
 }
 
 val GameOutcome.wireName: String get() = name.lowercase()

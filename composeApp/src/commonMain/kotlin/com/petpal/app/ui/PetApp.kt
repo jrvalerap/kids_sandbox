@@ -147,7 +147,7 @@ fun PetApp(
                             phase = state.phase,
                             say = { text, style -> viewModel.sayInGame(text, style) },
                             playSound = viewModel::playSound,
-                            onFinished = { outcome, score -> viewModel.onGameFinished(game, outcome, score) },
+                            onFinished = { outcome, score, level -> viewModel.onGameFinished(game, outcome, score, level?.wireName) },
                         )
                     }
                     GameId.LETTER_CAKE -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {

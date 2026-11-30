@@ -155,3 +155,79 @@ class AppEventScoreTest {
         assertEquals("[app_event] game=balloons outcome=draw score=9", AppEvent.gameFinished(GameId.BALLOONS, GameOutcome.DRAW, score = 9))
     }
 }
+
+class ArcadeLevelTest {
+    private val levels = com.petpal.shared.games.arcade.ArcadeLevel.entries
+
+    @Test
+    fun easyKeepsTheOriginalRules() {
+        val easy = com.petpal.shared.games.arcade.ArcadeLevel.EASY
+        assertEquals(BalloonRules(), BalloonRules.forLevel(easy))
+        assertEquals(MathRules(), MathRules.forLevel(easy))
+        assertEquals(com.petpal.shared.games.arcade.HuntRules(), com.petpal.shared.games.arcade.HuntRules.forLevel(easy))
+    }
+
+    @Test
+    fun eachLevelIsHarderThanThePrevious() {
+        levels.zipWithNext().forEach { (a, b) ->
+            val ba = BalloonRules.forLevel(a); val bb = BalloonRules.forLevel(b)
+            assertTrue(bb.goal > ba.goal && bb.speedStart > ba.speedStart && bb.radius < ba.radius, "globos $a → $b")
+            val ha = com.petpal.shared.games.arcade.HuntRules.forLevel(a); val hb = com.petpal.shared.games.arcade.HuntRules.forLevel(b)
+            assertTrue(hb.goal > ha.goal && hb.visibleStartMs < ha.visibleStartMs && hb.decoyChance > ha.decoyChance, "cazar $a → $b")
+            val ma = MathRules.forLevel(a); val mb = MathRules.forLevel(b)
+            assertTrue(mb.maxSum > ma.maxSum && mb.rounds > ma.rounds && mb.minusChance > ma.minusChance, "mates $a → $b")
+        }
+    }
+
+    @Test
+    fun subtractionsAreNeverNegativeAndOptionsAreValid() {
+        val random = Random(7)
+        val rules = MathRules.forLevel(com.petpal.shared.games.arcade.ArcadeLevel.HARD)
+        var minus = 0
+        repeat(300) {
+            val round = MathBalloons.roundFor(3, rules, null, random)
+            val q = round.question
+            if (q.minus) minus++
+            assertTrue(q.answer in 1..rules.maxSum, "$q")
+            assertEquals(rules.options, round.options.toSet().size)
+            assertTrue(q.answer in round.options && round.options.all { it >= 0 })
+        }
+        assertTrue(minus in 100..200, "más o menos la mitad son restas: $minus")
+    }
+
+    @Test
+    fun touchingTheCactusTakesAPointButNeverBelowZero() {
+        val decoy = com.petpal.shared.games.arcade.Critter(id = 0, hole = 4, variant = 0, appearedAtMs = 0, visibleMs = 1_000, decoy = true)
+        val s = com.petpal.shared.games.arcade.CritterHuntState(critters = listOf(decoy), score = 1)
+        val pricked = CritterHunt.tap(s, 4)
+        assertEquals(0, pricked.score)
+        assertEquals(1, pricked.pricks)
+        val again = CritterHunt.tap(pricked.copy(critters = listOf(decoy)), 4)
+        assertEquals(0, again.score)
+        assertEquals(2, again.pricks)
+    }
+
+    @Test
+    fun hardHuntUsesTwelveHolesAndSpawnsCactusesButAlwaysPrey() {
+        val random = Random(3)
+        var s = CritterHunt.newGame(PreySet.CATS, com.petpal.shared.games.arcade.HuntRules.forLevel(com.petpal.shared.games.arcade.ArcadeLevel.HARD))
+        val seen = mutableListOf<com.petpal.shared.games.arcade.Critter>()
+        while (!s.isOver) {
+            s = CritterHunt.step(s, 16, random)
+            s.critters.forEach { c -> if (seen.none { it.id == c.id }) seen += c }
+        }
+        assertTrue(seen.all { it.hole in 0 until 12 })
+        assertTrue(seen.any { it.hole >= 9 }, "se usa la cuarta fila")
+        val decoys = seen.count { it.decoy }
+        assertTrue(decoys > 0 && decoys < seen.size / 2, "cactus: $decoys de ${seen.size}")
+    }
+
+    @Test
+    fun levelTravelsInTheEvent() {
+        assertEquals(
+            "[app_event] game=critter_hunt outcome=user_won score=20 level=hard",
+            AppEvent.gameFinished(GameId.CRITTER_HUNT, GameOutcome.USER_WON, 20, "hard"),
+        )
+        assertEquals("[app_event] game=balloons outcome=draw", AppEvent.gameFinished(GameId.BALLOONS, GameOutcome.DRAW, null, "no válido"))
+    }
+}
