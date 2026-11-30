@@ -3,7 +3,11 @@ package com.petpal.app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import android.provider.Settings
+import com.petpal.app.ui.LocalReduceMotion
 import com.petpal.app.platform.AndroidLanguageSettings
 import com.petpal.app.platform.AppLocale
 import android.content.Intent
@@ -70,13 +74,19 @@ class MainActivity : ComponentActivity() {
             }
             // El ViewModel sobrevive al cambio de idioma: se le pasa el idioma activo en cada creación.
             LaunchedEffect(activeLocale) { vm.setLocale(activeLocale) }
-            PetApp(
-                viewModel = vm,
-                requestMicPermission = ::withMicPermission,
-                language = languageSettings,
-                // Opción «Servidor» del menú: solo en compilaciones de desarrollo.
-                server = container.backendSettings.takeIf { BuildConfig.DEBUG },
-            )
+            // «Reducir movimiento»: animaciones desactivadas en el sistema (escala 0).
+            val reduceMotion = remember {
+                Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+            }
+            CompositionLocalProvider(LocalReduceMotion provides reduceMotion) {
+                PetApp(
+                    viewModel = vm,
+                    requestMicPermission = ::withMicPermission,
+                    language = languageSettings,
+                    // Opción «Servidor» del menú: solo en compilaciones de desarrollo.
+                    server = container.backendSettings.takeIf { BuildConfig.DEBUG },
+                )
+            }
         }
         handleVoiceTuning(intent)
     }

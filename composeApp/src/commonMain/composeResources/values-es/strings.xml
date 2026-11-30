@@ -192,4 +192,13 @@
     <string name="games">Juegos</string>
     <string name="games_choose">Elige un juego</string>
     <string name="game_tic_tac_toe">Tres en raya ❌⭕</string>
+    <!-- Personalidades: palabra de la insignia (en español, sustantivos neutros en género) -->
+    <string name="personality_name_playful">Juego</string>
+    <string name="personality_name_curious">Curiosidad</string>
+    <string name="personality_name_calm">Calma</string>
+    <string name="personality_name_sweet">Cariño</string>
+    <string name="personality_name_brave">Aventura</string>
+    <string name="personality_name_funny">Risas</string>
+    <string name="personality_name_dreamy">Sueños</string>
+    <string name="personality_name_musical">Música</string>
 </resources>

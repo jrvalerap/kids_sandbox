@@ -90,6 +90,7 @@ import com.petpal.app.ui.games.VaqueritoGame
 import com.petpal.app.ui.games.arcade.ArcadeGame
 import com.petpal.app.ui.skins.SkinGraphics
 import com.petpal.protocol.GameId
+import com.petpal.protocol.PetPersonality
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.domain.PetUiState
 import com.petpal.shared.skins.PetSkin
@@ -268,6 +269,7 @@ private fun PetHome(
             },
             look = look,
             isUser = state.phase == PetPhase.LISTENING,
+            personality = skin?.petPersonality,
             modifier = Modifier.padding(top = 12.dp).fillMaxWidth()
                 // Con el teclado abierto el globo se limita (se desplaza) para dejar sitio a Pipo (≥ 96 dp).
                 .heightIn(min = if (typing) 72.dp else 88.dp, max = if (typing) 96.dp else 220.dp),
@@ -285,6 +287,8 @@ private fun PetHome(
                 PetAvatar(
                     graphics, state.phase, state.emotion, Modifier.fillMaxSize(0.82f),
                     description = "$name · ${look.label}",
+                    // Movimiento, adorno y reacción de su personalidad (tocarla la hace reaccionar).
+                    personalityDecor = true,
                 )
             }
         }
@@ -327,7 +331,14 @@ private fun PetHome(
 
 /** Globo de diálogo con la etiqueta de la fase arriba («Te escucho…», «Hablando»…). */
 @Composable
-private fun SpeechBubble(text: String, look: PhaseLook, isUser: Boolean, modifier: Modifier = Modifier) {
+private fun SpeechBubble(
+    text: String,
+    look: PhaseLook,
+    isUser: Boolean,
+    modifier: Modifier = Modifier,
+    /** Insignia de la personalidad de la mascota (Stitch: discreta, arriba a la derecha del globo). */
+    personality: PetPersonality? = null,
+) {
     val border by animateColorAsState(look.accent.copy(alpha = 0.45f), label = "bubbleBorder")
     Column(
         modifier
@@ -336,15 +347,19 @@ private fun SpeechBubble(text: String, look: PhaseLook, isUser: Boolean, modifie
             .border(2.dp, border, RoundedCornerShape(24.dp))
             .padding(horizontal = 18.dp, vertical = 12.dp),
     ) {
-        Text(
-            look.label,
-            style = MaterialTheme.typography.labelSmall,
-            color = look.onContainer,
-            modifier = Modifier
-                .background(if (isUser) PetColors.surface else look.container, RoundedCornerShape(50))
-                .padding(horizontal = 10.dp, vertical = 3.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                look.label,
+                style = MaterialTheme.typography.labelSmall,
+                color = look.onContainer,
+                modifier = Modifier
+                    .background(if (isUser) PetColors.surface else look.container, RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Spacer(Modifier.weight(1f))
+            if (personality != null) PersonalityBadge(personality)
+        }
         // Mientras llega el texto, la burbuja baja sola; si queda texto fuera, se indica con «▾».
         val scroll = rememberScrollState()
         LaunchedEffect(text) { scroll.animateScrollTo(scroll.maxValue) }

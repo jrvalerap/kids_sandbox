@@ -86,9 +86,19 @@ class PersonalityTest {
             // Límites para que la voz se entienda bien y el movimiento no maree.
             assertTrue(it.voice.pitch in 0.85f..1.15f, "tono $it")
             assertTrue(it.voice.rate in 0.8f..1.15f, "velocidad $it")
-            assertTrue(it.idleBobMillis in 900..3200, "rebote $it")
-            assertTrue(it.idleSway in 0f..6f, "balanceo $it")
+            // Movimiento tranquilo (apto para la hora de dormir): ciclos lentos y amplitudes pequeñas.
+            with(it.idle) {
+                assertTrue(periodMillis in 2000..6000, "periodo $it")
+                assertTrue(lift in 0f..8f && swayX in 0f..6f && tiltDegrees in 0f..5f && breathe in 0f..0.05f, "amplitud $it")
+            }
+            with(it.reaction) {
+                assertTrue(hop in 0f..12f && tiltDegrees in 0f..8f && wiggleDegrees in 0f..8f && puff in 0f..0.08f, "reacción $it")
+            }
         }
+        // Cada personalidad tiene su propio adorno (se reconoce también con «reducir movimiento»).
+        val overlays = traits.map { it.overlay }
+        assertTrue(overlays.none { it == null })
+        assertEquals(overlays.size, overlays.toSet().size)
         assertNotEquals(PersonalityTraits.of(PetPersonality.CALM).voice, PersonalityTraits.of(PetPersonality.PLAYFUL).voice)
         assertEquals(PersonalityTraits.DEFAULT, PersonalityTraits.of(null))
     }

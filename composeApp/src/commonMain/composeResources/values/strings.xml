@@ -192,4 +192,13 @@
     <string name="games">Games</string>
     <string name="games_choose">Choose a game</string>
     <string name="game_tic_tac_toe">Tic-tac-toe ❌⭕</string>
+    <!-- Personalidades: palabra de la insignia (en español, sustantivos neutros en género) -->
+    <string name="personality_name_playful">Playful</string>
+    <string name="personality_name_curious">Curious</string>
+    <string name="personality_name_calm">Calm</string>
+    <string name="personality_name_sweet">Sweet</string>
+    <string name="personality_name_brave">Brave</string>
+    <string name="personality_name_funny">Funny</string>
+    <string name="personality_name_dreamy">Dreamy</string>
+    <string name="personality_name_musical">Musical</string>
 </resources>

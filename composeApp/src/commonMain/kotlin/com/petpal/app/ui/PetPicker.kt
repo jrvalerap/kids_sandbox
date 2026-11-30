@@ -53,21 +53,11 @@ import androidx.compose.ui.unit.sp
 import com.petpal.app.resources.Res
 import com.petpal.app.resources.back
 import com.petpal.app.resources.choose_pet
-import com.petpal.app.resources.personality_brave
-import com.petpal.app.resources.personality_calm
-import com.petpal.app.resources.personality_curious
-import com.petpal.app.resources.personality_dreamy
-import com.petpal.app.resources.personality_funny
-import com.petpal.app.resources.personality_musical
-import com.petpal.app.resources.personality_playful
-import com.petpal.app.resources.personality_sweet
 import com.petpal.app.resources.pick_pet
 import com.petpal.app.ui.skins.SkinGraphics
 import com.petpal.protocol.Emotion
-import com.petpal.protocol.PetPersonality
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.skins.PetCatalog
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -159,18 +149,27 @@ fun PetPicker(
                                 .padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            // Solo el marcado se anima: ahorra batería en cuadrículas grandes.
-                            PetAvatar(graphics, PetPhase.IDLE, Emotion.HAPPY, Modifier.size(120.dp), description = name, animated = isMarked)
-                            Text(name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
-                            Text(
-                                pet.tag.forLocale(locale),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = c.inkSoft,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp)
-                                    .background(if (isMarked) c.surface else c.surfaceLow, RoundedCornerShape(50))
-                                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                            // Solo el marcado se anima (y muestra su personalidad moviéndose): ahorra batería.
+                            PetAvatar(
+                                graphics, PetPhase.IDLE, Emotion.HAPPY, Modifier.size(120.dp),
+                                description = name, animated = isMarked, personalityDecor = isMarked,
                             )
+                            Text(name, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1)
+                            // Insignia de personalidad (Stitch); el tipo de animal pasa al panel de abajo.
+                            val personality = pet.petPersonality
+                            if (personality != null) {
+                                PersonalityBadge(personality, Modifier.padding(top = 4.dp))
+                            } else {
+                                Text(
+                                    pet.tag.forLocale(locale),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = c.inkSoft,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                        .background(if (isMarked) c.surface else c.surfaceLow, RoundedCornerShape(50))
+                                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                                )
+                            }
                         }
                         if (isMarked) {
                             Box(
@@ -189,19 +188,28 @@ fun PetPicker(
                 .shadow(12.dp, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(c.surface, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            previewPet.petPersonality?.let { personality ->
+            // Panel del marcado (Stitch): nombre · tipo e insignia, frase de personalidad y descripción.
+            val personality = previewPet.petPersonality
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "💬 " + stringResource(personalityLabel(personality)),
-                    style = MaterialTheme.typography.labelLarge, color = c.ink,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    previewPet.name.forLocale(locale) + " · " + previewPet.tag.forLocale(locale),
+                    style = MaterialTheme.typography.titleMedium, color = c.ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+                )
+                if (personality != null) PersonalityBadge(personality, Modifier.padding(start = 8.dp))
+            }
+            if (personality != null) {
+                Text(
+                    stringResource(personalityPhrase(personality)),
+                    style = MaterialTheme.typography.titleMedium, color = c.onPrimaryContainer,
                 )
             }
             Text(
                 previewPet.desc.forLocale(locale), style = MaterialTheme.typography.bodySmall, color = c.inkSoft,
-                textAlign = TextAlign.Center, // completa: las descripciones del catálogo son cortas (≤ 90 caracteres)
-                modifier = Modifier.fillMaxWidth(),
+                // completa: las descripciones del catálogo son cortas (≤ 90 caracteres)
+                modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             )
             Button(
                 onClick = { onSelect(previewPet.id) },
@@ -213,16 +221,4 @@ fun PetPicker(
             }
         }
     }
-}
-
-/** Frase corta (neutra en género) que describe la personalidad en el selector. */
-private fun personalityLabel(personality: PetPersonality): StringResource = when (personality) {
-    PetPersonality.PLAYFUL -> Res.string.personality_playful
-    PetPersonality.CURIOUS -> Res.string.personality_curious
-    PetPersonality.CALM -> Res.string.personality_calm
-    PetPersonality.SWEET -> Res.string.personality_sweet
-    PetPersonality.BRAVE -> Res.string.personality_brave
-    PetPersonality.FUNNY -> Res.string.personality_funny
-    PetPersonality.DREAMY -> Res.string.personality_dreamy
-    PetPersonality.MUSICAL -> Res.string.personality_musical
 }

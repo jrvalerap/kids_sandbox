@@ -87,12 +87,12 @@
         "en": "Mochi"
       },
       "desc": {
-        "es": "Gatito blanco con manchitas grises en la cabeza y la cola negra. Le encanta jugar a las luchitas.",
+        "es": "Gatita blanca con manchitas grises en la cabeza y la cola negra. Le encanta jugar a las luchitas.",
         "en": "A white kitten with grey patches on its head and a black tail. It loves play-wrestling."
       },
       "tag": {
-        "es": "Juguetón",
-        "en": "Playful"
+        "es": "Consentida",
+        "en": "Pampered"
       },
       "outline": true,
       "faceDy": 0,
@@ -127,8 +127,8 @@
         "en": "A grey kitten with big ears and watchful eyes. Always looking for its friend Mochi."
       },
       "tag": {
-        "es": "Curioso",
-        "en": "Curious"
+        "es": "Tranquilo",
+        "en": "Calm"
       },
       "outline": true,
       "faceDy": 2,
