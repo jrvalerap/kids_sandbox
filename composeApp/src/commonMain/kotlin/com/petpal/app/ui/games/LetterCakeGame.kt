@@ -62,6 +62,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.min
 import com.petpal.app.resources.Res
 import com.petpal.app.resources.game_exit
@@ -73,6 +74,9 @@ import com.petpal.app.resources.lc_loading
 import com.petpal.app.resources.lc_miss
 import com.petpal.app.resources.lc_misses
 import com.petpal.app.resources.lc_pet_won
+import com.petpal.app.resources.lc_saved
+import com.petpal.app.resources.lc_so_good
+import com.petpal.app.resources.lc_yay
 import com.petpal.app.resources.lc_slices_left
 import com.petpal.app.resources.lc_slot_description
 import com.petpal.app.resources.lc_slot_hidden
@@ -244,6 +248,13 @@ private fun LetterCakeBoard(
             is CakeMessage.Miss -> stringResource(Res.string.lc_miss, m.letter.uppercase())
         }
     }
+    val statusIcon = when {
+        outcome == GameOutcome.USER_WON -> "🎉"
+        outcome == GameOutcome.PET_WON -> "🍰"
+        message is CakeMessage.Hit -> "✨"
+        message is CakeMessage.Miss -> "😋"
+        else -> "🎂"
+    }
     val statusColor = when {
         outcome == GameOutcome.USER_WON -> c.successContainer
         outcome == GameOutcome.PET_WON -> c.tertiaryContainer
@@ -255,7 +266,8 @@ private fun LetterCakeBoard(
     Column(
         modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // Todo centrado en vertical: en pantallas altas no quedan huecos enormes (feedback de Stitch).
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         // Cabecera: salir + título.
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -273,15 +285,17 @@ private fun LetterCakeBoard(
         }
 
         // Mensaje de la mascota (acierto, «¡Ñam!» o resultado).
-        Text(
-            statusText,
-            style = MaterialTheme.typography.titleMedium, color = c.ink, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
+        Row(
+            Modifier.fillMaxWidth()
                 .background(statusColor, RoundedCornerShape(20.dp))
                 .border(1.5.dp, c.outline.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-        )
+                .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(statusIcon, style = MaterialTheme.typography.titleLarge)
+            Text(statusText, style = MaterialTheme.typography.titleMedium, color = c.ink, modifier = Modifier.padding(start = 10.dp))
+        }
 
         // Escenario: la mascota a la izquierda, el pastel a la derecha y el pedazo volando entre ambos.
         CakeStage(
@@ -295,11 +309,17 @@ private fun LetterCakeBoard(
             fly = { fly.value },
             chewing = chewing,
             chew = { chew.value },
-            modifier = Modifier.fillMaxWidth().weight(1f).heightIn(min = 140.dp),
+            outcome = outcome,
+            // Escenario en tarjeta de alto acotado (Stitch): cabe en pantallas pequeñas y no deja huecos en las altas.
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 150.dp, max = 230.dp),
         )
 
         // Pista: la categoría siempre; el dibujo (emoji), si el niño la pide.
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (!hintShown && !game.isOver) Arrangement.SpaceBetween else Arrangement.Center,
+        ) {
             Text(
                 (if (hintShown || game.isOver) game.word.emoji + "  " else "🏷️  ") + game.word.category,
                 style = MaterialTheme.typography.titleMedium, color = c.onTertiaryContainer,
@@ -365,12 +385,20 @@ private fun CakeStage(
     fly: () -> Float,
     chewing: Boolean,
     chew: () -> Float,
+    outcome: GameOutcome?,
     modifier: Modifier,
 ) {
     val c = PetColors
     val look = CakeLook(c.cakeFrosting, c.cakeSponge, c.cakeBerry, c.cakeCream, c.cakePlate, c.ink)
     val sliceDescription = stringResource(Res.string.lc_slices_left, slicesLeft, totalSlices)
-    BoxWithConstraints(modifier) {
+    val ring = if (outcome == GameOutcome.USER_WON) c.success else null
+    val cardShape = RoundedCornerShape(28.dp)
+    BoxWithConstraints(
+        modifier
+            .background(c.surface, cardShape)
+            .border(1.5.dp, (ring ?: c.outline).copy(alpha = if (ring != null) 0.8f else 0.4f), cardShape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
         val petSize: Dp = min(maxHeight, maxWidth * 0.48f)
         val cakeSize: Dp = min(maxHeight * 0.95f, maxWidth * 0.48f)
         val petTop = (maxHeight - petSize) / 2
@@ -385,16 +413,22 @@ private fun CakeStage(
             val r = size.minDimension * CAKE_RADIUS
             val center = Offset(size.width / 2, size.height / 2 - r * 0.06f)
             drawPlate(center, r, look)
+            ring?.let { drawCircle(it, radius = r * 1.3f, center = center, style = Stroke(r * 0.06f)) }
             // Migas en el plato donde había pedazos (excepto el que va volando).
             for (i in slicesLeft until totalSlices) if (i != flyingSlice) drawCrumbs(center, r, i, totalSlices, look)
             drawCake(center, r, 0 until slicesLeft, totalSlices, look, strokeWidth = r * 0.035f)
         }
-        // Contador de pedazos (texto, además del dibujo).
+        // Contador de pedazos (texto, además del dibujo); al ganar, «4/6 a salvo».
+        val (counterFill, counterInk) = when (outcome) {
+            GameOutcome.USER_WON -> c.successContainer to c.onSuccessContainer
+            GameOutcome.PET_WON -> c.secondaryContainer to c.onSecondaryContainer
+            else -> c.surfaceLow to c.ink
+        }
         Text(
-            "🍰 $slicesLeft / $totalSlices",
-            style = MaterialTheme.typography.labelMedium, color = c.ink,
+            if (outcome == GameOutcome.USER_WON) stringResource(Res.string.lc_saved, slicesLeft, totalSlices) else "$slicesLeft/$totalSlices",
+            style = MaterialTheme.typography.labelMedium, color = counterInk,
             modifier = Modifier.align(Alignment.BottomEnd)
-                .background(c.surface.copy(alpha = 0.85f), RoundedCornerShape(50))
+                .background(counterFill, RoundedCornerShape(50))
                 .padding(horizontal = 10.dp, vertical = 2.dp),
         )
 
@@ -437,14 +471,20 @@ private fun CakeStage(
                 }
             }
         }
-        // «¡Ñam!» que salta junto a la mascota mientras mastica.
-        if (chewing) {
-            val pop = remember { Animatable(0.4f) }
-            LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+        // Globo encima de la mascota: «¡Ñam!» al masticar, «¡Bien!» si gana el niño, «¡Qué rico!» si gana ella.
+        val bubble = when {
+            chewing -> Res.string.lc_yum
+            outcome == GameOutcome.USER_WON -> Res.string.lc_yay
+            outcome == GameOutcome.PET_WON -> Res.string.lc_so_good
+            else -> null
+        }
+        if (bubble != null) {
+            val pop = remember(bubble) { Animatable(0.4f) }
+            LaunchedEffect(bubble) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
             Text(
-                stringResource(Res.string.lc_yum),
+                stringResource(bubble),
                 style = MaterialTheme.typography.headlineSmall, color = c.onSecondaryContainer,
-                modifier = Modifier.offset(x = petSize * 0.62f, y = petTop)
+                modifier = Modifier.offset(x = petSize * 0.55f, y = (petTop - 6.dp).coerceAtLeast(0.dp))
                     .scale(pop.value)
                     .background(c.secondaryContainer, RoundedCornerShape(16.dp))
                     .border(1.5.dp, c.secondary, RoundedCornerShape(16.dp))
@@ -531,10 +571,14 @@ private fun LetterKeyboard(
                             .semantics { contentDescription = description },
                         contentAlignment = Alignment.Center,
                     ) {
+                        // Fallada: la letra se queda, apagada, con un punto coral debajo (Stitch).
                         Text(
-                            if (letter in misses) "·" else letter.uppercase(),
-                            style = MaterialTheme.typography.titleLarge, color = ink,
+                            letter.uppercase(), style = MaterialTheme.typography.titleLarge,
+                            color = if (letter in misses) ink.copy(alpha = 0.55f) else ink,
                         )
+                        if (letter in misses) {
+                            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).size(6.dp).background(c.secondary, RoundedCornerShape(50)))
+                        }
                     }
                 }
                 if (pad > 0f) Spacer(Modifier.weight(pad))

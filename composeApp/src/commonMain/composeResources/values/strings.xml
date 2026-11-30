@@ -185,6 +185,9 @@
     <string name="lc_slot_description">Letter %1$d: %2$s</string>
     <string name="lc_key_description">Letter %1$s</string>
     <string name="lc_loading">Baking the cake…</string>
+    <string name="lc_yay">Yay!</string>
+    <string name="lc_so_good">So good!</string>
+    <string name="lc_saved">%1$d/%2$d saved</string>
     <!-- Menú de juegos -->
     <string name="games">Games</string>
     <string name="games_choose">Choose a game</string>
