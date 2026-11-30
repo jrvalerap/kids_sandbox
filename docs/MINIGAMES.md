@@ -69,3 +69,14 @@ Los bichitos «atrapados» salen con un corazón y vuelven a su casa: jugar a pi
 
 Siguientes ideas con la misma base: restas pequeñas, contar objetos, globos de colores («toca los rojos»),
 y dificultad que se adapta a cada niño.
+
+## Pruebas pendientes en el teléfono
+
+Con el backend de `main` en el PC (`adb reverse tcp:8080 tcp:8080`, «Servidor» = `http://localhost:8080`):
+
+1. **Globos**: decir «juguemos a explotar globos». Se abre el juego; los globos suben, al tocarlos explotan con sonido y la puntuación salta; la mascota anima cada 5 globos y dice «¡Ya casi!» en los últimos segundos. A los 45 s aparece la tarjeta final. «Volver con…» → Pipo comenta los puntos (meta 15: con menos, «buen intento», nunca «perdiste»).
+2. **Sumas**: «quiero jugar a las sumas». Pipo lee cada suma; los globos con números se balancean. Acertar: el globo explota, confeti y estrellas, «¡Correcto!», siguiente ronda. Fallar: el globo se tambalea y se apaga, mensaje amable, se puede seguir probando. Tras 5 rondas, tarjeta final con los aciertos a la primera.
+3. **Atrapa bichitos**: «juguemos a cazar bichitos». Con un gatito salen 🐭/🐟; con una mascota de Clásicos, 🦋. Al tocarlo sale un ❤️. 40 s; meta 12.
+4. **Salir** a mitad de cualquiera: Pipo recibe `abandoned` y no reabre el juego.
+5. **Fluidez en el A05**: sin tirones con 7 globos en pantalla ni durante el confeti; los emojis se ven completos dentro de los agujeros.
+6. Repetir 1–3 con el idioma en inglés.
