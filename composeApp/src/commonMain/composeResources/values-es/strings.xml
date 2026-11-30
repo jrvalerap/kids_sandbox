@@ -14,12 +14,12 @@
     <string name="show_keyboard">⌨️ Escribir</string>
     <string name="hide_keyboard">Ocultar teclado</string>
     <string name="talk">🎤 Hablar</string>
-    <string name="done_talking">✋ Listo</string>
+    <string name="done_talking">✅ Listo</string>
     <string name="pet_description">Tu mascota amiga</string>
     <string name="ttt_you_won">¡Ganaste! 🎉</string>
     <string name="ttt_pet_won">¡Gané yo!</string>
     <string name="ttt_draw">¡Empate!</string>
-    <string name="ttt_your_turn">Tu turno ❌</string>
+    <string name="ttt_your_turn">¡Tu turno!</string>
     <string name="ttt_thinking">Estoy pensando… ⭕</string>
     <string name="game_exit">Salir</string>
     <string name="cell_description">Casilla %1$d: %2$s</string>
@@ -83,4 +83,28 @@
     <string name="vaq_difficulty_hard">Difícil</string>
     <string name="vaq_reflector_left">Reflector: %1$d</string>
     <string name="vaq_lives">Vidas: %1$d</string>
+    <!-- Rediseño (Stitch): temas, fases, selector y juegos -->
+    <string name="theme">Tema</string>
+    <string name="theme_warm">Cálido</string>
+    <string name="theme_sky">Cielo</string>
+    <string name="theme_classic">Clásico</string>
+    <string name="look_button">Aspecto</string>
+    <string name="phase_idle">Listo para hablar</string>
+    <string name="phase_listening">Te escucho…</string>
+    <string name="phase_thinking">Pensando…</string>
+    <string name="phase_speaking">Hablando</string>
+    <string name="phase_singing">Cantando</string>
+    <string name="my_turn">✋ Me toca</string>
+    <string name="my_turn_description">Interrumpir y hablar</string>
+    <string name="notice_ok">Entendido</string>
+    <string name="back">Atrás</string>
+    <string name="pick_pet">Elegir a %1$s</string>
+    <string name="ttt_play_again">Jugar otra vez</string>
+    <string name="ttt_back_to_pet">Volver con %1$s</string>
+    <string name="ttt_pet_turn">%1$s está pensando…</string>
+    <string name="vaq_hint_reload">+1 bala</string>
+    <string name="vaq_hint_shoot">Usa 1</string>
+    <string name="vaq_hint_block">Te protege</string>
+    <string name="vaq_hint_reflect">Quedan %1$d</string>
+    <string name="vaq_hint_none">No quedan</string>
 </resources>

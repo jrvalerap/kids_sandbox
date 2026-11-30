@@ -30,6 +30,7 @@ $env:JAVA_HOME="C:\Program Files\Java\jdk-17.0.11"; $env:JAVA_TOOL_OPTIONS="-Djd
 
 - **Arquitectura por puertos**: la lógica depende de interfaces (`PetBrain`, `SpeechToText`, `TextToSpeech`, `PetTexts`; en el servidor `PetBrainService`). Nuevas plataformas o proveedores = nueva implementación, sin tocar el dominio.
 - **UDF**: la UI solo lee `PetUiState` y llama a métodos del ViewModel. Nada de estado de negocio en Composables.
+- **Temas y colores**: en pantallas, colores solo desde `PetColors` (tokens de `PetPalette`, tema activo) y tipografía desde `MaterialTheme.typography` (Sniglet / Plus Jakarta Sans). Un tema nuevo = una entrada en `AppTheme` + su paleta en `PetTheme.kt`. Diseño de referencia en `docs/design/`.
 - **Sin textos fijos**: UI en `composeResources/values*/strings.xml` (en = por defecto, es). Mensajes del dominio como claves `PetMessage`. Textos del servidor en `ServerTexts`. Al añadir un idioma, actualizar también `androidMain/res/xml/locales_config.xml`.
 - **Eventos de la app hacia la IA** en formato neutro `[app_event] game=<id> outcome=<resultado>` (ver `AppEvent`); el servidor valida el formato exacto.
 - **Seguridad**: claves de IA solo en el servidor, nunca en la app, el repo ni los logs. Logs sin contenido de conversación. Público probable: niños → cualquier cambio de persona o datos requiere pensar en privacidad y seguridad infantil.

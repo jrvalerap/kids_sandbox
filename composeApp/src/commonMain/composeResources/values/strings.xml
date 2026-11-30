@@ -15,12 +15,12 @@
     <string name="show_keyboard">⌨️ Type</string>
     <string name="hide_keyboard">Hide keyboard</string>
     <string name="talk">🎤 Talk</string>
-    <string name="done_talking">✋ Done</string>
+    <string name="done_talking">✅ Done</string>
     <string name="pet_description">Your pet friend</string>
     <string name="ttt_you_won">You won! 🎉</string>
     <string name="ttt_pet_won">I won!</string>
     <string name="ttt_draw">It's a draw!</string>
-    <string name="ttt_your_turn">Your turn ❌</string>
+    <string name="ttt_your_turn">Your turn!</string>
     <string name="ttt_thinking">Let me think… ⭕</string>
     <string name="game_exit">Exit</string>
     <string name="cell_description">Cell %1$d: %2$s</string>
@@ -83,4 +83,28 @@
     <string name="vaq_difficulty_hard">Hard</string>
     <string name="vaq_reflector_left">Mirror: %1$d</string>
     <string name="vaq_lives">Lives: %1$d</string>
+    <!-- Rediseño (Stitch): temas, fases, selector y juegos -->
+    <string name="theme">Theme</string>
+    <string name="theme_warm">Warm</string>
+    <string name="theme_sky">Sky</string>
+    <string name="theme_classic">Classic</string>
+    <string name="look_button">Look</string>
+    <string name="phase_idle">Ready to talk</string>
+    <string name="phase_listening">Listening…</string>
+    <string name="phase_thinking">Thinking…</string>
+    <string name="phase_speaking">Talking</string>
+    <string name="phase_singing">Singing</string>
+    <string name="my_turn">✋ My turn</string>
+    <string name="my_turn_description">Interrupt and talk</string>
+    <string name="notice_ok">Got it</string>
+    <string name="back">Back</string>
+    <string name="pick_pet">Choose %1$s</string>
+    <string name="ttt_play_again">Play again</string>
+    <string name="ttt_back_to_pet">Back to %1$s</string>
+    <string name="ttt_pet_turn">%1$s is thinking…</string>
+    <string name="vaq_hint_reload">+1 bullet</string>
+    <string name="vaq_hint_shoot">Uses 1</string>
+    <string name="vaq_hint_block">Stay safe</string>
+    <string name="vaq_hint_reflect">%1$d left</string>
+    <string name="vaq_hint_none">None left</string>
 </resources>

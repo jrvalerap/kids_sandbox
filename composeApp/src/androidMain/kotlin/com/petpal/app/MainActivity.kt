@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
                     singer = container.songPerformer,
                     gameSounds = container.gameSounds,
                     skinStore = container.skinStore,
+                    themeStore = container.themeStore,
                     catalogLoader = { loadPetCatalog { android.util.Log.w("PetPal", it) } },
                     // Idioma del dispositivo (o el elegido para la app en Ajustes, Android 13+).
                     config = PetConfig(locale = activeLocale),
