@@ -7,8 +7,9 @@ import io.ktor.client.plugins.HttpTimeout
 actual fun createHttpClient(): HttpClient = HttpClient(OkHttp) {
     install(HttpTimeout) {
         connectTimeoutMillis = 10_000
-        socketTimeoutMillis = 60_000   // el stream puede tener pausas mientras el modelo piensa
-        requestTimeoutMillis = 120_000
+        // El stream puede tener pausas largas: un modelo local en CPU tarda decenas de segundos.
+        socketTimeoutMillis = 180_000
+        requestTimeoutMillis = 240_000
     }
     expectSuccess = false
 }

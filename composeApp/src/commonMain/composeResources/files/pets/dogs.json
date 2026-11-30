@@ -1,0 +1,110 @@
+{
+  "id": "dogs",
+  "name": {"es": "Perritos", "en": "Puppies"},
+  "pets": [
+    {
+      "id": "dogs_lupi",
+      "name": {"es": "Lupi", "en": "Lupi"},
+      "desc": {"es": "Orejas largas que se balancean al saltar. Siempre quiere jugar.", "en": "Long floppy ears that swing when it hops. Always ready to play."},
+      "tag": {"es": "Juguetón", "en": "Playful"},
+      "outline": true, "faceDy": -2,
+      "colors": {"body": "#F4BC72", "shade": "#DC9A4E", "belly": "#FFF1D9", "accent": "#A8643A", "accent2": "#3B2A2E", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M64 62 C40 52 18 66 14 98 C10 128 20 152 36 152 C50 152 52 130 56 104 Z M136 62 C160 52 182 66 186 98 C190 128 180 152 164 152 C150 152 148 130 144 104 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 52 C146.1 52 164 69.9 164 116 C164 156.3 146.1 172 100 172 C53.9 172 36 156.3 36 116 C36 69.9 53.9 52 100 52 Z",
+        "shade": "M152 84 C168 110 168 146 138 166 C156 142 158 112 152 84 Z",
+        "belly": "M70 151 a30 15 0 1 0 60 0 a30 15 0 1 0 -60 0 Z",
+        "shine": "M56 96 C60 80 72 66 88 62 C76 72 66 84 62 100 Z",
+        "front": "M95 120.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    },
+    {
+      "id": "dogs_piko",
+      "name": {"es": "Piko", "en": "Piko"},
+      "desc": {"es": "Orejitas de punta que lo escuchan todo y una colita enroscada.", "en": "Pointy ears that hear everything and a curly little tail."},
+      "tag": {"es": "Atento", "en": "Alert"},
+      "outline": true, "faceDy": -2,
+      "colors": {"body": "#CDD2DC", "shade": "#A8AFBE", "belly": "#FAFBFD", "accent": "#8A92A6", "accent2": "#33293A", "cheek": "#FF9CB8", "mask": "#2A2230"},
+      "layers": {
+        "back": "M48 98 L40 24 L96 60 Z M152 98 L160 24 L104 60 Z M154 140 C186 138 194 104 172 94 C184 114 174 128 152 126 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 54 C145.9 54 162 70.1 162 116 C162 157.4 145.9 172 100 172 C54.1 172 38 157.4 38 116 C38 70.1 54.1 54 100 54 Z",
+        "shade": "M150 86 C166 112 164 146 136 166 C154 142 156 114 150 86 Z",
+        "belly": "M66 150 a34 17 0 1 0 68 0 a34 17 0 1 0 -68 0 Z",
+        "shine": "M58 98 C62 82 74 70 88 66 C76 76 68 86 64 102 Z",
+        "extra": "M100 60 L108 71 L100 82 L92 71 Z",
+        "front": "M95 120.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    },
+    {
+      "id": "dogs_copo",
+      "name": {"es": "Copo", "en": "Copo"},
+      "desc": {"es": "Una bolita de pelo blanco y rizado, suave como una nube.", "en": "A little ball of curly white fur, soft as a cloud."},
+      "tag": {"es": "Esponjoso", "en": "Fluffy"},
+      "outline": true, "faceDy": -6,
+      "colors": {"body": "#FFFCF5", "shade": "#E7E0D4", "belly": "#FFFCF5", "accent": "#D8CFE6", "accent2": "#3B2A2E", "cheek": "#FF9CB0", "mask": "#2A2230"},
+      "layers": {
+        "back": "M52 104 A11.1 11.1 0 0 1 48.6 121.6 A8.8 8.8 0 0 1 39.6 132.5 A6.9 6.9 0 0 1 28.4 132.5 A8.8 8.8 0 0 1 19.4 121.6 A11.1 11.1 0 0 1 16 104 A11.1 11.1 0 0 1 19.4 86.4 A8.8 8.8 0 0 1 28.4 75.5 A6.9 6.9 0 0 1 39.6 75.5 A8.8 8.8 0 0 1 48.6 86.4 A11.1 11.1 0 0 1 52 104 Z M184 104 A11.1 11.1 0 0 1 180.6 121.6 A8.8 8.8 0 0 1 171.6 132.5 A6.9 6.9 0 0 1 160.4 132.5 A8.8 8.8 0 0 1 151.4 121.6 A11.1 11.1 0 0 1 148 104 A11.1 11.1 0 0 1 151.4 86.4 A8.8 8.8 0 0 1 160.4 75.5 A6.9 6.9 0 0 1 171.6 75.5 A8.8 8.8 0 0 1 180.6 86.4 A11.1 11.1 0 0 1 184 104 Z",
+        "feet": "M55 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M115 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 60 A12 12 0 0 1 119.2 62.3 A11.7 11.7 0 0 1 136.8 68.9 A11.1 11.1 0 0 1 151.4 79.3 A10.5 10.5 0 0 1 161.9 92.7 A10.1 10.1 0 0 1 167.3 108 A9.9 9.9 0 0 1 167.3 124 A10.1 10.1 0 0 1 161.9 139.3 A10.5 10.5 0 0 1 151.4 152.7 A11.1 11.1 0 0 1 136.8 163.1 A11.7 11.7 0 0 1 119.2 169.7 A12 12 0 0 1 100 172 A12 12 0 0 1 80.8 169.7 A11.7 11.7 0 0 1 63.2 163.1 A11.1 11.1 0 0 1 48.6 152.7 A10.5 10.5 0 0 1 38.1 139.3 A10.1 10.1 0 0 1 32.7 124 A9.9 9.9 0 0 1 32.7 108 A10.1 10.1 0 0 1 38.1 92.7 A10.5 10.5 0 0 1 48.6 79.3 A11.1 11.1 0 0 1 63.2 68.9 A11.7 11.7 0 0 1 80.8 62.3 A12 12 0 0 1 100 60 Z",
+        "shade": "M154 96 C168 118 166 146 142 164 C156 142 158 118 154 96 Z",
+        "front": "M95 116.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    },
+    {
+      "id": "dogs_pinta",
+      "name": {"es": "Pinta", "en": "Pinta"},
+      "desc": {"es": "Lleva pintitas de chocolate y unas orejitas dobladas.", "en": "Covered in chocolate dots, with little folded ears."},
+      "tag": {"es": "Curioso", "en": "Curious"},
+      "outline": true, "faceDy": -2,
+      "colors": {"body": "#F8DCCB", "shade": "#E6BBA3", "belly": "#FFF4EC", "accent": "#7A4B33", "accent2": "#7A4B33", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M56 66 L18 72 L46 108 Z M144 66 L182 72 L154 108 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 54 C143.5 54 164 73.8 164 116 C164 154.1 143.5 172 100 172 C56.5 172 36 154.1 36 116 C36 73.8 56.5 54 100 54 Z",
+        "shade": "M152 86 C168 112 166 146 138 166 C156 142 158 114 152 86 Z",
+        "belly": "M70 151 a30 15 0 1 0 60 0 a30 15 0 1 0 -60 0 Z",
+        "shine": "M56 98 C60 82 72 70 86 66 C74 76 66 86 62 102 Z",
+        "extra": "M73 70 a9 6 0 1 0 18 0 a9 6 0 1 0 -18 0 Z M114 74 a6 5 0 1 0 12 0 a6 5 0 1 0 -12 0 Z M40.5 116 a4.5 8 0 1 0 9 0 a4.5 8 0 1 0 -9 0 Z M151.5 128 a4.5 8 0 1 0 9 0 a4.5 8 0 1 0 -9 0 Z M40 138 a4 6 0 1 0 8 0 a4 6 0 1 0 -8 0 Z",
+        "front": "M95 120.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    },
+    {
+      "id": "dogs_toti",
+      "name": {"es": "Toti", "en": "Toti"},
+      "desc": {"es": "Tiene una manchita en un ojo, como si guiñara todo el día.", "en": "A patch around one eye, like it is winking all day long."},
+      "tag": {"es": "Pícaro", "en": "Cheeky"},
+      "outline": true, "faceDy": -2,
+      "colors": {"body": "#FFF4E0", "shade": "#EBD7B6", "belly": "#FFFFFF", "accent": "#B9784A", "accent2": "#3B2A2E", "cheek": "#FF8FA3", "mask": "#C98A5A"},
+      "layers": {
+        "back": "M60 66 C40 52 20 66 24 92 C28 110 46 108 54 92 Z M140 66 C160 52 180 66 176 92 C172 110 154 108 146 92 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 56 C145.9 56 162 72.1 162 118 C162 158 145.9 172 100 172 C54.1 172 38 158 38 118 C38 72.1 54.1 56 100 56 Z",
+        "shade": "M150 88 C166 114 164 146 136 166 C154 142 156 116 150 88 Z",
+        "belly": "M70 151 a30 15 0 1 0 60 0 a30 15 0 1 0 -60 0 Z",
+        "shine": "M58 100 C62 84 74 72 88 68 C76 78 68 88 64 104 Z",
+        "mask": "M110 90 C118 82 134 84 142 94 C148 104 146 122 136 128 C126 134 114 130 109 122 C105 114 104 98 110 90 Z",
+        "front": "M95 120.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    },
+    {
+      "id": "dogs_bisco",
+      "name": {"es": "Bisco", "en": "Bisco"},
+      "desc": {"es": "Un perrito largo con cuatro patitas y un collar con medallita.", "en": "A long pup with four little paws and a collar with a shiny tag."},
+      "tag": {"es": "Leal", "en": "Loyal"},
+      "outline": true, "faceDy": -4,
+      "colors": {"body": "#E08A55", "shade": "#C46E3C", "belly": "#2FB5A8", "accent": "#9A5230", "accent2": "#3B2A2E", "cheek": "#FFB0B8", "mask": "#FFD23F"},
+      "layers": {
+        "back": "M58 76 C40 56 44 36 62 40 C78 44 82 62 82 72 Z M142 76 C160 56 156 36 138 40 C122 44 118 62 118 72 Z",
+        "feet": "M26 168 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z M62 170 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z M114 170 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z M150 168 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z",
+        "body": "M100 64 C167.1 64 186 75.9 186 118 C186 160.1 167.1 172 100 172 C32.9 172 14 160.1 14 118 C14 75.9 32.9 64 100 64 Z",
+        "shade": "M170 90 C186 112 184 148 160 166 C174 144 176 114 170 90 Z",
+        "belly": "M40 146 Q100 170 160 146 L160 156 Q100 180 40 156 Z",
+        "shine": "M30 104 C34 88 46 76 62 72 C50 82 40 94 36 108 Z",
+        "mask": "M94 171 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z",
+        "front": "M95 118.5 a5 3.5 0 1 0 10 0 a5 3.5 0 1 0 -10 0 Z"
+      }
+    }
+  ]
+}

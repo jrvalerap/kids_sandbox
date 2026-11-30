@@ -115,6 +115,18 @@ class MultiBrainTest {
     }
 
     @Test
+    fun localBrainNeedsOnlyAModelNoApiKey() {
+        val c = ServerConfig.fromEnv(mapOf("PET_BRAINS" to "local,openai", "LOCAL_LLM_MODEL" to "small-model"))
+        assertEquals("small-model", c.localModel)
+        assertEquals(ServerConfig.DEFAULT_LOCAL_URL, c.localUrl)
+        val constructors = fakeConstructors + ("local" to { ok("l") })
+        // Sin claves: openai queda fuera, local entra (no necesita clave).
+        assertEquals(listOf("local"), BrainFactory.build(c, emptyMap(), constructors).keys.toList())
+        assertEquals(listOf("LOCAL_LLM_MODEL"), BrainFactory.missingSettings("local", ServerConfig(), emptyMap()))
+        assertEquals("http://10.0.0.5:11434/v1", ServerConfig.fromEnv(mapOf("LOCAL_LLM_URL" to "http://10.0.0.5:11434/v1")).localUrl)
+    }
+
+    @Test
     fun factoryFailsWhenNoBrainIsUsable() {
         assertFailsWith<IllegalStateException> { BrainFactory.build(ServerConfig(), emptyMap(), fakeConstructors) }
     }
@@ -151,5 +163,53 @@ class MultiBrainTest {
         assertNull(ServerConfig.fromEnv(mapOf("OPENAI_REASONING_EFFORT" to "omit")).openaiReasoningEffort)
         assertEquals("low", ServerConfig.fromEnv(mapOf("OPENAI_REASONING_EFFORT" to "LOW")).openaiReasoningEffort)
         assertEquals("none", ServerConfig.fromEnv(emptyMap()).openaiReasoningEffort)
+    }
+}
+
+class DownstreamClosedTest {
+    @Test
+    fun clientDisconnectIsNotReportedAsNetworkError() = kotlinx.coroutines.test.runTest {
+        // Un cerebro cuyo consumidor falla al recibir el primer evento: el fallo debe propagarse
+        // como DownstreamClosed, sin que el cerebro intente emitir un evento de error después.
+        val brain = object : PetBrainService {
+            override fun reply(request: ChatRequest) = kotlinx.coroutines.flow.flow {
+                try {
+                    out(ChatEvent.TextDelta("hola"))
+                } catch (e: java.io.IOException) {
+                    emit(ChatEvent.Error(BrainErrors.NETWORK_ERROR, "no debería pasar"))
+                }
+            }
+        }
+        val request = ChatRequest(history = listOf(ChatTurn(Role.USER, "hola")))
+        val failure = runCatching {
+            brain.reply(request).collect { throw java.io.IOException("socket cerrado") }
+        }.exceptionOrNull()
+        assertTrue(failure is DownstreamClosed, "se esperaba DownstreamClosed y fue $failure")
+    }
+}
+
+class NoAutoGameAfterAppEventTest {
+    private fun brainThatOpensGame() = object : PetBrainService {
+        override fun reply(request: ChatRequest) = kotlinx.coroutines.flow.flow {
+            emit(ChatEvent.TextDelta("¡Otra!"))
+            emit(ChatEvent.StartGame(com.petpal.protocol.GameId.VAQUERITO))
+            emit(ChatEvent.Done)
+        }
+    }
+
+    @Test
+    fun gameIsIgnoredWhenLastTurnIsAnAppEvent() = kotlinx.coroutines.test.runTest {
+        val router = BrainRouter(linkedMapOf("x" to brainThatOpensGame()))
+        val afterGame = ChatRequest(history = listOf(ChatTurn(Role.USER, "[app_event] game=vaquerito outcome=user_won")))
+        val events = router.reply(afterGame).toList()
+        assertTrue(events.none { it is ChatEvent.StartGame }, "no debe abrir un juego tras un aviso de la app")
+        assertTrue(events.any { it is ChatEvent.TextDelta })
+    }
+
+    @Test
+    fun gameIsAllowedWhenUserAsked() = kotlinx.coroutines.test.runTest {
+        val router = BrainRouter(linkedMapOf("x" to brainThatOpensGame()))
+        val asked = ChatRequest(history = listOf(ChatTurn(Role.USER, "¡sí, juguemos otra vez!")))
+        assertTrue(router.reply(asked).toList().any { it is ChatEvent.StartGame })
     }
 }

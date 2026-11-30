@@ -1,0 +1,17 @@
+{
+  "defaultPet": "classic_pipo",
+  "families": [
+    "classic",
+    "creatures",
+    "monsters",
+    "heroes",
+    "veggies",
+    "things",
+    "dogs",
+    "cats",
+    "eggs",
+    "birds",
+    "jungle",
+    "fish"
+  ]
+}

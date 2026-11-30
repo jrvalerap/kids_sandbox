@@ -1,5 +1,6 @@
 package com.petpal.server
 
+import com.openai.client.okhttp.OpenAIOkHttpClient
 import org.slf4j.LoggerFactory
 
 /**
@@ -40,11 +41,24 @@ object BrainFactory {
             "OPENAI_API_KEY".takeIf { env[it].isNullOrBlank() },
             "OPENAI_MODEL".takeIf { config.openaiModel == null },
         )
+        ServerConfig.BRAIN_LOCAL -> listOfNotNull("LOCAL_LLM_MODEL".takeIf { config.localModel == null })
         else -> emptyList()
     }
 
     private fun defaultConstructors(config: ServerConfig): Map<String, () -> PetBrainService> = mapOf(
         ServerConfig.BRAIN_CLAUDE to { ClaudePetBrain(config) },
         ServerConfig.BRAIN_OPENAI to { OpenAiPetBrain(requireNotNull(config.openaiModel), config.openaiReasoningEffort) },
+        // Modelo local (Ollama…): API compatible con OpenAI, sin clave real y razonamiento desactivado (reasoning_effort=none, que Ollama acepta).
+        ServerConfig.BRAIN_LOCAL to {
+            // Razonamiento desactivado: en CPU un modelo que "piensa" tarda minutos (medido: 158 s vs 7 s).
+            OpenAiPetBrain(
+                requireNotNull(config.localModel),
+                reasoningEffort = "none",
+                brainName = ServerConfig.BRAIN_LOCAL,
+                smallModelTweaks = true,
+            ) {
+                OpenAIOkHttpClient.builder().baseUrl(config.localUrl).apiKey("local").build()
+            }
+        },
     )
 }

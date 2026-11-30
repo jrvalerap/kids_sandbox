@@ -23,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import com.petpal.protocol.ChatTurn
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import kotlin.jvm.optionals.getOrNull
@@ -39,6 +41,10 @@ class OpenAiPetBrain(
     private val model: String,
     /** Esfuerzo de razonamiento ("none", "low"...). null = no enviar el parámetro. */
     private val reasoningEffort: String? = ServerConfig.DEFAULT_OPENAI_REASONING_EFFORT,
+    /** Nombre del cerebro en los logs ("openai", "local"…): la misma clase sirve a cualquier API compatible. */
+    private val brainName: String = ServerConfig.BRAIN_OPENAI,
+    /** Modelos pequeños (local): quitar comillas que envuelven la respuesta y precalentar al arrancar. */
+    private val smallModelTweaks: Boolean = false,
     clientProvider: () -> OpenAIClient = { OpenAIOkHttpClient.fromEnv() },
 ) : PetBrainService {
 
@@ -59,7 +65,8 @@ class OpenAiPetBrain(
                         accumulator.accumulate(chunk)
                         for (choice in chunk.choices()) {
                             val text = choice.delta().content().getOrNull()
-                            if (!text.isNullOrEmpty()) emit(ChatEvent.TextDelta(text))
+                            val clean = if (smallModelTweaks) text?.replace(QUOTES, "") else text
+                            if (!clean.isNullOrEmpty()) out(ChatEvent.TextDelta(clean))
                         }
                     }
                 }
@@ -68,31 +75,39 @@ class OpenAiPetBrain(
 
                 if (message.refusal().getOrNull() != null) {
                     outcome = "refusal"
-                    emit(ChatEvent.TextDelta(texts.refusalRedirect))
+                    out(ChatEvent.TextDelta(texts.refusalRedirect))
                     break
                 }
                 val toolCalls = message.toolCalls().getOrNull().orEmpty()
                 if (choice.finishReason() != ChatCompletion.Choice.FinishReason.TOOL_CALLS || toolCalls.isEmpty()) break
 
+                var sang = false
                 params.addMessage(message)
                 for (call in toolCalls) {
                     val function = call.asFunction()
-                    val result = when (val action = ToolCalls.parse(function.function().name(), function.function().arguments())) {
-                        is ToolAction.SetEmotion -> { emit(ChatEvent.EmotionChanged(action.emotion)); "ok" }
-                        is ToolAction.StartGame -> { emit(ChatEvent.StartGame(action.game)); "ok" }
-                        is ToolAction.Invalid -> "error: ${action.reason}"
+                    val action = ToolCalls.parse(function.function().name(), function.function().arguments())
+                    log.info("tool brain={} name={} valid={}", brainName, function.function().name(), action !is ToolAction.Invalid)
+                    val result = when (val event = action.toEvent()) {
+                        null -> "error: ${(action as ToolAction.Invalid).reason}"
+                        else -> {
+                            out(event)
+                            if (event is ChatEvent.Sing || event is ChatEvent.StartGame) sang = true
+                            TOOL_OK
+                        }
                     }
                     params.addMessage(ChatCompletionToolMessageParam.builder().toolCallId(function.id()).content(result).build())
                 }
-                if (iterations >= MAX_ITERATIONS) break
+                // Tras cantar o abrir un juego el turno termina: un texto posterior sonaría antes de la canción
+                // (o con el juego ya abierto) y costaría otra llamada al modelo.
+                if (sang || iterations >= MAX_ITERATIONS) break
             }
-            emit(ChatEvent.Done)
+            out(ChatEvent.Done)
         } catch (e: RateLimitException) {
-            logUpstream(log, "openai", e)
+            logUpstream(log, brainName, e)
             outcome = BrainErrors.UPSTREAM_RATE_LIMITED
             emit(ChatEvent.Error(BrainErrors.UPSTREAM_RATE_LIMITED, texts.upstreamRateLimited))
         } catch (e: OpenAIServiceException) {
-            logUpstream(log, "openai", e)
+            logUpstream(log, brainName, e)
             outcome = "upstream_${e.statusCode()}"
             emit(ChatEvent.Error(BrainErrors.UPSTREAM_ERROR, texts.upstreamError))
         } catch (e: OpenAIIoException) {
@@ -104,9 +119,25 @@ class OpenAiPetBrain(
         } finally {
             // Solo metadatos: nunca contenido de la conversación.
             val ms = (System.nanoTime() - started) / 1_000_000
-            log.info("chat brain=openai turns={} iterations={} outcome={} latencyMs={}", request.history.size, iterations, outcome, ms)
+            log.info("chat brain={} turns={} iterations={} outcome={} latencyMs={}", brainName, request.history.size, iterations, outcome, ms)
         }
     }.flowOn(Dispatchers.IO)
+
+    /**
+     * Precalienta un modelo local: lo carga en memoria y deja procesada la persona (Ollama reutiliza
+     * el prefijo del prompt), así la primera conversación no espera ~45 s. Con un proveedor en la nube
+     * no hace nada (costaría dinero).
+     */
+    override suspend fun warmUp() {
+        if (!smallModelTweaks) return
+        val started = System.nanoTime()
+        withContext(Dispatchers.IO) {
+            val params = buildParams(ChatRequest(history = listOf(ChatTurn(Role.USER, "hola")), locale = "es-ES"))
+                .toBuilder().maxCompletionTokens(1L).build()
+            client.chat().completions().create(params)
+        }
+        log.info("brain={} precalentado en {} ms", brainName, (System.nanoTime() - started) / 1_000_000)
+    }
 
     internal fun buildParams(request: ChatRequest): ChatCompletionCreateParams {
         val builder = ChatCompletionCreateParams.builder()
@@ -116,7 +147,7 @@ class OpenAiPetBrain(
             .apply { reasoningEffort?.let { reasoningEffort(ReasoningEffort.of(it)) } }
             // Persona estática primero (aprovecha la caché automática de prefijos) y contexto variable después.
             .addSystemMessage(Persona.PERSONA + "\n\n" + Persona.contextBlock(request.locale, request.userName))
-            .addTool(gameTool)
+            .apply { tools.forEach { addTool(it) } }
         for (turn in HistoryMapping.normalize(request.history)) {
             when (turn.role) {
                 Role.USER -> builder.addUserMessage(turn.text)
@@ -130,8 +161,11 @@ class OpenAiPetBrain(
         private val log = LoggerFactory.getLogger(OpenAiPetBrain::class.java)
         const val MAX_TOKENS = 4096L
         const val MAX_ITERATIONS = 3
+        /** Comillas rectas y tipográficas con las que los modelos pequeños envuelven la respuesta. */
+        private val QUOTES = Regex("[\"“”]")
 
-        private fun enumTool(name: String, description: String, field: String, values: List<String>) =
+        /** Traduce una [ToolSpec] común al tipo del SDK de OpenAI. */
+        private fun ToolSpec.toOpenAiTool(): ChatCompletionFunctionTool =
             ChatCompletionFunctionTool.builder()
                 .function(
                     FunctionDefinition.builder()
@@ -140,8 +174,8 @@ class OpenAiPetBrain(
                         .parameters(
                             FunctionParameters.builder()
                                 .putAdditionalProperty("type", JsonValue.from("object"))
-                                .putAdditionalProperty("properties", JsonValue.from(mapOf(field to mapOf("type" to "string", "enum" to values))))
-                                .putAdditionalProperty("required", JsonValue.from(listOf(field)))
+                                .putAdditionalProperty("properties", JsonValue.from(properties))
+                                .putAdditionalProperty("required", JsonValue.from(required))
                                 .putAdditionalProperty("additionalProperties", JsonValue.from(false))
                                 .build(),
                         )
@@ -150,18 +184,6 @@ class OpenAiPetBrain(
                 )
                 .build()
 
-        val emotionTool = enumTool(
-            ToolCalls.SET_EMOTION,
-            "Changes Pipo's facial expression to match the mood of the reply. Use at most once per reply. Visual only: never mention it out loud.",
-            "emotion",
-            Emotion.entries.map { it.wireName },
-        )
-
-        val gameTool = enumTool(
-            ToolCalls.START_GAME,
-            "Opens a game on the app screen. Use only after the user has clearly agreed to play that game.",
-            "game",
-            GameId.entries.map { it.wireName },
-        )
+        val tools: List<ChatCompletionFunctionTool> = PetTools.all.map { it.toOpenAiTool() }
     }
 }

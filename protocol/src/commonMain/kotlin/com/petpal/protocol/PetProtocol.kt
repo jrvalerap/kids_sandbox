@@ -63,7 +63,8 @@ enum class Emotion {
 /** Juegos que la mascota puede lanzar. Añadir un juego = nuevo valor aquí + implementación en la app. */
 @Serializable
 enum class GameId {
-    @SerialName("tic_tac_toe") TIC_TAC_TOE;
+    @SerialName("tic_tac_toe") TIC_TAC_TOE,
+    @SerialName("vaquerito") VAQUERITO;
 
     val wireName: String get() = name.lowercase()
 
@@ -85,6 +86,13 @@ sealed interface ChatEvent {
     /** La mascota propone abrir un juego (herramienta start_game). */
     @Serializable @SerialName("start_game")
     data class StartGame(val game: GameId) : ChatEvent
+
+    /**
+     * La mascota canta una canción (herramienta sing_song). La letra es original y corta;
+     * la app la interpreta verso a verso (voz melódica + música de fondo).
+     */
+    @Serializable @SerialName("sing")
+    data class Sing(val title: String, val lines: List<String>) : ChatEvent
 
     /** Fin de la respuesta. */
     @Serializable @SerialName("done")

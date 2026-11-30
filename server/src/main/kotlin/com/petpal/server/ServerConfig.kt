@@ -19,6 +19,10 @@ data class ServerConfig(
     val openaiModel: String? = null,
     /** Esfuerzo de razonamiento de OpenAI (OPENAI_REASONING_EFFORT); null = no enviarlo ("omit"). */
     val openaiReasoningEffort: String? = DEFAULT_OPENAI_REASONING_EFFORT,
+    /** Modelo local servido por Ollama u otro servidor compatible con la API de OpenAI (LOCAL_LLM_MODEL). */
+    val localModel: String? = null,
+    /** URL de ese servidor (LOCAL_LLM_URL). */
+    val localUrl: String = DEFAULT_LOCAL_URL,
 ) {
     companion object {
         const val DEFAULT_PORT = 8080
@@ -27,6 +31,8 @@ data class ServerConfig(
         const val DEV_TOKEN = "dev-token"
         const val BRAIN_CLAUDE = "claude"
         const val BRAIN_OPENAI = "openai"
+        const val BRAIN_LOCAL = "local"
+        const val DEFAULT_LOCAL_URL = "http://localhost:11434/v1"
         const val DEFAULT_OPENAI_REASONING_EFFORT = "none"
 
         private val log = LoggerFactory.getLogger(ServerConfig::class.java)
@@ -47,6 +53,8 @@ data class ServerConfig(
                 rateLimitPerMinute = env["RATE_LIMIT_PER_MINUTE"]?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_RATE_LIMIT,
                 brainOrder = brains,
                 openaiModel = env["OPENAI_MODEL"]?.takeIf { it.isNotBlank() },
+                localModel = env["LOCAL_LLM_MODEL"]?.takeIf { it.isNotBlank() },
+                localUrl = env["LOCAL_LLM_URL"]?.takeIf { it.isNotBlank() } ?: DEFAULT_LOCAL_URL,
                 openaiReasoningEffort = when (val v = env["OPENAI_REASONING_EFFORT"]?.trim()?.lowercase()) {
                     null, "" -> DEFAULT_OPENAI_REASONING_EFFORT
                     "omit" -> null

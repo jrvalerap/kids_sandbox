@@ -40,6 +40,9 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
 
     override fun reply(request: ChatRequest): Flow<ChatEvent> = flow {
         val chain = chainFor(request.brain)
+        // Tras un aviso de la app (p. ej. fin de partida) el usuario no ha pedido nada: un juego no
+        // puede abrirse solo. Se descarta aunque el modelo lo pida (no depende de que obedezca).
+        val blockGames = AppEvents.lastTurnIsAppEvent(request.history)
         for ((index, name) in chain.withIndex()) {
             val isLast = index == chain.lastIndex
             var spoke = false
@@ -47,6 +50,10 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
 
             brains.getValue(name).reply(request).extractEmotionTags().collect { event ->
                 if (retryWith != null) return@collect // descartar lo que llegue tras un fallo reintentable
+                if (blockGames && event is ChatEvent.StartGame) {
+                    log.info("Juego '{}' ignorado: el último turno es un aviso de la app, no una petición del usuario", event.game.wireName)
+                    return@collect
+                }
                 when {
                     event is ChatEvent.Error && !spoke && !isLast && event.code in BrainErrors.RETRYABLE -> retryWith = event
                     else -> {
@@ -58,6 +65,13 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
 
             val failure = retryWith ?: return@flow
             log.warn("Cerebro '{}' falló ({}); probando '{}'", name, failure.code, chain[index + 1])
+        }
+    }
+
+    /** Precalienta todos los cerebros (los que no lo necesitan no hacen nada). Nunca lanza. */
+    override suspend fun warmUp() {
+        brains.forEach { (name, brain) ->
+            runCatching { brain.warmUp() }.onFailure { log.warn("No se pudo precalentar '{}': {}", name, it.javaClass.simpleName) }
         }
     }
 
@@ -74,4 +88,22 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
 internal fun logUpstream(log: org.slf4j.Logger, brain: String, e: Exception) {
     val detail = (e.message ?: e.javaClass.simpleName).replace(Regex("\\s+"), " ").take(300)
     log.warn("Error del proveedor brain={} tipo={} detalle={}", brain, e.javaClass.simpleName, detail)
+}
+
+/**
+ * Fallo del consumidor del stream (p. ej. la app cerró la conexión) al emitir un evento.
+ * No es un fallo del proveedor: los cerebros no deben tratarlo como error de red ni volver a
+ * emitir (violaría la transparencia de excepciones de Flow). Se propaga tal cual.
+ */
+class DownstreamClosed(cause: Throwable) : RuntimeException("El cliente dejó de recibir eventos", cause)
+
+/** Emite un evento distinguiendo los fallos del consumidor ([DownstreamClosed]) de los del proveedor. */
+internal suspend fun kotlinx.coroutines.flow.FlowCollector<ChatEvent>.out(event: ChatEvent) {
+    try {
+        emit(event)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        throw DownstreamClosed(e)
+    }
 }

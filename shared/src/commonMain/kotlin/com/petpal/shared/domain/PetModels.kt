@@ -5,7 +5,7 @@ import com.petpal.protocol.Emotion
 import com.petpal.protocol.GameId
 
 /** Fase del ciclo conversacional. La UI anima a la mascota según la fase + emoción. */
-enum class PetPhase { IDLE, LISTENING, THINKING, SPEAKING }
+enum class PetPhase { IDLE, LISTENING, THINKING, SPEAKING, SINGING }
 
 data class PetUiState(
     val phase: PetPhase = PetPhase.IDLE,

@@ -1,0 +1,85 @@
+{
+  "id": "classic",
+  "name": {"es": "Clásicos", "en": "Classics"},
+  "pets": [
+    {
+      "id": "classic_pipo",
+      "name": {"es": "Pipo", "en": "Pipo"},
+      "desc": {"es": "El Pipo de siempre: un osito redondo y alegre.", "en": "The original Pipo: a round, cheerful little bear."},
+      "tag": {"es": "Original", "en": "Original"},
+      "outline": false, "faceDy": 6,
+      "colors": {"body": "#FFB347", "shade": "#F4A23C", "belly": "#FFD9A0", "accent": "#FFB347", "accent2": "#FFFFFF", "cheek": "#FF6F91", "mask": "#2A2230"},
+      "layers": {
+        "back": "M38 70 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M114 70 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z",
+        "body": "M34 120 A66 66 0 1 1 166 120 A66 66 0 1 1 34 120 Z",
+        "shine": "M70 80 C80 72 96 70 108 72 C96 76 82 80 72 88 Z"
+      }
+    },
+    {
+      "id": "classic_gota",
+      "name": {"es": "Gota", "en": "Droppy"},
+      "desc": {"es": "Una gotita de agua con un brote de hoja. Se estira al saltar.", "en": "A water droplet with a leaf sprout. It stretches when it jumps."},
+      "tag": {"es": "Agua", "en": "Water"},
+      "outline": false, "faceDy": 6,
+      "colors": {"body": "#38BFB0", "shade": "#2EA597", "belly": "#BFF0EA", "accent": "#2E8B57", "accent2": "#2E8B57", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "body": "M100 30 C124 64 158 92 158 128 A58 58 0 0 1 42 128 C42 92 76 64 100 30 Z",
+        "shine": "M70 88 C74 74 84 64 92 58 C88 72 82 84 76 94 Z",
+        "extra": "M100 30 C96 18 104 10 116 8 C114 20 108 26 100 30 Z"
+      }
+    },
+    {
+      "id": "classic_nube",
+      "name": {"es": "Nube", "en": "Fluffy"},
+      "desc": {"es": "Una nube suave y esponjosa. Cuando está triste suelta gotitas.", "en": "A soft, fluffy cloud. When it is sad it drips little raindrops."},
+      "tag": {"es": "Cielo", "en": "Sky"},
+      "outline": false, "faceDy": 0,
+      "colors": {"body": "#9CCBFF", "shade": "#86B8F0", "belly": "#D6EAFF", "accent": "#FFFFFF", "accent2": "#FFFFFF", "cheek": "#FF9CB0", "mask": "#2A2230"},
+      "layers": {
+        "body": "M52 158 A34 34 0 0 1 44 92 A44 44 0 0 1 124 66 A40 40 0 0 1 168 112 A30 30 0 0 1 152 158 Z",
+        "shine": "M62 98 A26 26 0 0 1 96 76 A22 22 0 0 0 66 104 Z"
+      }
+    },
+    {
+      "id": "classic_mochi",
+      "name": {"es": "Mochi", "en": "Mochi"},
+      "desc": {"es": "Bolita de mochi con orejitas puntiagudas y pecas.", "en": "A mochi ball with pointy little ears and freckles."},
+      "tag": {"es": "Dulce", "en": "Sweet"},
+      "outline": false, "faceDy": 6,
+      "colors": {"body": "#FFD166", "shade": "#F4BE4E", "belly": "#FFE7A8", "accent": "#F4A23C", "accent2": "#F4A23C", "cheek": "#FF7A7A", "mask": "#2A2230"},
+      "layers": {
+        "back": "M44 84 L52 44 L80 68 Z M156 84 L148 44 L120 68 Z",
+        "body": "M30 128 C30 84 62 62 100 62 C138 62 170 84 170 128 C170 160 140 172 100 172 C60 172 30 160 30 128 Z",
+        "shine": "M56 92 C64 78 80 72 94 70 C80 78 70 86 62 98 Z",
+        "extra": "M60 146 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M68 152 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M136 146 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M128 152 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z"
+      }
+    },
+    {
+      "id": "classic_burbuja",
+      "name": {"es": "Burbuja", "en": "Bubble"},
+      "desc": {"es": "Una burbuja transparente con antena de estrella.", "en": "A see-through bubble with a star antenna."},
+      "tag": {"es": "Brillo", "en": "Shiny"},
+      "outline": false, "faceDy": 2,
+      "colors": {"body": "#8FE3C2", "shade": "#78CFAE", "belly": "#C9F3E2", "accent": "#FFB703", "accent2": "#FFB703", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M97 52 L97 30 L103 30 L103 52 Z",
+        "body": "M36 114 A64 64 0 1 1 164 114 A64 64 0 1 1 36 114 Z",
+        "shine": "M58 96 A44 44 0 0 1 84 64 A40 40 0 0 0 64 100 Z",
+        "extra": "M100 6 L105 18 L118 18 L108 26 L112 38 L100 31 L88 38 L92 26 L82 18 L95 18 Z"
+      }
+    },
+    {
+      "id": "classic_gelatina",
+      "name": {"es": "Gelatina", "en": "Wobbly"},
+      "desc": {"es": "Gelatina elástica con goteritas abajo y tres bultitos en la cabeza.", "en": "A wobbly jelly with drips at the bottom and three bumps on top."},
+      "tag": {"es": "Elástico", "en": "Bouncy"},
+      "outline": false, "faceDy": 4,
+      "colors": {"body": "#A7DD5E", "shade": "#93CC4A", "belly": "#D9F5BF", "accent": "#7FB93A", "accent2": "#7FB93A", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "body": "M36 146 C34 90 62 58 100 58 C138 58 166 90 164 146 C156 156 146 146 138 148 C130 164 118 150 110 154 C100 166 90 154 82 154 C72 164 64 148 56 150 C48 158 40 152 36 146 Z",
+        "shine": "M58 98 C62 80 76 68 92 64 C78 74 68 86 64 102 Z",
+        "extra": "M74 64 a9 9 0 1 1 18 -2 Z M92 58 a9 9 0 1 1 18 0 Z M110 62 a9 9 0 1 1 18 2 Z"
+      }
+    }
+  ]
+}

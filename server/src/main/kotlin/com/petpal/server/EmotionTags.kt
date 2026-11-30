@@ -2,6 +2,7 @@ package com.petpal.server
 
 import com.petpal.protocol.ChatEvent
 import com.petpal.protocol.Emotion
+import com.petpal.protocol.GameId
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 
@@ -34,17 +35,16 @@ class EmotionTagFilter {
             pending.append(c)
             when {
                 c == ']' -> {
-                    val name = pending.substring(1, pending.length - 1).trim().lowercase()
-                    val emotion = Emotion.fromWire(name)
-                    if (emotion != null) {
-                        out += ChatEvent.EmotionChanged(emotion)
+                    val event = tagToEvent(pending.substring(1, pending.length - 1))
+                    if (event != null) {
+                        out += event
                         afterTag = true
                     } else {
                         plain.append(pending)
                     }
                     pending.clear()
                 }
-                !(c.isLetter() || c == '_' || c == ' ') || pending.length > MAX_TAG_LENGTH -> {
+                !(c.isLetter() || c == '_' || c == ' ' || c == '=' || c == ':') || pending.length > MAX_TAG_LENGTH -> {
                     plain.append(pending) // no era una etiqueta
                     pending.clear()
                 }
@@ -72,8 +72,20 @@ class EmotionTagFilter {
         plain.clear()
     }
 
-    private companion object {
-        const val MAX_TAG_LENGTH = 16
+    companion object {
+        const val MAX_TAG_LENGTH = 32
+        private val GAME_TAG = Regex("""^(?:start_game|game)\s*[=:]\s*([a-z_]+)$""")
+
+        /**
+         * Etiqueta → evento. Emociones ("happy") y, como respaldo para modelos pequeños que no usan
+         * bien las herramientas, una petición de juego escrita como texto ("game=tic_tac_toe").
+         */
+        fun tagToEvent(raw: String): ChatEvent? {
+            val name = raw.trim().lowercase()
+            Emotion.fromWire(name)?.let { return ChatEvent.EmotionChanged(it) }
+            val game = GAME_TAG.find(name)?.groupValues?.get(1)?.let(GameId::fromWire)
+            return game?.let { ChatEvent.StartGame(it) }
+        }
     }
 }
 

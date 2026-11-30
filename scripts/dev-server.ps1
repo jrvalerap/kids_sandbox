@@ -11,7 +11,9 @@
 param(
     [string[]] $Brains = @("claude"),
     [string] $OpenAiModel,
-    [string] $ClaudeModel
+    [string] $ClaudeModel,
+    [string] $LocalModel,
+    [string] $LocalUrl
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -37,6 +39,12 @@ if ($brainList -contains "openai") {
     if (-not $env:OPENAI_API_KEY) { $env:OPENAI_API_KEY = Read-Secret "Clave de OpenAI (no se mostrará)" }
     if ($OpenAiModel) { $env:OPENAI_MODEL = $OpenAiModel }
     if (-not $env:OPENAI_MODEL) { $env:OPENAI_MODEL = Read-Host "Modelo de OpenAI" }
+}
+if ($brainList -contains "local") {
+    # Modelo local (p. ej. Ollama): no necesita clave.
+    if ($LocalModel) { $env:LOCAL_LLM_MODEL = $LocalModel }
+    if (-not $env:LOCAL_LLM_MODEL) { $env:LOCAL_LLM_MODEL = Read-Host "Modelo local (p. ej. el tag de Ollama)" }
+    if ($LocalUrl) { $env:LOCAL_LLM_URL = $LocalUrl }
 }
 if ($brainList -contains "claude") {
     if (-not $env:ANTHROPIC_API_KEY) { $env:ANTHROPIC_API_KEY = Read-Secret "Clave de Anthropic (no se mostrará)" }

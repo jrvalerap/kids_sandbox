@@ -1,0 +1,105 @@
+{
+  "id": "things",
+  "name": {"es": "Cosas", "en": "Things"},
+  "pets": [
+    {
+      "id": "things_tazi",
+      "name": {"es": "Tazi", "en": "Muggy"},
+      "desc": {"es": "Una taza calentita con asa y tres nubecitas de vapor. Le encanta el cacao.", "en": "A cozy mug with a handle and three steam puffs. It loves cocoa."},
+      "tag": {"es": "Taza", "en": "Mug"},
+      "outline": true, "faceDy": 4,
+      "colors": {"body": "#FFC94D", "shade": "#E8A92A", "belly": "#FFF1C4", "accent": "#E8A92A", "accent2": "#E4EEFA", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M150 88 C192 82 194 150 150 146 L150 128 C174 132 174 100 150 106 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M46 72 Q46 66 52 66 L148 66 Q154 66 154 72 L154 152 Q154 172 134 172 L66 172 Q46 172 46 152 Z",
+        "shade": "M140 74 L150 74 L150 150 Q150 166 134 168 Q144 158 144 146 Z",
+        "belly": "M70 154 A30 12 0 1 0 130 154 A30 12 0 1 0 70 154 Z",
+        "shine": "M54 82 Q54 76 60 76 Q64 76 64 82 L64 118 Q59 124 54 118 Z",
+        "extra": "M52 68 a48 6 0 1 0 96 0 a48 6 0 1 0 -96 0 Z M74 56 C66 46 82 40 74 28 C88 36 80 46 88 56 Z M96 52 C88 40 106 34 96 18 C112 28 102 40 110 52 Z M118 56 C110 46 126 40 118 28 C132 36 124 46 132 56 Z"
+      }
+    },
+    {
+      "id": "things_tosti",
+      "name": {"es": "Tosti", "en": "Toasty"},
+      "desc": {"es": "Tostadora color menta que salta de alegría y hace brincar dos panes.", "en": "A mint toaster that hops with joy and pops up two slices of bread."},
+      "tag": {"es": "Tostadora", "en": "Toaster"},
+      "outline": true, "faceDy": 6,
+      "colors": {"body": "#7ED6C4", "shade": "#57B8A5", "belly": "#D9F6EF", "accent": "#F2C27B", "accent2": "#FF8A65", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M56 80 L56 44 Q52 30 66 28 Q74 20 82 28 Q96 30 92 44 L92 80 Z M108 80 L108 40 Q104 26 118 24 Q126 16 134 24 Q148 26 144 40 L144 80 Z",
+        "feet": "M50 166 L50 176 Q50 179 53 179 L71 179 Q74 179 74 176 L74 166 Z M126 166 L126 176 Q126 179 129 179 L147 179 Q150 179 150 176 L150 166 Z",
+        "body": "M30 96 Q30 72 54 72 L146 72 Q170 72 170 96 L170 150 Q170 172 148 172 L52 172 Q30 172 30 150 Z",
+        "shade": "M160 88 Q166 98 166 110 L166 150 Q166 168 148 168 Q160 160 160 146 Z",
+        "belly": "M52 152 L148 152 Q152 152 152 156 L152 160 Q152 164 148 164 L52 164 Q48 164 48 160 L48 156 Q48 152 52 152 Z",
+        "shine": "M40 98 Q40 84 54 82 L58 82 Q46 88 46 102 L46 124 L40 124 Z",
+        "extra": "M166 104 L184 104 Q190 104 190 110 Q190 116 184 116 L166 116 Z"
+      }
+    },
+    {
+      "id": "things_zuri",
+      "name": {"es": "Zuri", "en": "Zuri"},
+      "desc": {"es": "Mochila naranja con bolsillo y cremalleras. Guarda secretos y meriendas.", "en": "An orange backpack with a pocket and zippers. Keeps secrets and snacks."},
+      "tag": {"es": "Mochila", "en": "Backpack"},
+      "outline": true, "faceDy": 2,
+      "colors": {"body": "#FF8A5B", "shade": "#E26A3B", "belly": "#FFD2B8", "accent": "#C9532A", "accent2": "#FFE066", "cheek": "#FF6F91", "mask": "#2A2230"},
+      "layers": {
+        "back": "M84 54 C84 26 116 26 116 54 L106 54 C106 38 94 38 94 54 Z M42 92 Q26 96 26 112 L26 146 Q26 158 42 160 Z M158 92 Q174 96 174 112 L174 146 Q174 158 158 160 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M40 100 C40 62 66 50 100 50 C134 50 160 62 160 100 L160 156 Q160 174 142 174 L58 174 Q40 174 40 156 Z",
+        "shade": "M150 74 Q160 88 160 104 L160 156 Q160 170 146 172 Q154 160 154 146 Z",
+        "belly": "M62 156 Q62 150 68 150 L132 150 Q138 150 138 156 L138 166 Q138 172 132 172 L68 172 Q62 172 62 166 Z",
+        "shine": "M50 90 C52 72 64 60 80 56 C68 66 58 78 56 96 Z",
+        "extra": "M56 76 Q100 56 144 76 L144 82 Q100 62 56 82 Z M138 78 L146 78 L148 92 L136 92 Z M126 152 L134 152 L135 163 L125 163 Z"
+      }
+    },
+    {
+      "id": "things_tilin",
+      "name": {"es": "Tilín", "en": "Ringle"},
+      "desc": {"es": "Despertador lila con dos campanitas. Canta tilín para saludar.", "en": "A lilac alarm clock with two little bells. It rings a song to say hi."},
+      "tag": {"es": "Despertador", "en": "Clock"},
+      "outline": true, "faceDy": 0,
+      "colors": {"body": "#B79CF2", "shade": "#9479D6", "belly": "#F3EDFF", "accent": "#FFD23F", "accent2": "#FF7FA0", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M34 66 C26 40 48 20 74 30 Z M166 66 C174 40 152 20 126 30 Z M95 58 L95 44 L105 44 L105 58 Z M92 44 a8 6 0 1 1 16 0 Z",
+        "feet": "M58 160 L46 176 Q46 179 50 179 L64 179 L76 166 Z M142 160 L154 176 Q154 179 150 179 L136 179 L124 166 Z",
+        "body": "M100 56 C144 56 164 78 164 118 C164 158 144 178 100 178 C56 178 36 158 36 118 C36 78 56 56 100 56 Z",
+        "shade": "M152 84 C162 100 162 140 150 160 C156 136 156 104 152 84 Z",
+        "belly": "M100 70 C134 70 150 90 150 118 C150 148 134 166 100 166 C66 166 50 148 50 118 C50 90 66 70 100 70 Z",
+        "shine": "M44 100 C46 82 56 70 70 64 C60 74 52 86 50 104 Z",
+        "extra": "M96 78 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M64 88 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z M130 88 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0 Z"
+      }
+    },
+    {
+      "id": "things_pinti",
+      "name": {"es": "Pinti", "en": "Scribby"},
+      "desc": {"es": "Un crayón azul con su papelito de rayas. Dibuja garabatos al bailar.", "en": "A blue crayon in a striped wrapper. It draws squiggles when it dances."},
+      "tag": {"es": "Crayón", "en": "Crayon"},
+      "outline": true, "faceDy": 10,
+      "colors": {"body": "#4FA3F7", "shade": "#2F82D6", "belly": "#E3F0FF", "accent": "#2F82D6", "accent2": "#FFD23F", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M48 78 L84 30 L90 16 Q100 8 110 16 L116 30 L152 78 L152 164 Q152 176 140 176 L60 176 Q48 176 48 164 Z",
+        "shade": "M116 34 L148 78 L132 78 Z",
+        "belly": "M48 86 L152 86 L152 162 L48 162 Z",
+        "shine": "M68 72 L88 36 L94 38 L78 72 Z",
+        "extra": "M48 84 L152 84 L152 94 L48 94 Z M49 160 L151 160 L151 168 L49 168 Z"
+      }
+    },
+    {
+      "id": "things_flotin",
+      "name": {"es": "Flotín", "en": "Floaty"},
+      "desc": {"es": "Un globo saltarín con patitas. Si se ríe mucho, flota un poquito.", "en": "A bouncy balloon with tiny feet. When it giggles, it floats a little."},
+      "tag": {"es": "Globo", "en": "Balloon"},
+      "outline": true, "faceDy": -14,
+      "colors": {"body": "#FF6B7A", "shade": "#E04A5C", "belly": "#FFC2C9", "accent": "#E04A5C", "accent2": "#FFFFFF", "cheek": "#FFC2CB", "mask": "#2A2230"},
+      "layers": {
+        "back": "M90 176 L100 162 L110 176 Q100 180 90 176 Z M98 177 C94 179 104 180 100 183 L103 183 C107 179 97 178 102 177 Z",
+        "feet": "M62 168 a13 9 0 1 0 26 0 a13 9 0 1 0 -26 0 Z M112 168 a13 9 0 1 0 26 0 a13 9 0 1 0 -26 0 Z",
+        "body": "M100 34 C150 34 170 70 166 108 C166 150 140 166 100 166 C60 166 34 150 34 108 C30 70 50 34 100 34 Z",
+        "shade": "M150 66 C166 88 168 130 146 156 C158 130 158 92 150 66 Z",
+        "shine": "M48 84 C50 64 62 50 80 44 C68 56 58 70 56 88 Z"
+      }
+    }
+  ]
+}

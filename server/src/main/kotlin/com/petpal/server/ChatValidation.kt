@@ -60,6 +60,10 @@ object ChatValidation {
 object AppEvents {
     val EVENT_REGEX = Regex("^\\[app_event] game=[a-z_]+ outcome=(user_won|pet_won|draw|abandoned)$")
 
+    /** true si el último turno es un aviso automático de la app (no una respuesta del usuario). */
+    fun lastTurnIsAppEvent(history: List<ChatTurn>): Boolean =
+        history.lastOrNull()?.let { it.role == Role.USER && EVENT_REGEX.matches(it.text.trim()) } == true
+
     /**
      * Anti-suplantación básica: un turno solo puede llevar la etiqueta `[app_event]` si es de
      * usuario y coincide exactamente con [EVENT_REGEX]; en cualquier otro caso se quita la etiqueta.

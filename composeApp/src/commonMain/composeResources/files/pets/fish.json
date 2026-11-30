@@ -1,0 +1,102 @@
+{
+  "id": "fish",
+  "name": {"es": "Peces", "en": "Fish"},
+  "pets": [
+    {
+      "id": "fish_pinchin",
+      "name": {"es": "Pinchín", "en": "Prickles"},
+      "desc": {"es": "Pez globo redondito con pinchos blanditos. Se infla de risa cuando canta.", "en": "A round puffer with soft, squishy spikes. It puffs up with giggles when it sings."},
+      "tag": {"es": "Inflable", "en": "Puffy"},
+      "outline": true, "faceDy": -6,
+      "colors": {"body": "#FFD45C", "shade": "#F0B12E", "belly": "#FFF3C9", "accent": "#6FCFE6", "accent2": "#F49A5A", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M34 112 C18 92 6 100 8 116 C10 132 20 140 34 126 Z M166 112 C182 92 194 100 192 116 C190 132 180 140 166 126 Z M86 52 C88 34 112 34 114 52 Z",
+        "body": "M100 58 Q112 46.7 119.7 60.3 Q134.9 52.3 137.8 67.2 Q155 63.1 152.9 78 Q170.7 78.2 163.7 91.9 Q180.6 96.3 169.3 107.7 Q184 116 169.3 124.3 Q180.6 135.7 163.7 140.1 Q170.7 153.8 152.9 154 Q155 168.9 137.8 164.8 Q134.9 179.7 119.7 171.7 Q112 185.3 100 174 Q88 185.3 80.3 171.7 Q65.1 179.7 62.2 164.8 Q45 168.9 47.1 154 Q29.3 153.8 36.3 140.1 Q19.4 135.7 30.7 124.3 Q16 116 30.7 107.7 Q19.4 96.3 36.3 91.9 Q29.3 78.2 47.1 78 Q45 63.1 62.2 67.2 Q65.1 52.3 80.3 60.3 Q88 46.7 100 58 Z",
+        "shade": "M150 80 C166 104 166 142 140 166 C154 140 156 108 150 80 Z",
+        "belly": "M66 156 A34 14 0 1 0 134 156 A34 14 0 1 0 66 156 Z",
+        "shine": "M48 98 C50 82 60 70 74 64 C64 74 56 86 54 100 Z",
+        "extra": "M95 70 A5 5 0 1 0 105 70 A5 5 0 1 0 95 70 Z M80.5 76 A3.5 3.5 0 1 0 87.5 76 A3.5 3.5 0 1 0 80.5 76 Z M112.5 76 A3.5 3.5 0 1 0 119.5 76 A3.5 3.5 0 1 0 112.5 76 Z M40 124 A4 4 0 1 0 48 124 A4 4 0 1 0 40 124 Z M152 124 A4 4 0 1 0 160 124 A4 4 0 1 0 152 124 Z M47 142 A3 3 0 1 0 53 142 A3 3 0 1 0 47 142 Z M147 142 A3 3 0 1 0 153 142 A3 3 0 1 0 147 142 Z"
+      }
+    },
+    {
+      "id": "fish_zafi",
+      "name": {"es": "Zafi", "en": "Zafi"},
+      "desc": {"es": "Pez tropical turquesa con franjas moradas y una aleta alta de sol.", "en": "A teal reef fish with purple stripes and a tall sunny fin on top."},
+      "tag": {"es": "Colorido", "en": "Colorful"},
+      "outline": true, "faceDy": -2,
+      "colors": {"body": "#5ED6C8", "shade": "#3BB3A6", "belly": "#E2F9F5", "accent": "#FFC93C", "accent2": "#7E5BD9", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M76 52 C80 26 96 8 116 6 C112 22 120 38 128 52 Z M160 128 C176 112 192 112 192 120 C186 132 186 140 192 152 C192 160 176 160 160 144 Z M38 140 C24 150 18 164 24 172 C36 168 44 160 50 152 Z",
+        "body": "M100 42 C150 50 172 92 170 122 C168 156 140 178 100 180 C60 178 32 156 30 122 C28 92 50 50 100 42 Z",
+        "shade": "M152 84 C170 110 168 148 140 170 C156 144 160 112 152 84 Z",
+        "belly": "M68 160 A32 14 0 1 0 132 160 A32 14 0 1 0 68 160 Z",
+        "shine": "M44 104 C46 86 56 70 70 62 C60 74 52 88 50 106 Z",
+        "extra": "M40 96 C50 104 52 140 44 156 C38 150 34 138 33 124 C33 112 36 102 40 96 Z M160 96 C150 104 148 140 156 156 C162 150 166 138 167 124 C167 112 164 102 160 96 Z M68 62 C88 54 112 54 132 62 C128 70 124 76 120 80 C108 74 92 74 80 80 C76 76 72 70 68 62 Z"
+      }
+    },
+    {
+      "id": "fish_chorrin",
+      "name": {"es": "Chorrín", "en": "Spouty"},
+      "desc": {"es": "Ballenita bebé que lanza un chorrito de agua cuando está contenta.", "en": "A baby whale that shoots a little water spray when it is happy."},
+      "tag": {"es": "Juguetón", "en": "Playful"},
+      "outline": true, "faceDy": 0,
+      "colors": {"body": "#8DB6F0", "shade": "#6A93D6", "belly": "#E6F0FF", "accent": "#6A93D6", "accent2": "#A8E8FF", "cheek": "#FF9CB8", "mask": "#2A2230"},
+      "layers": {
+        "back": "M150 70 C156 50 160 36 172 28 C176 40 190 38 192 48 C182 56 172 66 162 82 Z M34 146 C20 150 10 162 12 172 C24 172 36 166 44 158 Z M166 146 C180 150 190 162 188 172 C176 172 164 166 156 158 Z",
+        "body": "M26 150 C22 96 56 58 102 58 C148 58 180 96 174 148 C172 170 150 180 100 180 C52 180 28 170 26 150 Z",
+        "shade": "M156 86 C176 110 178 148 150 172 C166 146 166 112 156 86 Z",
+        "belly": "M44 158 C66 150 134 150 156 158 C150 172 130 178 100 178 C70 178 50 172 44 158 Z",
+        "shine": "M44 112 C46 92 58 76 76 68 C64 80 56 94 52 112 Z",
+        "extra": "M96 58 C94 48 92 40 88 32 L96 30 L100 20 L104 30 L112 32 C108 40 106 48 104 58 Z M78 17.2 Q84.4 25.2 84.4 27.6 A6.4 6.4 0 0 1 71.6 27.6 Q71.6 25.2 78 17.2 Z M122 17.2 Q128.4 25.2 128.4 27.6 A6.4 6.4 0 0 1 115.6 27.6 Q115.6 25.2 122 17.2 Z M100 3.4 Q104.8 9.4 104.8 11.2 A4.8 4.8 0 0 1 95.2 11.2 Q95.2 9.4 100 3.4 Z"
+      }
+    },
+    {
+      "id": "fish_ondi",
+      "name": {"es": "Ondi", "en": "Ondi"},
+      "desc": {"es": "Medusa rosa con faldita de volantes y lunares que brillan en la noche.", "en": "A pink jelly with a frilly skirt and dots that glow at night."},
+      "tag": {"es": "Brillante", "en": "Glowy"},
+      "outline": true, "faceDy": -4,
+      "colors": {"body": "#F6A6D7", "shade": "#E07FBE", "belly": "#FFE3F3", "accent": "#C79BF2", "accent2": "#FFF0A8", "cheek": "#FF7FA0", "mask": "#2A2230"},
+      "layers": {
+        "back": "M48 166 C42 172 54 175 48 182 L56 182 C62 175 50 172 56 166 Z M72 166 C66 172 78 175 72 182 L80 182 C86 175 74 172 80 166 Z M96 166 C90 172 102 175 96 182 L104 182 C110 175 98 172 104 166 Z M120 166 C114 172 126 175 120 182 L128 182 C134 175 122 172 128 166 Z M144 166 C138 172 150 175 144 182 L152 182 C158 175 146 172 152 166 Z",
+        "body": "M30 160 C28 98 60 46 100 46 C140 46 172 98 170 160 Q160 180 150 160 Q140 180 130 160 Q120 180 110 160 Q100 180 90 160 Q80 180 70 160 Q60 180 50 160 Q40 180 30 160 Z",
+        "shade": "M148 78 C166 100 170 130 168 156 C160 130 158 104 148 78 Z",
+        "shine": "M44 112 C44 88 56 66 76 56 C64 70 54 88 52 112 Z",
+        "extra": "M94 62 A6 6 0 1 0 106 62 A6 6 0 1 0 94 62 Z M69.5 72 A4.5 4.5 0 1 0 78.5 72 A4.5 4.5 0 1 0 69.5 72 Z M121.5 72 A4.5 4.5 0 1 0 130.5 72 A4.5 4.5 0 1 0 121.5 72 Z M42 132 A4 4 0 1 0 50 132 A4 4 0 1 0 42 132 Z M150 132 A4 4 0 1 0 158 132 A4 4 0 1 0 150 132 Z"
+      }
+    },
+    {
+      "id": "fish_fleco",
+      "name": {"es": "Fleco", "en": "Swishy"},
+      "desc": {"es": "Pececito dorado con una cola larga de velo que baila al nadar.", "en": "A little goldfish with a long, veil-like tail that dances as it swims."},
+      "tag": {"es": "Elegante", "en": "Graceful"},
+      "outline": true, "faceDy": -6,
+      "colors": {"body": "#FFAA5C", "shade": "#F0853C", "belly": "#FFE6C9", "accent": "#FF8FC0", "accent2": "#FFE066", "cheek": "#FF6F8E", "mask": "#2A2230"},
+      "layers": {
+        "back": "M60 150 C40 150 18 160 8 180 C24 172 34 176 44 182 C50 176 60 170 76 166 Z M140 150 C160 150 182 160 192 180 C176 172 166 176 156 182 C150 176 140 170 124 166 Z M82 64 C76 40 92 18 112 12 C106 28 116 44 124 64 Z M38 118 C22 112 12 120 14 132 C22 132 30 132 40 136 Z M162 118 C178 112 188 120 186 132 C178 132 170 132 160 136 Z",
+        "body": "M34 116 A66 58 0 1 0 166 116 A66 58 0 1 0 34 116 Z",
+        "shade": "M152 80 C168 104 168 142 140 166 C156 140 158 108 152 80 Z",
+        "belly": "M68 156 A32 13 0 1 0 132 156 A32 13 0 1 0 68 156 Z",
+        "shine": "M46 104 C48 86 58 72 74 66 C62 78 56 90 52 106 Z",
+        "extra": "M44 140 C44 132 52 128 56 134 C52 136 48 140 44 140 Z M144 134 C148 128 156 132 156 140 C152 140 148 136 144 134 Z M50 156 C52 148 60 146 62 152 C58 152 54 154 50 156 Z M138 152 C140 146 148 148 150 156 C146 154 142 152 138 152 Z"
+      }
+    },
+    {
+      "id": "fish_tuga",
+      "name": {"es": "Tuga", "en": "Tuga"},
+      "desc": {"es": "Tortuguita recién nacida con caparazón de hexágonos. Va despacito y feliz.", "en": "A newly hatched turtle with a hexagon shell. Slow, steady and happy."},
+      "tag": {"es": "Tranquila", "en": "Calm"},
+      "outline": true, "faceDy": 2,
+      "colors": {"body": "#A6E486", "shade": "#7EC45F", "belly": "#F4F6CC", "accent": "#6E9E4A", "accent2": "#C9E68A", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M12 108 A88 72 0 1 0 188 108 A88 72 0 1 0 12 108 Z",
+        "feet": "M56 172 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z M112 172 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z",
+        "body": "M100 60 C146 60 164 96 164 128 C164 162 138 180 100 180 C62 180 36 162 36 128 C36 96 54 60 100 60 Z",
+        "shade": "M146 94 C162 118 162 152 132 170 C150 148 152 120 146 94 Z",
+        "belly": "M70 150 C80 144 120 144 130 150 C130 164 118 172 100 172 C82 172 70 164 70 150 Z",
+        "shine": "M54 104 C58 88 70 74 86 70 C74 80 66 92 62 108 Z",
+        "extra": "M107.8 52.5 L100 57 L92.2 52.5 L92.2 43.5 L100 39 L107.8 43.5 Z M72.9 62 L66 66 L59.1 62 L59.1 54 L66 50 L72.9 54 Z M140.9 62 L134 66 L127.1 62 L127.1 54 L134 50 L140.9 54 Z M46.9 86 L40 90 L33.1 86 L33.1 78 L40 74 L46.9 78 Z M166.9 86 L160 90 L153.1 86 L153.1 78 L160 74 L166.9 78 Z M32.5 115.8 L26 119.5 L19.5 115.8 L19.5 108.3 L26 104.5 L32.5 108.3 Z M180.5 115.8 L174 119.5 L167.5 115.8 L167.5 108.3 L174 104.5 L180.5 108.3 Z M35.6 147.3 L30 150.5 L24.4 147.3 L24.4 140.8 L30 137.5 L35.6 140.8 Z M175.6 147.3 L170 150.5 L164.4 147.3 L164.4 140.8 L170 137.5 L175.6 140.8 Z"
+      }
+    }
+  ]
+}

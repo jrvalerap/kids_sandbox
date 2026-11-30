@@ -26,4 +26,61 @@
     <string name="cell_empty">vacía</string>
     <string name="mark_x">equis</string>
     <string name="mark_o">círculo</string>
+    <string name="choose_pet">Elige tu Pipo</string>
+    <string name="change_pet">Cambiar mascota</string>
+    <string name="close">Cerrar</string>
+    <string name="menu">Menú</string>
+    <string name="language">Idioma</string>
+    <string name="language_system">Como el teléfono</string>
+    <!-- Vaquerito (duelo de vaqueros: recargar, disparar, defender) -->
+    <string name="vaq_title">Vaquerito 🤠</string>
+    <string name="vaq_goal">Gana quien llegue a %1$d</string>
+    <!-- Canto de Pipo, sílaba a sílaba (separadas por |): una palmada por sílaba. -->
+    <string name="vaq_chant">Va|que|ri|to</string>
+    <string name="vaq_ask">¿Qué vas a hacer?</string>
+    <string name="vaq_pet_ready">%1$s ya eligió 🤫 ¡Te toca!</string>
+    <string name="vaq_you">Tú</string>
+    <string name="vaq_bullets">Balas: %1$d</string>
+    <string name="vaq_bullets_description">%1$s tiene %2$d balas</string>
+    <string name="vaq_score_description">Marcador: tú %1$d, %2$s %3$d</string>
+    <string name="vaq_action_reload">Recargar</string>
+    <string name="vaq_action_shoot">Disparar</string>
+    <string name="vaq_action_block">Defender</string>
+    <string name="vaq_say_reload">¡Recargo!</string>
+    <string name="vaq_say_shoot">¡Pum!</string>
+    <string name="vaq_say_block">¡Me defiendo!</string>
+    <string name="vaq_both_reloaded">Los dos recargaron.</string>
+    <string name="vaq_user_reloaded">¡Tienes una bala más!</string>
+    <string name="vaq_pet_reloaded">¡%1$s tiene una bala más!</string>
+    <string name="vaq_user_blocked">¡Bloqueaste el disparo! 🛡️</string>
+    <string name="vaq_pet_blocked">¡%1$s bloqueó tu disparo!</string>
+    <string name="vaq_shots_collided">¡Los disparos chocaron en el aire! 💥</string>
+    <string name="vaq_next_duel">¡Siguiente ronda!</string>
+    <string name="vaq_user_wins_match">¡Ganaste el duelo! 🏆</string>
+    <string name="vaq_pet_wins_match">¡%1$s ganó el duelo! ¡Buen juego!</string>
+    <!-- Lo que Pipo dice en voz alta al cantar: una sola palabra con guiones, para que la «r» suene suave
+         (dicha sola, «ri» se pronuncia con erre). -->
+    <string name="vaq_chant_spoken">Va-que-ri-to</string>
+    <string name="vaq_action_reflect">Reflector</string>
+    <string name="vaq_say_reflect">¡Reflector!</string>
+    <string name="vaq_nothing">Nadie disparó. ¡No pasa nada!</string>
+    <string name="vaq_user_reflected">¡Tu reflector le devolvió la bala a %1$s! 🪞</string>
+    <string name="vaq_pet_reflected">¡%1$s te devolvió tu propia bala! 🪞</string>
+    <string name="vaq_shots_hit_both">¡Pum, pum! Los dos recibieron el disparo.</string>
+    <string name="vaq_user_hit_pet">¡Pum! ¡Le diste a %1$s!</string>
+    <string name="vaq_pet_hit_user">¡Pum! %1$s te dio.</string>
+    <string name="vaq_user_wins_round">¡Ganaste esta ronda! 🎉</string>
+    <string name="vaq_pet_wins_round">¡%1$s gana esta ronda!</string>
+    <string name="vaq_round_draw">¡Ronda empatada!</string>
+    <string name="vaq_round_turn">Ronda %1$d · Turno %2$d</string>
+    <string name="vaq_history">Historial</string>
+    <string name="vaq_history_turn">Turno %1$d: %2$s eligió %3$s, tú elegiste %4$s</string>
+    <string name="vaq_restart">Reiniciar</string>
+    <string name="vaq_play_again">Otra partida</string>
+    <string name="vaq_difficulty">Dificultad</string>
+    <string name="vaq_difficulty_easy">Fácil</string>
+    <string name="vaq_difficulty_normal">Normal</string>
+    <string name="vaq_difficulty_hard">Difícil</string>
+    <string name="vaq_reflector_left">Reflector: %1$d</string>
+    <string name="vaq_lives">Vidas: %1$d</string>
 </resources>

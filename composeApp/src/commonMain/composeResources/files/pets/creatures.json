@@ -1,0 +1,103 @@
+{
+  "id": "creatures",
+  "name": {"es": "Criaturas", "en": "Creatures"},
+  "pets": [
+    {
+      "id": "burbu",
+      "name": {"es": "Burbu", "en": "Burbu"},
+      "desc": {"es": "Aletas como orejas y una cresta de olas. Hace burbujas al reír.", "en": "Fin ears and a wavy crest. Blows bubbles when it laughs."},
+      "tag": {"es": "Agua", "en": "Water"},
+      "outline": true, "faceDy": 0,
+      "colors": {"body": "#5AA8F2", "shade": "#3F86D6", "belly": "#D8ECFF", "accent": "#3F86D6", "accent2": "#9FD3FF", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "back": "M46 98 L12 72 L30 118 Z M154 98 L188 72 L170 118 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M38 114 A62 62 0 1 1 162 114 A62 62 0 1 1 38 114 Z",
+        "shade": "M150 78 A62 62 0 0 1 116 174 A68 68 0 0 0 150 78 Z",
+        "belly": "M70 148 A30 20 0 1 0 130 148 A30 20 0 1 0 70 148 Z",
+        "shine": "M58 90 C64 74 78 62 94 58 C80 68 70 80 64 96 Z",
+        "extra": "M80 56 Q86 34 96 50 Q102 28 110 50 Q118 34 124 56 Z"
+      }
+    },
+    {
+      "id": "brotin",
+      "name": {"es": "Brotín", "en": "Sprouty"},
+      "desc": {"es": "Orejas de hoja y una florecita que se abre cuando está feliz.", "en": "Leaf ears and a little flower that opens when it is happy."},
+      "tag": {"es": "Planta", "en": "Plant"},
+      "outline": true, "faceDy": 6,
+      "colors": {"body": "#7BD389", "shade": "#58B56A", "belly": "#F4F9E6", "accent": "#3E9B54", "accent2": "#FF9EC7", "cheek": "#FF7FA0", "mask": "#2A2230"},
+      "layers": {
+        "back": "M78 68 C58 42 64 18 84 10 C94 30 92 52 88 68 Z M122 68 C142 42 136 18 116 10 C106 30 108 52 112 68 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 60 C140 60 160 96 160 130 C160 162 132 176 100 176 C68 176 40 162 40 130 C40 96 60 60 100 60 Z",
+        "shade": "M146 92 C160 116 160 150 132 168 C150 146 152 118 146 92 Z",
+        "belly": "M66 150 A34 20 0 1 0 134 150 A34 20 0 1 0 66 150 Z",
+        "shine": "M60 100 C64 84 76 70 92 66 C80 76 70 88 66 104 Z",
+        "extra": "M93 54 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M84 62 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M102 62 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z"
+      }
+    },
+    {
+      "id": "chispi",
+      "name": {"es": "Chispi", "en": "Sparky"},
+      "desc": {"es": "Antenas con estrellitas y un rayo en la frente. Cola de estrella.", "en": "Star-tipped antennae, a zigzag on its forehead and a star tail."},
+      "tag": {"es": "Chispa", "en": "Spark"},
+      "outline": true, "faceDy": 2,
+      "colors": {"body": "#4A63C9", "shade": "#3549A3", "belly": "#B9C6F5", "accent": "#4A63C9", "accent2": "#FFD23F", "cheek": "#FFB0C8", "mask": "#2A2230"},
+      "layers": {
+        "back": "M78 66 L64 30 L71 28 L86 62 Z M122 66 L136 30 L129 28 L114 62 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M50 70 Q100 50 150 70 Q172 114 150 162 Q100 180 50 162 Q28 114 50 70 Z",
+        "shade": "M150 74 Q168 114 148 158 Q154 114 150 74 Z",
+        "belly": "M70 150 A30 18 0 1 0 130 150 A30 18 0 1 0 70 150 Z",
+        "shine": "M56 92 C60 80 70 70 84 66 C72 76 64 86 60 98 Z",
+        "extra": "M67.0 13.0 L69.9 20.0 L77.5 20.6 L71.7 25.5 L73.5 32.9 L67.0 28.9 L60.5 32.9 L62.3 25.5 L56.5 20.6 L64.1 20.0 Z M133.0 13.0 L135.9 20.0 L143.5 20.6 L137.7 25.5 L139.5 32.9 L133.0 28.9 L126.5 32.9 L128.3 25.5 L122.5 20.6 L130.1 20.0 Z M176.0 133.0 L179.4 141.3 L188.4 142.0 L181.6 147.8 L183.6 156.5 L176.0 151.8 L168.4 156.5 L170.4 147.8 L163.6 142.0 L172.6 141.3 Z M86 78 L96 70 L100 80 L106 70 L114 78 L110 84 L105 78 L100 88 L95 78 L90 84 Z"
+      }
+    },
+    {
+      "id": "lavi",
+      "name": {"es": "Lavi", "en": "Lavi"},
+      "desc": {"es": "Una piedrita tibia con grietas que brillan y cuernitos redondos.", "en": "A warm little stone with glowing cracks and tiny horns."},
+      "tag": {"es": "Lava", "en": "Lava"},
+      "outline": true, "faceDy": 4,
+      "colors": {"body": "#7A5A50", "shade": "#5C423A", "belly": "#FFB477", "accent": "#5C423A", "accent2": "#FF8A3D", "cheek": "#FF8A3D", "mask": "#2A2230"},
+      "layers": {
+        "back": "M70 76 L60 46 L86 66 Z M130 76 L140 46 L114 66 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M42 136 C38 96 64 64 100 64 C138 64 164 96 158 136 C156 164 132 176 100 176 C66 176 44 164 42 136 Z",
+        "shade": "M144 90 C162 118 160 152 130 170 C148 148 152 120 144 90 Z",
+        "belly": "M68 152 A32 18 0 1 0 132 152 A32 18 0 1 0 68 152 Z",
+        "shine": "M58 104 C62 88 74 76 88 72 C76 82 68 92 64 108 Z",
+        "extra": "M56 98 L66 110 L60 124 L65 124 L72 110 L62 98 Z M144 94 L134 106 L142 120 L137 121 L128 106 L138 94 Z"
+      }
+    },
+    {
+      "id": "gelo",
+      "name": {"es": "Gelo", "en": "Gelo"},
+      "desc": {"es": "Gelatina que se estira y cambia de forma. Lleva tres gotitas de corona.", "en": "A stretchy, shape-shifting jelly with a crown of three drops."},
+      "tag": {"es": "Gelatina", "en": "Jelly"},
+      "outline": true, "faceDy": 4,
+      "colors": {"body": "#93DB5C", "shade": "#6FBC3B", "belly": "#D9F5BF", "accent": "#6FBC3B", "accent2": "#FFE066", "cheek": "#FF8FA3", "mask": "#2A2230"},
+      "layers": {
+        "body": "M36 150 C34 92 62 58 100 58 C138 58 166 92 164 150 C156 160 146 150 138 152 C130 168 118 154 110 158 C100 170 90 158 82 158 C72 168 64 152 56 154 C48 162 40 156 36 150 Z",
+        "shade": "M150 96 C162 118 162 140 152 150 C156 130 156 112 150 96 Z",
+        "shine": "M58 100 C62 82 76 70 92 66 C78 76 68 88 64 104 Z",
+        "extra": "M78 62 a8 8 0 1 1 16 -2 Z M92 56 a8 8 0 1 1 16 0 Z M108 60 a8 8 0 1 1 16 2 Z"
+      }
+    },
+    {
+      "id": "nimbi",
+      "name": {"es": "Nimbi", "en": "Nimbi"},
+      "desc": {"es": "Una nubecita con patitas y pecas de estrella. Flota cuando canta.", "en": "A little cloud with tiny feet and star freckles. It floats when it sings."},
+      "tag": {"es": "Nube", "en": "Cloud"},
+      "outline": true, "faceDy": 0,
+      "colors": {"body": "#FFF6E2", "shade": "#E2DCCB", "belly": "#FFF6E2", "accent": "#B8C4E0", "accent2": "#FFD23F", "cheek": "#FF9CB0", "mask": "#2A2230"},
+      "layers": {
+        "feet": "M66 168 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z M110 168 a12 9 0 1 0 24 0 a12 9 0 1 0 -24 0 Z",
+        "body": "M50 162 A34 34 0 0 1 42 94 A44 44 0 0 1 124 68 A40 40 0 0 1 170 114 A30 30 0 0 1 152 162 Z",
+        "shade": "M150 120 A28 28 0 0 1 148 158 A30 30 0 0 0 150 120 Z",
+        "shine": "M60 100 A26 26 0 0 1 94 78 A22 22 0 0 0 64 106 Z",
+        "extra": "M58.0 134.0 L59.6 137.8 L63.7 138.1 L60.6 140.8 L61.5 144.9 L58.0 142.7 L54.5 144.9 L55.4 140.8 L52.3 138.1 L56.4 137.8 Z M146.0 130.0 L147.6 133.8 L151.7 134.1 L148.6 136.8 L149.5 140.9 L146.0 138.7 L142.5 140.9 L143.4 136.8 L140.3 134.1 L144.4 133.8 Z M118.0 79.0 L119.3 82.2 L122.8 82.5 L120.1 84.7 L120.9 88.0 L118.0 86.3 L115.1 88.0 L115.9 84.7 L113.2 82.5 L116.7 82.2 Z"
+      }
+    }
+  ]
+}

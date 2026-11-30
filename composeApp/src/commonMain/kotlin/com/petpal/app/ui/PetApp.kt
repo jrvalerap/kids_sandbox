@@ -44,6 +44,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.petpal.app.ui.games.TicTacToeGame
+import com.petpal.app.ui.games.VaqueritoGame
+import com.petpal.app.resources.change_pet
+import com.petpal.app.ui.skins.SkinGraphics
+import com.petpal.shared.skins.PetSkin
+import androidx.compose.ui.text.intl.Locale
 import com.petpal.app.resources.Res
 import com.petpal.app.resources.app_title
 import com.petpal.app.resources.done_talking
@@ -61,10 +66,26 @@ import com.petpal.shared.domain.PetUiState
 
 /** Pantalla raíz. Sin estado propio relevante: todo sale de [PetViewModel.state] (UDF). */
 @Composable
-fun PetApp(viewModel: PetViewModel, requestMicPermission: (onGranted: () -> Unit) -> Unit) {
+fun PetApp(
+    viewModel: PetViewModel,
+    requestMicPermission: (onGranted: () -> Unit) -> Unit,
+    language: LanguageSettings,
+) {
     val state by viewModel.state.collectAsState()
+    val skins by viewModel.skins.collectAsState()
+    var picking by remember { mutableStateOf(false) }
     PetTheme {
         Surface(Modifier.fillMaxSize(), color = PetColors.Background) {
+            val catalog = skins.catalog
+            if (picking && catalog != null) {
+                PetPicker(
+                    catalog = catalog,
+                    selectedId = skins.selected?.id,
+                    onSelect = { viewModel.selectSkin(it); picking = false },
+                    onClose = { picking = false },
+                )
+                return@Surface
+            }
             AnimatedContent(targetState = state.activeGame, label = "screen") { game ->
                 when (game) {
                     GameId.TIC_TAC_TOE -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -73,8 +94,20 @@ fun PetApp(viewModel: PetViewModel, requestMicPermission: (onGranted: () -> Unit
                             onClose = viewModel::onGameClosed,
                         )
                     }
+                    GameId.VAQUERITO -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        VaqueritoGame(
+                            skin = skins.selected,
+                            phase = state.phase,
+                            say = { text, style -> viewModel.sayInGame(text, style) },
+                            playSound = viewModel::playSound,
+                            onFinished = { viewModel.onGameFinished(GameId.VAQUERITO, it) },
+                        )
+                    }
                     null -> PetHome(
                         state = state,
+                        skin = skins.selected,
+                        onChangePet = { picking = true },
+                        language = language,
                         onTalk = {
                             // Solo pedimos permiso si vamos a empezar a escuchar.
                             if (state.phase == PetPhase.IDLE) requestMicPermission(viewModel::onTalkPressed)
@@ -92,6 +125,9 @@ fun PetApp(viewModel: PetViewModel, requestMicPermission: (onGranted: () -> Unit
 @Composable
 private fun PetHome(
     state: PetUiState,
+    skin: PetSkin?,
+    onChangePet: () -> Unit,
+    language: LanguageSettings,
     onTalk: () -> Unit,
     onSend: (String) -> Unit,
     onDismissNotice: () -> Unit,
@@ -103,7 +139,10 @@ private fun PetHome(
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(Res.string.app_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink.copy(alpha = 0.6f))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(stringResource(Res.string.app_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = PetColors.Ink.copy(alpha = 0.6f))
+            AppMenu(onChangePet = onChangePet, changePetEnabled = skin != null, language = language)
+        }
 
         state.notice?.let { notice ->
             Surface(
@@ -123,7 +162,15 @@ private fun PetHome(
             modifier = Modifier.padding(top = 16.dp).fillMaxWidth().heightIn(min = 72.dp, max = 220.dp),
         )
 
-        PetAvatar(state.phase, state.emotion, Modifier.fillMaxWidth().weight(1f))
+        if (skin != null) {
+            val graphics = remember(skin.id) { SkinGraphics(skin) }
+            PetAvatar(
+                graphics, state.phase, state.emotion, Modifier.fillMaxWidth().weight(1f),
+                description = skin.name.forLocale(Locale.current.toLanguageTag()),
+            )
+        } else {
+            Spacer(Modifier.fillMaxWidth().weight(1f)) // el catálogo carga en milisegundos
+        }
 
         if (typing) {
             OutlinedTextField(
@@ -172,7 +219,7 @@ private fun TalkButton(phase: PetPhase, onClick: () -> Unit) {
         PetPhase.IDLE -> stringResource(Res.string.talk) to PetColors.Accent
         PetPhase.LISTENING -> stringResource(Res.string.done_talking) to PetColors.AccentDark
         // Tocar mientras la mascota habla la interrumpe y vuelve a escuchar ("barge-in").
-        PetPhase.THINKING, PetPhase.SPEAKING -> stringResource(Res.string.talk) to Color(0xFF8E7D76)
+        PetPhase.THINKING, PetPhase.SPEAKING, PetPhase.SINGING -> stringResource(Res.string.talk) to Color(0xFF8E7D76)
     }
     Box(
         Modifier

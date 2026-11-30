@@ -17,7 +17,10 @@ import com.petpal.shared.domain.PetUiState
 import com.petpal.shared.domain.SpeechToText
 import com.petpal.shared.domain.SttFailure
 import com.petpal.shared.domain.SttResult
+import com.petpal.shared.domain.Song
+import com.petpal.shared.domain.SongPerformer
 import com.petpal.shared.domain.TextToSpeech
+import com.petpal.shared.domain.VoiceStyle
 import com.petpal.shared.speech.SentenceChunker
 import com.petpal.shared.speech.SpeechText
 import kotlinx.coroutines.CancellationException
@@ -45,6 +48,7 @@ class PetController(
     private val brain: PetBrain,
     private val stt: SpeechToText,
     private val tts: TextToSpeech,
+    private val singer: SongPerformer,
     private val texts: PetTexts,
     private val scope: CoroutineScope,
     private val config: PetConfig = PetConfig(),
@@ -54,12 +58,20 @@ class PetController(
 
     private var job: Job? = null
 
+    /** Idioma activo (BCP-47). Puede cambiar en caliente sin perder la conversación. */
+    private var locale: String = config.locale
+
+    /** Cambia el idioma de escucha, voz y respuesta (p. ej. tras elegirlo en el menú de la app). */
+    fun setLocale(tag: String) {
+        locale = tag
+    }
+
     /** Botón principal: escuchar, terminar de escuchar o interrumpir a la mascota. */
     fun onTalkPressed() {
         when (_state.value.phase) {
             PetPhase.IDLE -> startListening()
             PetPhase.LISTENING -> stt.stopListening()
-            PetPhase.THINKING, PetPhase.SPEAKING -> { interrupt(); startListening() }
+            PetPhase.THINKING, PetPhase.SPEAKING, PetPhase.SINGING -> { interrupt(); startListening() }
         }
     }
 
@@ -79,6 +91,24 @@ class PetController(
 
     fun onGameClosed() = _state.update { it.copy(activeGame = null) }
 
+    /**
+     * Frase corta que la mascota dice dentro de un juego (p. ej. «¡Vaquerito!»). No pasa por la IA
+     * ni entra en el historial; la fase SPEAKING anima la boca mientras suena. Suspende hasta
+     * terminar de hablar (para llevar el ritmo, p. ej. sílaba a sílaba); otra frase la interrumpe.
+     */
+    suspend fun sayInGame(text: String, style: VoiceStyle = VoiceStyle.NORMAL) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        launchExclusive {
+            _state.update { it.copy(phase = PetPhase.SPEAKING) }
+            try {
+                tts.speak(clean, locale, style)
+            } finally {
+                _state.update { it.copy(phase = PetPhase.IDLE) }
+            }
+        }.join()
+    }
+
     fun dismissNotice() = _state.update { it.copy(notice = null) }
 
     fun interrupt() {
@@ -90,7 +120,7 @@ class PetController(
     private fun startListening() = launchExclusive {
         _state.update { it.copy(phase = PetPhase.LISTENING, partialTranscript = "", notice = null) }
         var finalText: String? = null
-        stt.listen(config.locale).collect { result ->
+        stt.listen(locale).collect { result ->
             when (result) {
                 is SttResult.Partial -> _state.update { it.copy(partialTranscript = result.text) }
                 is SttResult.Final -> finalText = result.text
@@ -112,11 +142,22 @@ class PetController(
             it.copy(phase = PetPhase.THINKING, history = history, partialTranscript = "", bubbleText = "")
         }
 
-        val speechQueue = Channel<String>(Channel.UNLIMITED)
+        // Cola única de audio: frases y canciones suenan en el orden en que llegan.
+        val speechQueue = Channel<Utterance>(Channel.UNLIMITED)
         val speaker = launch {
-            for (sentence in speechQueue) {
-                _state.update { it.copy(phase = PetPhase.SPEAKING) }
-                tts.speak(sentence, config.locale)
+            for (item in speechQueue) {
+                when (item) {
+                    is Utterance.Say -> {
+                        _state.update { it.copy(phase = PetPhase.SPEAKING) }
+                        tts.speak(item.text, locale)
+                    }
+                    is Utterance.Sing -> {
+                        _state.update { it.copy(phase = PetPhase.SINGING) }
+                        singer.perform(item.song, locale) { index ->
+                            _state.update { it.copy(bubbleText = "♪ ${item.song.lines[index]} ♪") }
+                        }
+                    }
+                }
             }
         }
 
@@ -127,7 +168,7 @@ class PetController(
 
         suspend fun say(text: String) {
             val clean = SpeechText.sanitize(text)
-            if (clean.isNotEmpty()) speechQueue.send(clean)
+            if (clean.isNotEmpty()) speechQueue.send(Utterance.Say(clean))
         }
 
         suspend fun fail(message: String) {
@@ -137,7 +178,7 @@ class PetController(
         }
 
         try {
-            brain.chat(ChatRequest(history = history, locale = config.locale)).collect { event ->
+            brain.chat(ChatRequest(history = history, locale = locale)).collect { event ->
                 when (event) {
                     is ChatEvent.TextDelta -> {
                         reply.append(event.text)
@@ -145,7 +186,16 @@ class PetController(
                         chunker.push(event.text).forEach { say(it) }
                     }
                     is ChatEvent.EmotionChanged -> _state.update { it.copy(emotion = event.emotion) }
-                    is ChatEvent.StartGame -> pendingGame = event.game
+                    // Un aviso automático de la app (p. ej. "juego cerrado") nunca abre un juego: solo el usuario.
+                    is ChatEvent.StartGame -> if (!userText.startsWith(AppEvent.TAG)) pendingGame = event.game
+                    is ChatEvent.Sing -> {
+                        // Lo dicho antes ("¡Allá va mi canción!") suena primero; luego la canción.
+                        chunker.flush()?.let { say(it) }
+                        val song = Song(event.title, event.lines)
+                        speechQueue.send(Utterance.Sing(song))
+                        // Queda en el historial para que la IA sepa qué cantó (y no se repita).
+                        reply.append("\n♪ ").append(song.title).append(": ").append(song.lines.joinToString(" / "))
+                    }
                     // El backend ya localiza su mensaje; si no trae, usamos el texto local según el código.
                     is ChatEvent.Error -> fail(event.userMessage.ifBlank { texts.get(messageForError(event.code)) })
                     ChatEvent.Done -> Unit
@@ -176,15 +226,21 @@ class PetController(
         }
     }
 
-    /** Recorta el historial y garantiza que empiece por un turno del usuario (lo exige la API del modelo). */
+    /** Elemento de la cola de audio de un turno. */
+private sealed interface Utterance {
+    data class Say(val text: String) : Utterance
+    data class Sing(val song: Song) : Utterance
+}
+
+/** Recorta el historial y garantiza que empiece por un turno del usuario (lo exige la API del modelo). */
     private fun trimHistory(turns: List<ChatTurn>): List<ChatTurn> =
         turns.takeLast(config.maxHistoryTurns).dropWhile { it.role != Role.USER }
 
     /** Garantiza un solo turno activo: lanzar uno nuevo cancela el anterior. */
-    private fun launchExclusive(block: suspend CoroutineScope.() -> Unit) {
+    private fun launchExclusive(block: suspend CoroutineScope.() -> Unit): Job {
         job?.cancel()
         tts.stop()
-        job = scope.launch(block = block)
+        return scope.launch(block = block).also { job = it }
     }
 
     private fun noticeFor(reason: SttFailure): PetMessage? = when (reason) {

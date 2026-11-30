@@ -1,0 +1,225 @@
+{
+  "id": "heroes",
+  "name": {
+    "es": "Superhéroes",
+    "en": "Superheroes"
+  },
+  "pets": [
+    {
+      "id": "heroes_brisi",
+      "name": {
+        "es": "Brisi",
+        "en": "Breezy"
+      },
+      "desc": {
+        "es": "Su capa ondea con el viento y sopla nubecitas para refrescar a todos.",
+        "en": "Its cape flutters in the wind and it puffs little clouds to cool everyone."
+      },
+      "tag": {
+        "es": "Viento",
+        "en": "Wind"
+      },
+      "outline": true,
+      "faceDy": -6,
+      "colors": {
+        "body": "#8FE3D1",
+        "shade": "#63C6B2",
+        "belly": "#E6FBF6",
+        "accent": "#9C8CF0",
+        "accent2": "#FFFFFF",
+        "cheek": "#FF9CB0",
+        "mask": "#B3A6FA"
+      },
+      "layers": {
+        "back": "M70 64 C118 46 166 54 190 80 Q176 88 186 100 Q170 104 178 118 Q162 118 166 134 C150 126 142 118 136 110 Z",
+        "feet": "M58 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z M110 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z",
+        "body": "M100 52 C148 52 168 90 168 124 C168 158 144 174 100 174 C56 174 32 158 32 124 C32 90 52 52 100 52 Z",
+        "shade": "M150 82 C166 104 166 140 146 162 C156 136 156 108 150 82 Z",
+        "belly": "M70 160 A30 13 0 1 0 130 160 A30 13 0 1 0 70 160 Z",
+        "shine": "M50 86 C54 72 66 62 82 58 C70 68 60 78 56 92 Z",
+        "extra": "M88 54 C84 36 98 26 108 34 C116 40 108 50 100 46 C104 42 100 38 96 42 C92 46 96 52 98 54 Z M88 172 Q82 172 84 165 Q86 160 91 161 Q94 154 101 155 Q108 154 110 160 Q117 160 116 167 Q115 172 110 172 Z M20 60 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z M12 80 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z",
+        "mask": "M56 96 Q60 86 80 86 Q100 90 120 86 Q140 86 144 96 Q146 110 128 113 Q112 115 100 108 Q88 115 72 113 Q54 110 56 96 Z"
+      }
+    },
+    {
+      "id": "heroes_huggo",
+      "name": {
+        "es": "Abrazín",
+        "en": "Huggo"
+      },
+      "desc": {
+        "es": "Ovejita valiente con un corazón en el pecho. Su poder: abrazos que alegran.",
+        "en": "A brave little lamb with a heart on its chest. Its power: cheer-up hugs."
+      },
+      "tag": {
+        "es": "Bondad",
+        "en": "Kindness"
+      },
+      "outline": true,
+      "faceDy": -6,
+      "colors": {
+        "body": "#FFD6B0",
+        "shade": "#F5B98A",
+        "belly": "#FFF1E3",
+        "accent": "#3FB8A8",
+        "accent2": "#FF7A9C",
+        "cheek": "#FF8FA3",
+        "mask": "#4FC7B6"
+      },
+      "layers": {
+        "back": "M54 74 C30 100 22 140 24 168 Q38 160 52 168 L148 168 Q162 160 176 168 C178 140 170 100 146 74 Z",
+        "feet": "M58 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z M110 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z",
+        "body": "M32 124 C32 108 34 98 38 90 Q28 72 48 66 Q54 46 74 52 Q86 38 100 46 Q114 38 126 52 Q146 46 152 66 Q172 72 162 90 C166 98 168 108 168 124 C168 158 144 174 100 174 C56 174 32 158 32 124 Z",
+        "shade": "M150 82 C166 104 166 140 146 162 C156 136 156 108 150 82 Z",
+        "belly": "M70 160 A30 13 0 1 0 130 160 A30 13 0 1 0 70 160 Z",
+        "shine": "M48 92 C52 80 60 72 70 68 C62 76 56 84 54 96 Z",
+        "extra": "M44 74 C26 76 16 92 20 106 C24 114 36 110 42 98 Z M156 74 C174 76 184 92 180 106 C176 114 164 110 158 98 Z M100 173 C88 166 84 160 88 156 C91 153 97 154 100 158 C103 154 109 153 112 156 C116 160 112 166 100 173 Z",
+        "mask": "M54 98 C54 86 70 82 82 86 Q100 92 118 86 C130 82 146 86 146 98 C146 110 134 114 120 113 Q100 110 80 113 C66 114 54 110 54 98 Z"
+      }
+    },
+    {
+      "id": "heroes_zum",
+      "name": {
+        "es": "Zum",
+        "en": "Zoomy"
+      },
+      "desc": {
+        "es": "Gafas listas, bufanda al viento y ¡zum! Llega primero a cualquier juego.",
+        "en": "Goggles on, scarf in the wind and zoom! First to join every game."
+      },
+      "tag": {
+        "es": "Velocidad",
+        "en": "Speed"
+      },
+      "outline": true,
+      "faceDy": -6,
+      "colors": {
+        "body": "#B6E35A",
+        "shade": "#93C53E",
+        "belly": "#EAF8C8",
+        "accent": "#FF7A59",
+        "accent2": "#FF9F1C",
+        "cheek": "#FF8FA3",
+        "mask": "#FFC15E"
+      },
+      "layers": {
+        "back": "M62 68 C44 62 26 64 10 74 Q20 82 12 92 Q24 96 18 108 Q32 108 40 116 Z",
+        "feet": "M60 158 L88 158 L88 168 Q88 179 80 179 L56 179 Q48 179 50 172 Q52 166 60 166 Z M140 158 L112 158 L112 168 Q112 179 120 179 L144 179 Q152 179 150 172 Q148 166 140 166 Z",
+        "body": "M100 52 C148 52 168 90 168 124 C168 158 144 174 100 174 C56 174 32 158 32 124 C32 90 52 52 100 52 Z",
+        "shade": "M150 82 C166 104 166 140 146 162 C156 136 156 108 150 82 Z",
+        "belly": "M70 160 A30 13 0 1 0 130 160 A30 13 0 1 0 70 160 Z",
+        "shine": "M50 86 C54 72 66 62 82 58 C70 68 60 78 56 92 Z",
+        "extra": "M110 54 C106 36 92 24 76 24 C84 34 86 44 84 56 Z M88 155 L96 155 L104 164 L96 173 L88 173 L96 164 Z M100 155 L108 155 L116 164 L108 173 L100 173 L108 164 Z M12 128 L24 128 Q28 132 24 136 L12 136 Q8 132 12 128 Z M10 144 L20 144 Q24 148 20 152 L10 152 Q6 148 10 144 Z",
+        "mask": "M38 97 L62 97 L62 107 L38 107 Z M138 97 L162 97 L162 107 L138 107 Z M94 98 L106 98 L106 106 L94 106 Z M61 102 a19 19 0 1 0 38 0 a19 19 0 1 0 -38 0 Z M101 102 a19 19 0 1 0 38 0 a19 19 0 1 0 -38 0 Z"
+      }
+    },
+    {
+      "id": "heroes_pompi",
+      "name": {
+        "es": "Burbujín",
+        "en": "Bubbo"
+      },
+      "desc": {
+        "es": "Sus antenas hacen pompas de jabón que flotan y cuidan a sus amigos.",
+        "en": "Its antennae blow soap bubbles that float around and look after friends."
+      },
+      "tag": {
+        "es": "Burbujas",
+        "en": "Bubbles"
+      },
+      "outline": true,
+      "faceDy": -6,
+      "colors": {
+        "body": "#9FE6EE",
+        "shade": "#74CEDB",
+        "belly": "#E2FAFD",
+        "accent": "#A98BEA",
+        "accent2": "#F4FEFF",
+        "cheek": "#FF9CB0",
+        "mask": "#C3B2F5"
+      },
+      "layers": {
+        "back": "M56 72 C32 100 22 140 22 170 Q36 162 48 170 Q60 162 72 170 L128 170 Q140 162 152 170 Q164 162 178 170 C178 140 168 100 144 72 Z M80 56 L70 32 L76 30 L88 54 Z M120 56 L130 32 L124 30 L112 54 Z",
+        "feet": "M58 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z M110 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z",
+        "body": "M100 44 C142 44 166 84 168 124 C168 160 142 174 100 174 C58 174 32 160 32 124 C34 84 58 44 100 44 Z",
+        "shade": "M150 80 C168 104 168 140 146 162 C158 136 158 106 150 80 Z",
+        "belly": "M70 160 A30 13 0 1 0 130 160 A30 13 0 1 0 70 160 Z",
+        "shine": "M50 88 C54 70 66 56 82 50 C70 62 60 76 56 94 Z",
+        "extra": "M61 24 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M117 24 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0 Z M17 56 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M172 44 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z M180 70 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M100 153 C104 158 108 162 108 165 A8 8 0 0 1 92 165 C92 162 96 158 100 153 Z",
+        "mask": "M54 98 Q56 86 66 88 Q72 80 82 86 Q92 80 100 88 Q108 80 118 86 Q128 80 134 88 Q144 86 146 98 C146 110 134 114 120 113 Q100 110 80 113 C66 114 54 110 54 98 Z"
+      }
+    },
+    {
+      "id": "heroes_lumi",
+      "name": {
+        "es": "Lumi",
+        "en": "Lumi"
+      },
+      "desc": {
+        "es": "Su capa de cuello alto está llena de estrellas que brillan en la noche.",
+        "en": "Its high-collared cape is full of stars that glow at night."
+      },
+      "tag": {
+        "es": "Estrellas",
+        "en": "Stars"
+      },
+      "outline": true,
+      "faceDy": -6,
+      "colors": {
+        "body": "#9AA6F5",
+        "shade": "#7A88E2",
+        "belly": "#E3E7FF",
+        "accent": "#4B3B8F",
+        "accent2": "#FFD23F",
+        "cheek": "#FFB0C8",
+        "mask": "#FFD98A"
+      },
+      "layers": {
+        "back": "M54 70 C28 96 16 140 14 172 Q36 164 56 174 L144 174 Q164 164 186 172 C184 140 172 96 146 70 Z M60 78 L38 42 L76 64 Z M140 78 L162 42 L124 64 Z",
+        "feet": "M60 158 L88 158 L88 168 Q88 179 80 179 L56 179 Q48 179 50 172 Q52 166 60 166 Z M140 158 L112 158 L112 168 Q112 179 120 179 L144 179 Q152 179 150 172 Q148 166 140 166 Z",
+        "body": "M100 52 C148 52 168 90 168 124 C168 158 144 174 100 174 C56 174 32 158 32 124 C32 90 52 52 100 52 Z",
+        "shade": "M150 82 C166 104 166 140 146 162 C156 136 156 108 150 82 Z",
+        "belly": "M70 160 A30 13 0 1 0 130 160 A30 13 0 1 0 70 160 Z",
+        "shine": "M50 86 C54 72 66 62 82 58 C70 68 60 78 56 92 Z",
+        "extra": "M46 80 Q100 60 154 80 L152 88 Q100 68 48 88 Z M100.0 54.0 L102.6 60.4 L109.5 60.9 L104.3 65.4 L105.9 72.1 L100.0 68.5 L94.1 72.1 L95.7 65.4 L90.5 60.9 L97.4 60.4 Z M102 153 A10 10 0 0 0 102 173 A13 13 0 0 1 102 153 Z M24.0 134.0 L25.6 137.8 L29.7 138.1 L26.6 140.8 L27.5 144.9 L24.0 142.7 L20.5 144.9 L21.4 140.8 L18.3 138.1 L22.4 137.8 Z M178.0 120.0 L179.6 123.8 L183.7 124.1 L180.6 126.8 L181.5 130.9 L178.0 128.7 L174.5 130.9 L175.4 126.8 L172.3 124.1 L176.4 123.8 Z M26.0 104.0 L27.1 106.5 L29.8 106.8 L27.7 108.6 L28.4 111.2 L26.0 109.8 L23.6 111.2 L24.3 108.6 L22.2 106.8 L24.9 106.5 Z M176.0 150.0 L177.1 152.5 L179.8 152.8 L177.7 154.6 L178.4 157.2 L176.0 155.8 L173.6 157.2 L174.3 154.6 L172.2 152.8 L174.9 152.5 Z",
+        "mask": "M50 92 Q66 84 82 86 Q100 92 118 86 Q134 84 150 92 Q146 108 132 113 Q114 116 100 108 Q86 116 68 113 Q54 108 50 92 Z"
+      }
+    },
+    {
+      "id": "heroes_tilo",
+      "name": {
+        "es": "Tilo",
+        "en": "Sprig"
+      },
+      "desc": {
+        "es": "Hace crecer flores y árboles donde pisa. Su capa es una gran hoja.",
+        "en": "Makes flowers and trees grow wherever it steps. Its cape is a big leaf."
+      },
+      "tag": {
+        "es": "Plantas",
+        "en": "Plants"
+      },
+      "outline": true,
+      "faceDy": -2,
+      "colors": {
+        "body": "#FFD98A",
+        "shade": "#F2BE5E",
+        "belly": "#FFF3D6",
+        "accent": "#3E9B54",
+        "accent2": "#8EDB6A",
+        "cheek": "#FF9CA8",
+        "mask": "#7CCB7A"
+      },
+      "layers": {
+        "back": "M58 82 C30 100 16 136 12 172 L40 160 L56 172 L144 172 L160 160 L188 172 C184 136 170 100 142 82 Z M97 52 L97 30 L103 30 L103 52 Z M100 32 C92 18 78 16 70 22 C78 32 90 36 100 32 Z M100 32 C108 18 122 16 130 22 C122 32 110 36 100 32 Z",
+        "feet": "M58 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z M110 170 a16 9 0 1 0 32 0 a16 9 0 1 0 -32 0 Z",
+        "body": "M100 46 C126 46 142 66 146 82 C164 94 170 120 168 144 C166 166 140 176 100 176 C60 176 34 166 32 144 C30 120 36 94 54 82 C58 66 74 46 100 46 Z",
+        "shade": "M150 96 C166 116 166 146 146 164 C156 142 156 118 150 96 Z",
+        "belly": "M70 162 A30 12 0 1 0 130 162 A30 12 0 1 0 70 162 Z",
+        "shine": "M58 90 C60 76 70 62 84 56 C74 66 66 78 64 94 Z",
+        "extra": "M58 74 Q100 56 142 74 L140 82 Q100 66 60 82 Z M88 72 Q94 58 112 60 Q108 76 88 72 Z M156 150 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M36 150 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z",
+        "mask": "M54 104 Q64 86 90 92 L100 100 L110 92 Q136 86 146 104 Q136 116 116 114 L100 106 L84 114 Q64 116 54 104 Z"
+      }
+    }
+  ]
+}

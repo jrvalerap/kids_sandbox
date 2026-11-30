@@ -35,9 +35,35 @@ enum class SttFailure { NO_PERMISSION, NO_MATCH, NOT_AVAILABLE, NETWORK, UNKNOWN
 
 /** Texto a voz. */
 interface TextToSpeech {
-    /** Habla [text] y suspende hasta terminar. Cancelar la corrutina detiene el audio. */
-    suspend fun speak(text: String, locale: String)
+    /** Habla [text] con el [style] indicado y suspende hasta terminar. Cancelar la corrutina detiene el audio. */
+    suspend fun speak(text: String, locale: String, style: VoiceStyle = VoiceStyle.NORMAL)
 
     /** Detiene inmediatamente cualquier audio en curso. */
     fun stop()
+}
+
+/** Tono y velocidad de la voz (1.0 = normal). Permite "cantar" con un TTS que solo sabe hablar. */
+data class VoiceStyle(val pitch: Float = 1f, val rate: Float = 1f) {
+    companion object {
+        val NORMAL = VoiceStyle()
+    }
+}
+
+/** Música de fondo (p. ej. una melodía sintetizada en el dispositivo). */
+interface BackgroundMusic {
+    fun start()
+    fun stop()
+}
+
+/** Canción de la mascota (letra original generada por la IA). */
+data class Song(val title: String, val lines: List<String>)
+
+/**
+ * Interpreta una canción. La implementación actual "canta" con TTS melódico + música
+ * ([com.petpal.shared.speech.MelodicSongPerformer]); se puede sustituir por canto real
+ * (audio pregrabado o voz cantada sintética) sin tocar el resto de la app.
+ */
+fun interface SongPerformer {
+    /** Canta [song] y suspende hasta terminar. [onLine] avisa del verso que suena. Cancelable. */
+    suspend fun perform(song: Song, locale: String, onLine: (index: Int) -> Unit)
 }

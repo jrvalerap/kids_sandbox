@@ -39,6 +39,7 @@ $env:PET_BRAINS = "claude,openai"
 - Todos los cerebros comparten la misma personalidad (`Persona`), las mismas herramientas (`set_emotion`, `start_game`) y la misma validación (`ToolCalls`).
 - **Añadir un proveedor**: implementar `PetBrainService` (ver `ClaudePetBrain` y `OpenAiPetBrain`) y registrarlo en `BrainFactory`.
 - OpenAI usa la API Chat Completions del SDK oficial `com.openai:openai-java`.
+- **`local`**: modelo gratuito en tu PC con Ollama (API compatible con OpenAI). Reutiliza `OpenAiPetBrain` apuntando a `LOCAL_LLM_URL`; la conversación no sale de tu red. Útil para desarrollo o como respaldo; con modelos abiertos conviene un filtro de contenido extra para niños.
 
 Tests (no llaman a la API real):
 
@@ -55,6 +56,8 @@ Tests (no llaman a la API real):
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Modelo de Claude (`PET_MODEL` se acepta por compatibilidad). |
 | `OPENAI_API_KEY` | (necesaria para `openai`) | La lee el SDK de OpenAI. Nunca se registra en logs. |
 | `OPENAI_MODEL` | (necesaria para `openai`) | Modelo de OpenAI. Sin valor por defecto a propósito: elígelo según la disponibilidad de tu cuenta. |
+| `LOCAL_LLM_MODEL` | (necesaria para `local`) | Modelo local servido por Ollama u otro servidor compatible con la API de OpenAI (p. ej. el tag de Ollama). Sin clave. |
+| `LOCAL_LLM_URL` | `http://localhost:11434/v1` | Dirección de ese servidor local. |
 | `APP_TOKEN` | `dev-token` | Token bearer que debe enviar la app. Si falta, el servidor arranca en modo desarrollo y lo avisa en el log. |
 | `RATE_LIMIT_PER_MINUTE` | `20` | Peticiones por minuto y por IP (token bucket en memoria). |
 | `PORT` | `8080` | Puerto HTTP. |

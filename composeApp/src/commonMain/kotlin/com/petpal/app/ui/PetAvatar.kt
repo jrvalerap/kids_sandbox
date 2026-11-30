@@ -1,6 +1,5 @@
 package com.petpal.app.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -19,138 +18,173 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.petpal.app.resources.Res
-import com.petpal.app.resources.pet_description
+import com.petpal.app.ui.skins.SkinGraphics
+import com.petpal.app.ui.skins.SkinGraphics.Companion.INK
 import com.petpal.protocol.Emotion
 import com.petpal.shared.domain.PetPhase
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Mascota dibujada con Canvas (sin assets) para el MVP. La interfaz es solo (fase, emoción):
- * más adelante se puede sustituir por una animación Rive/Lottie sin tocar el resto de la app.
+ * Dibuja a Pipo con el aspecto [skin] del catálogo (lienzo de 200×200, ver docs/PETS_CATALOG.md).
+ * La animación depende solo de (fase, emoción); el aspecto solo de los datos: cambiar de mascota
+ * no toca la lógica. [animated] = false para miniaturas estáticas (selector de aspectos).
  */
 @Composable
-fun PetAvatar(phase: PetPhase, emotion: Emotion, modifier: Modifier = Modifier) {
+fun PetAvatar(
+    skin: SkinGraphics,
+    phase: PetPhase,
+    emotion: Emotion,
+    modifier: Modifier = Modifier,
+    description: String = skin.skin.name.en,
+    animated: Boolean = true,
+) {
     val transition = rememberInfiniteTransition(label = "pet")
-    val bob by transition.animateFloat(
+    val bobAnim by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(if (phase == PetPhase.SPEAKING) 700 else 1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(
+            tween(if (phase == PetPhase.SPEAKING || phase == PetPhase.SINGING) 700 else 1800, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+        ),
         label = "bob",
     )
-    val cycle by transition.animateFloat(
+    val cycleAnim by transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(1200, easing = LinearEasing)),
         label = "cycle",
     )
-    val bodyColor by animateColorAsState(PetColors.body(emotion), label = "body")
+    val bob = if (animated) bobAnim else 0f
+    val cycle = if (animated) cycleAnim else 0f
 
     var blink by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(Random.nextLong(2200, 5200))
-            blink = true; delay(130); blink = false
+    if (animated) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(Random.nextLong(2200, 5200))
+                blink = true; delay(130); blink = false
+            }
         }
     }
 
-    val description = stringResource(Res.string.pet_description)
     Canvas(modifier.semantics { contentDescription = description }) {
-        val unit = size.minDimension / 10f
-        val center = Offset(size.width / 2f, size.height / 2f + unit * 0.6f - bob * unit * 0.35f)
-        val radius = unit * 3.2f
+        val s = size.minDimension / SkinGraphics.SIZE
+        translate((size.width - SkinGraphics.SIZE * s) / 2f, (size.height - SkinGraphics.SIZE * s) / 2f) {
+            scale(s, s, pivot = Offset.Zero) {
+                // Sombra del suelo (se encoge cuando la mascota sube).
+                val shadowW = 116f * (1f - bob * 0.15f)
+                drawOval(INK.copy(alpha = 0.08f), topLeft = Offset(100f - shadowW / 2f, 181f), size = Size(shadowW, 12f))
+                if (phase == PetPhase.LISTENING) drawListeningRings(cycle)
 
-        if (phase == PetPhase.LISTENING) drawListeningRings(center, radius, cycle)
-
-        // Sombra en el suelo
-        drawOval(
-            color = Color.Black.copy(alpha = 0.08f),
-            topLeft = Offset(size.width / 2f - radius * (0.85f - bob * 0.1f), size.height / 2f + radius + unit * 1.1f),
-            size = Size(radius * 2f * (0.85f - bob * 0.1f), unit * 0.6f),
-        )
-        // Orejas
-        drawCircle(bodyColor, radius * 0.38f, center + Offset(-radius * 0.72f, -radius * 0.78f))
-        drawCircle(bodyColor, radius * 0.38f, center + Offset(radius * 0.72f, -radius * 0.78f))
-        drawCircle(Color.White.copy(alpha = 0.35f), radius * 0.2f, center + Offset(-radius * 0.72f, -radius * 0.78f))
-        drawCircle(Color.White.copy(alpha = 0.35f), radius * 0.2f, center + Offset(radius * 0.72f, -radius * 0.78f))
-        // Cuerpo (ligeramente aplastado al rebotar)
-        drawOval(
-            color = bodyColor,
-            topLeft = center - Offset(radius * (1f + bob * 0.03f), radius * (1f - bob * 0.03f)),
-            size = Size(radius * 2f * (1f + bob * 0.03f), radius * 2f * (1f - bob * 0.03f)),
-        )
-        drawOval(
-            color = Color.White.copy(alpha = 0.25f),
-            topLeft = center + Offset(-radius * 0.55f, -radius * 0.85f),
-            size = Size(radius * 0.7f, radius * 0.4f),
-        )
-        // Mejillas
-        drawCircle(Color(0xFFFF6F91).copy(alpha = 0.35f), radius * 0.16f, center + Offset(-radius * 0.6f, radius * 0.18f))
-        drawCircle(Color(0xFFFF6F91).copy(alpha = 0.35f), radius * 0.16f, center + Offset(radius * 0.6f, radius * 0.18f))
-
-        drawEyes(center, radius, emotion, blink || emotion == Emotion.SLEEPY, phase)
-        drawMouth(center, radius, emotion, phase, cycle)
-
-        if (phase == PetPhase.THINKING) drawThinkingDots(center, radius, cycle)
-    }
-}
-
-private val Ink = Color(0xFF3A2E2A)
-
-private fun DrawScope.drawEyes(center: Offset, r: Float, emotion: Emotion, closed: Boolean, phase: PetPhase) {
-    val lookUp = if (phase == PetPhase.THINKING) -r * 0.08f else 0f
-    listOf(-1f, 1f).forEach { side ->
-        val eye = center + Offset(side * r * 0.36f, -r * 0.18f + lookUp)
-        if (closed) {
-            drawArc(Ink, 0f, 180f, false, topLeft = eye - Offset(r * 0.13f, r * 0.08f), size = Size(r * 0.26f, r * 0.16f), style = Stroke(r * 0.06f, cap = StrokeCap.Round))
-        } else {
-            val eyeR = if (emotion == Emotion.SURPRISED || emotion == Emotion.EXCITED) r * 0.17f else r * 0.14f
-            drawCircle(Ink, eyeR, eye)
-            drawCircle(Color.White, eyeR * 0.38f, eye + Offset(-eyeR * 0.3f, -eyeR * 0.35f))
-            if (emotion == Emotion.SAD) {
-                drawLine(Ink, eye + Offset(-side * r * 0.16f, -r * 0.26f), eye + Offset(side * r * 0.08f, -r * 0.32f), r * 0.05f, StrokeCap.Round)
+                val sway = if (phase == PetPhase.SINGING) sin(cycle * 2f * PI.toFloat()) * 8f else 0f
+                val squash = if (emotion == Emotion.SAD) 0.04f else 0.03f
+                rotate(sway, pivot = Offset(100f, 182f)) {
+                    translate(0f, -bob * 7f + if (emotion == Emotion.SAD) 3f else 0f) {
+                        scale(1f + bob * squash, 1f - bob * squash, pivot = Offset(100f, 182f)) {
+                            skin.behindFace.forEach { drawLayer(it.path, it.fill, it.stroke) }
+                            translate(0f, skin.faceDy) {
+                                drawFace(skin, phase, emotion, blink, cycle)
+                            }
+                            skin.front?.let { drawLayer(it.path, it.fill, it.stroke) }
+                        }
+                    }
+                }
+                if (phase == PetPhase.THINKING) drawThinkingDots(cycle)
+                if (phase == PetPhase.SINGING) drawMusicNotes(cycle)
             }
         }
     }
 }
 
-private fun DrawScope.drawMouth(center: Offset, r: Float, emotion: Emotion, phase: PetPhase, cycle: Float) {
-    val mouth = center + Offset(0f, r * 0.3f)
-    val stroke = Stroke(r * 0.07f, cap = StrokeCap.Round)
-    if (phase == PetPhase.SPEAKING) {
-        // Movimiento de boca pseudo-aleatorio mientras habla (sin datos de audio del TTS nativo).
-        val open = 0.25f + 0.75f * abs(sin(cycle * 2f * PI.toFloat() * 3f) * sin(cycle * 2f * PI.toFloat() * 1.3f + 1f))
-        drawOval(Ink, topLeft = mouth - Offset(r * 0.2f, r * 0.06f), size = Size(r * 0.4f, r * (0.1f + 0.28f * open)))
-        return
+private fun DrawScope.drawLayer(path: Path, fill: Color, stroke: Float?) {
+    drawPath(path, fill)
+    if (stroke != null) drawPath(path, INK, style = Stroke(width = stroke, join = StrokeJoin.Round, cap = StrokeCap.Round))
+}
+
+/** Cara en coordenadas del catálogo: ojos en (80,108) y (120,108), boca en (100,136). */
+private fun DrawScope.drawFace(skin: SkinGraphics, phase: PetPhase, emotion: Emotion, blink: Boolean, cycle: Float) {
+    drawOval(skin.cheek.copy(alpha = 0.6f), topLeft = Offset(55f, 120f), size = Size(18f, 12f))
+    drawOval(skin.cheek.copy(alpha = 0.6f), topLeft = Offset(127f, 120f), size = Size(18f, 12f))
+
+    val singing = phase == PetPhase.SINGING
+    val closed = blink || singing || emotion == Emotion.SLEEPY
+    val stroke4 = Stroke(4f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    listOf(80f, 120f).forEach { x ->
+        if (closed) {
+            val arc = Path().apply {
+                if (emotion == Emotion.SLEEPY && !singing) { moveTo(x - 10f, 108f); quadraticTo(x, 116f, x + 10f, 108f) }
+                else { moveTo(x - 11f, 110f); quadraticTo(x, 98f, x + 11f, 110f) }
+            }
+            drawPath(arc, INK, style = stroke4)
+        } else {
+            val (rx, ry) = when (emotion) {
+                Emotion.SURPRISED -> 15f to 17f
+                Emotion.EXCITED -> 14f to 16f
+                Emotion.SAD -> 11f to 13f
+                else -> 13f to 15f
+            }
+            drawOval(INK, topLeft = Offset(x - rx, 108f - ry), size = Size(rx * 2, ry * 2))
+            drawCircle(Color.White, radius = 5f, center = Offset(x - 4f, 101f))
+            drawCircle(Color.White, radius = 2f, center = Offset(x + 5f, 114f))
+        }
     }
-    when (emotion) {
-        Emotion.SURPRISED -> drawOval(Ink, topLeft = mouth - Offset(r * 0.11f, r * 0.02f), size = Size(r * 0.22f, r * 0.26f))
-        Emotion.SAD -> drawArc(Ink, 200f, 140f, false, topLeft = mouth + Offset(-r * 0.22f, r * 0.04f), size = Size(r * 0.44f, r * 0.3f), style = stroke)
-        Emotion.SLEEPY -> drawLine(Ink, mouth + Offset(-r * 0.1f, r * 0.08f), mouth + Offset(r * 0.1f, r * 0.08f), r * 0.06f, StrokeCap.Round)
-        Emotion.EXCITED, Emotion.HAPPY ->
-            drawArc(Ink, 0f, 180f, true, topLeft = mouth - Offset(r * 0.24f, r * 0.12f), size = Size(r * 0.48f, r * 0.4f))
-        else -> drawArc(Ink, 20f, 140f, false, topLeft = mouth - Offset(r * 0.2f, r * 0.15f), size = Size(r * 0.4f, r * 0.3f), style = stroke)
+    if (emotion == Emotion.SAD && !singing) {
+        drawPath(Path().apply { moveTo(66f, 94f); quadraticTo(78f, 87f, 90f, 90f); moveTo(134f, 94f); quadraticTo(122f, 87f, 110f, 90f) }, INK, style = stroke4)
+    }
+    if (emotion == Emotion.CURIOUS && !singing) {
+        drawPath(Path().apply { moveTo(110f, 88f); quadraticTo(120f, 82f, 132f, 88f) }, INK, style = stroke4)
+    }
+
+    when {
+        singing -> drawPath(Path().apply { moveTo(88f, 132f); quadraticTo(100f, 158f, 112f, 132f); close() }, Color(0xFFC2453A))
+        phase == PetPhase.SPEAKING -> {
+            // Boca en movimiento pseudo-aleatorio mientras habla (el TTS nativo no da amplitud de audio).
+            val open = 0.25f + 0.75f * abs(sin(cycle * 2f * PI.toFloat() * 3f) * sin(cycle * 2f * PI.toFloat() * 1.3f + 1f))
+            drawOval(INK, topLeft = Offset(90f, 130f), size = Size(20f, 6f + 16f * open))
+        }
+        emotion == Emotion.SURPRISED -> drawOval(INK, topLeft = Offset(93f, 131f), size = Size(14f, 18f))
+        emotion == Emotion.SAD -> drawPath(Path().apply { moveTo(88f, 144f); quadraticTo(100f, 134f, 112f, 144f) }, INK, style = stroke4)
+        emotion == Emotion.SLEEPY -> drawLine(INK, Offset(94f, 138f), Offset(106f, 138f), 4f, StrokeCap.Round)
+        emotion == Emotion.CURIOUS -> drawOval(INK, topLeft = Offset(95f, 133f), size = Size(10f, 9f))
+        else -> drawPath(Path().apply { moveTo(86f, 134f); quadraticTo(93f, 144f, 100f, 136f); quadraticTo(107f, 144f, 114f, 134f) }, INK, style = stroke4)
     }
 }
 
-private fun DrawScope.drawListeningRings(center: Offset, r: Float, cycle: Float) {
+private fun DrawScope.drawListeningRings(cycle: Float) {
     repeat(2) { i ->
         val t = (cycle + i * 0.5f) % 1f
-        drawCircle(PetColors.Accent.copy(alpha = (1f - t) * 0.45f), r * (1.1f + t * 0.6f), center, style = Stroke(r * 0.05f))
+        drawCircle(PetColors.Accent.copy(alpha = (1f - t) * 0.45f), radius = 72f + t * 36f, center = Offset(100f, 112f), style = Stroke(3f))
     }
 }
 
-private fun DrawScope.drawThinkingDots(center: Offset, r: Float, cycle: Float) {
+private fun DrawScope.drawThinkingDots(cycle: Float) {
     repeat(3) { i ->
-        val lift = abs(sin((cycle * 2f * PI.toFloat()) - i * 0.6f)) * r * 0.12f
-        drawCircle(Ink.copy(alpha = 0.55f), r * 0.07f, center + Offset((i - 1) * r * 0.26f, -r * 1.35f - lift))
+        val lift = abs(sin((cycle * 2f * PI.toFloat()) - i * 0.6f)) * 6f
+        drawCircle(INK.copy(alpha = 0.55f), radius = 5f, center = Offset(84f + i * 16f, 10f - lift))
+    }
+}
+
+/** Notas musicales que suben y se desvanecen mientras canta. */
+private fun DrawScope.drawMusicNotes(cycle: Float) {
+    repeat(3) { i ->
+        val t = (cycle + i / 3f) % 1f
+        val x = if (i % 2 == 0) 22f + i * 4f else 172f
+        val y = 92f - t * 60f
+        val color = PetColors.Accent.copy(alpha = (1f - t).coerceIn(0f, 1f))
+        drawOval(color, topLeft = Offset(x - 7f, y - 5f), size = Size(14f, 10f))
+        drawLine(color, Offset(x + 6f, y), Offset(x + 6f, y - 24f), 3f, StrokeCap.Round)
+        drawLine(color, Offset(x + 6f, y - 24f), Offset(x + 14f, y - 18f), 3.5f, StrokeCap.Round)
     }
 }

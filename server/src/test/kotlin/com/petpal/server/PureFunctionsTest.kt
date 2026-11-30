@@ -196,7 +196,7 @@ class ClaudeParamsTest {
         )
         assertEquals(1, params.messages().size)
         assertEquals(ClaudePetBrain.MAX_TOKENS, params.maxTokens())
-        // Solo start_game: la emoción va como etiqueta en el texto (una sola llamada al modelo por turno).
-        assertEquals(1, params.tools().get().size)
+        // start_game y sing_song; la emoción va como etiqueta en el texto (una sola llamada por turno).
+        assertEquals(PetTools.all.size, params.tools().get().size)
     }
 }

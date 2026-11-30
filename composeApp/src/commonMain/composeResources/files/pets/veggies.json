@@ -1,0 +1,211 @@
+{
+  "id": "veggies",
+  "name": {
+    "es": "Vegetales",
+    "en": "Veggies"
+  },
+  "pets": [
+    {
+      "id": "veggies_pomi",
+      "name": {
+        "es": "Pomi",
+        "en": "Pomi"
+      },
+      "desc": {
+        "es": "Un tomate redondito con gorro de hojas. Se pone más rojo cuando se ríe.",
+        "en": "A round little tomato with a leafy cap. It turns redder when it giggles."
+      },
+      "tag": {
+        "es": "Tomate",
+        "en": "Tomato"
+      },
+      "outline": true,
+      "faceDy": 4,
+      "colors": {
+        "body": "#F2574A",
+        "shade": "#CF3B31",
+        "belly": "#FFC7B8",
+        "accent": "#3FA34D",
+        "accent2": "#5CC45A",
+        "cheek": "#FFB3C1",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 68 C112 56 142 56 158 72 C176 92 176 140 160 162 C146 180 120 180 100 178 C80 180 54 180 40 162 C24 140 24 92 42 72 C58 56 88 56 100 68 Z",
+        "shade": "M156 84 C170 108 168 146 150 168 C162 144 164 110 156 84 Z",
+        "shine": "M48 104 C50 88 60 76 74 72 C64 82 56 94 54 110 Z",
+        "extra": "M100 76 L86 82 L88 70 L68 66 L86 60 L80 48 L96 56 L100 44 L104 56 L120 48 L114 60 L132 66 L112 70 L114 82 Z M96 50 L95 32 Q100 26 105 32 L104 50 Z"
+      }
+    },
+    {
+      "id": "veggies_zani",
+      "name": {
+        "es": "Zani",
+        "en": "Zani"
+      },
+      "desc": {
+        "es": "Una zanahoria con un copete de hojas que rebota cuando baila.",
+        "en": "A carrot with a leafy tuft that bounces when it dances."
+      },
+      "tag": {
+        "es": "Zanahoria",
+        "en": "Carrot"
+      },
+      "outline": true,
+      "faceDy": -10,
+      "colors": {
+        "body": "#FF9A3C",
+        "shade": "#E8781E",
+        "belly": "#FFD3A6",
+        "accent": "#4FB85A",
+        "accent2": "#4FB85A",
+        "cheek": "#FF7F8F",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "back": "M90 48 C66 34 58 14 70 8 C84 14 94 30 98 46 Z M98 46 C94 26 98 10 110 4 C122 14 114 32 106 48 Z M106 48 C118 30 136 18 150 24 C146 40 128 48 110 52 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 42 C152 40 172 66 166 104 C162 148 138 174 100 180 C62 174 38 148 34 104 C28 66 48 40 100 42 Z",
+        "shade": "M156 72 C168 96 164 130 144 156 C156 128 160 100 156 72 Z M36 110 L48 108 L48 113 L37 115 Z M154 124 L162 122 L161 127 L152 129 Z M44 140 L54 137 L56 142 L47 145 Z",
+        "belly": "M74 154 C86 162 114 162 126 154 C120 166 110 172 100 174 C90 172 80 166 74 154 Z",
+        "shine": "M46 80 C50 64 62 54 76 50 C66 60 58 70 52 86 Z"
+      }
+    },
+    {
+      "id": "veggies_broki",
+      "name": {
+        "es": "Broki",
+        "en": "Broki"
+      },
+      "desc": {
+        "es": "Un brócoli con copa de arbolito. Le encanta jugar a que es un bosque.",
+        "en": "A broccoli with a treetop crown. It loves pretending to be a forest."
+      },
+      "tag": {
+        "es": "Brócoli",
+        "en": "Broccoli"
+      },
+      "outline": true,
+      "faceDy": -8,
+      "colors": {
+        "body": "#6CC24A",
+        "shade": "#4FA233",
+        "belly": "#D4EFA8",
+        "accent": "#4FA233",
+        "accent2": "#8BD964",
+        "cheek": "#FF8FA3",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M72 178 L72 158 C40 164 16 148 20 120 C6 106 10 78 30 72 C26 48 50 32 74 40 C82 18 118 18 126 40 C150 32 174 48 170 72 C190 78 194 106 180 120 C184 148 160 164 128 158 L128 178 Z",
+        "shade": "M174 84 C186 98 184 114 174 122 C178 146 160 160 136 158 C158 150 170 136 166 118 C176 110 180 96 174 84 Z",
+        "belly": "M75 160 C90 162 110 162 125 160 L125 175 L75 175 Z",
+        "shine": "M34 96 C34 82 44 72 58 70 C48 78 42 88 40 100 Z",
+        "extra": "M78 40 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M101 34 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 Z M51 52 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M136 54 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 Z M30 82 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z M160 86 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0 Z"
+      }
+    },
+    {
+      "id": "veggies_berni",
+      "name": {
+        "es": "Berni",
+        "en": "Berni"
+      },
+      "desc": {
+        "es": "Una berenjena tranquila con sombrerito verde. Habla bajito y abraza fuerte.",
+        "en": "A calm eggplant with a little green hat. It speaks softly and hugs tight."
+      },
+      "tag": {
+        "es": "Berenjena",
+        "en": "Eggplant"
+      },
+      "outline": true,
+      "faceDy": 6,
+      "colors": {
+        "body": "#9C6ADE",
+        "shade": "#7A4BC0",
+        "belly": "#EBDDFB",
+        "accent": "#4FA84A",
+        "accent2": "#5DBB55",
+        "cheek": "#FF9CC0",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 40 C130 40 140 60 146 76 C172 98 180 136 164 162 C152 180 126 182 100 182 C74 182 48 180 36 162 C20 136 28 98 54 76 C60 60 70 40 100 40 Z",
+        "shade": "M150 92 C168 114 170 146 152 170 C162 144 162 116 150 92 Z",
+        "belly": "M54 132 C54 104 76 90 100 90 C124 90 146 104 146 132 C146 158 124 172 100 172 C76 172 54 158 54 132 Z",
+        "shine": "M44 120 C44 104 52 92 62 86 C56 98 52 110 52 124 Z",
+        "extra": "M100 74 C92 76 80 74 70 66 C80 66 84 60 82 52 C90 58 96 54 100 48 C104 54 110 58 118 52 C116 60 120 66 130 66 C120 74 108 76 100 74 Z M96 52 L94 30 Q100 22 106 30 L104 52 Z"
+      }
+    },
+    {
+      "id": "veggies_grani",
+      "name": {
+        "es": "Grani",
+        "en": "Grani"
+      },
+      "desc": {
+        "es": "Una mazorca llena de granitos dorados. Hace ¡pop! cuando se emociona.",
+        "en": "A corn cob full of golden kernels. It goes pop! when it gets excited."
+      },
+      "tag": {
+        "es": "Maíz",
+        "en": "Corn"
+      },
+      "outline": true,
+      "faceDy": 4,
+      "colors": {
+        "body": "#FFD84D",
+        "shade": "#F0B92E",
+        "belly": "#FFF0B3",
+        "accent": "#7CC655",
+        "accent2": "#FFEB99",
+        "cheek": "#FF9C8A",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "back": "M52 172 C22 150 14 110 24 66 C34 104 44 132 66 156 Z M148 172 C178 150 186 110 176 66 C166 104 156 132 134 156 Z",
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 22 C136 22 156 46 156 82 L156 150 C156 168 134 178 100 178 C66 178 44 168 44 150 L44 82 C44 46 64 22 100 22 Z",
+        "shade": "M150 70 C156 96 156 140 150 164 C146 140 146 96 150 70 Z",
+        "belly": "M66 150 C80 158 120 158 134 150 C130 166 116 172 100 172 C84 172 70 166 66 150 Z",
+        "shine": "M54 76 C54 60 62 46 74 38 C66 52 62 64 60 80 Z",
+        "extra": "M86 40 Q86 34 92 34 Q98 34 98 40 Q98 45 92 45 Q86 45 86 40 Z M102 40 Q102 34 108 34 Q114 34 114 40 Q114 45 108 45 Q102 45 102 40 Z M70 53 Q70 47 76 47 Q82 47 82 53 Q82 58 76 58 Q70 58 70 53 Z M86 53 Q86 47 92 47 Q98 47 98 53 Q98 58 92 58 Q86 58 86 53 Z M102 53 Q102 47 108 47 Q114 47 114 53 Q114 58 108 58 Q102 58 102 53 Z M118 53 Q118 47 124 47 Q130 47 130 53 Q130 58 124 58 Q118 58 118 53 Z M62 66 Q62 60 68 60 Q74 60 74 66 Q74 71 68 71 Q62 71 62 66 Z M78 66 Q78 60 84 60 Q90 60 90 66 Q90 71 84 71 Q78 71 78 66 Z M94 66 Q94 60 100 60 Q106 60 106 66 Q106 71 100 71 Q94 71 94 66 Z M110 66 Q110 60 116 60 Q122 60 122 66 Q122 71 116 71 Q110 71 110 66 Z M126 66 Q126 60 132 60 Q138 60 138 66 Q138 71 132 71 Q126 71 126 66 Z M54 79 Q54 73 60 73 Q66 73 66 79 Q66 84 60 84 Q54 84 54 79 Z M70 79 Q70 73 76 73 Q82 73 82 79 Q82 84 76 84 Q70 84 70 79 Z M86 79 Q86 73 92 73 Q98 73 98 79 Q98 84 92 84 Q86 84 86 79 Z M102 79 Q102 73 108 73 Q114 73 114 79 Q114 84 108 84 Q102 84 102 79 Z M118 79 Q118 73 124 73 Q130 73 130 79 Q130 84 124 84 Q118 84 118 79 Z M134 79 Q134 73 140 73 Q146 73 146 79 Q146 84 140 84 Q134 84 134 79 Z"
+      }
+    },
+    {
+      "id": "veggies_champi",
+      "name": {
+        "es": "Champi",
+        "en": "Champi"
+      },
+      "desc": {
+        "es": "Un hongo con un gran sombrero café que lo cuida de la lluvia.",
+        "en": "A mushroom with a big brown hat that keeps the rain off."
+      },
+      "tag": {
+        "es": "Hongo",
+        "en": "Mushroom"
+      },
+      "outline": true,
+      "faceDy": 10,
+      "colors": {
+        "body": "#FFF1D6",
+        "shade": "#E6CFA5",
+        "belly": "#FFF8EA",
+        "accent": "#B5743F",
+        "accent2": "#B9773F",
+        "cheek": "#FF9CB0",
+        "mask": "#2A2230"
+      },
+      "layers": {
+        "feet": "M60 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z M110 170 a15 10 0 1 0 30 0 a15 10 0 1 0 -30 0 Z",
+        "body": "M100 14 C156 14 192 50 184 84 C182 94 168 94 156 92 C160 122 160 152 152 166 C144 178 124 180 100 180 C76 180 56 178 48 166 C40 152 40 122 44 92 C32 94 18 94 16 84 C8 50 44 14 100 14 Z",
+        "shade": "M148 100 C156 124 156 152 146 170 C150 148 150 124 148 100 Z",
+        "extra": "M100 14 C156 14 192 50 184 84 C182 94 168 94 156 92 Q100 80 44 92 C32 94 18 94 16 84 C8 50 44 14 100 14 Z"
+      }
+    }
+  ]
+}

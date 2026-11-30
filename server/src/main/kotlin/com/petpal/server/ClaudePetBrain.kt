@@ -56,7 +56,7 @@ class ClaudePetBrain(
                     for (event in stream.stream().iterator()) {
                         accumulator.accumulate(event)
                         val text = event.contentBlockDelta().getOrNull()?.delta()?.text()?.getOrNull()?.text()
-                        if (!text.isNullOrEmpty()) emit(ChatEvent.TextDelta(text))
+                        if (!text.isNullOrEmpty()) out(ChatEvent.TextDelta(text))
                     }
                 }
                 val message = accumulator.message()
@@ -64,36 +64,37 @@ class ClaudePetBrain(
 
                 if (stopReason == StopReason.REFUSAL) {
                     outcome = "refusal"
-                    emit(ChatEvent.TextDelta(texts.refusalRedirect))
+                    out(ChatEvent.TextDelta(texts.refusalRedirect))
                     break
                 }
                 if (stopReason != StopReason.TOOL_USE) break
 
                 val results = mutableListOf<ContentBlockParam>()
+                var sang = false
                 for (block in message.content()) {
                     val toolUse = block.toolUse().getOrNull() ?: continue
                     val action = ToolCalls.parse(toolUse.name(), jsonToString(toolUse._input()))
+                    log.info("tool brain=claude name={} valid={}", toolUse.name(), action !is ToolAction.Invalid)
                     val result = ToolResultBlockParam.builder().toolUseId(toolUse.id())
-                    when (action) {
-                        is ToolAction.SetEmotion -> {
-                            emit(ChatEvent.EmotionChanged(action.emotion))
-                            result.content("ok")
+                    when (val event = action.toEvent()) {
+                        null -> result.content((action as ToolAction.Invalid).reason).isError(true)
+                        else -> {
+                            out(event)
+                            if (event is ChatEvent.Sing || event is ChatEvent.StartGame) sang = true
+                            result.content(TOOL_OK)
                         }
-                        is ToolAction.StartGame -> {
-                            emit(ChatEvent.StartGame(action.game))
-                            result.content("ok")
-                        }
-                        is ToolAction.Invalid -> result.content(action.reason).isError(true)
                     }
                     results += ContentBlockParam.ofToolResult(result.build())
                 }
-                if (results.isEmpty() || iterations >= MAX_ITERATIONS) break
+                // Tras cantar o abrir un juego el turno termina: un texto posterior sonaría antes de la canción
+                // (o con el juego ya abierto) y costaría otra llamada al modelo.
+                if (results.isEmpty() || sang || iterations >= MAX_ITERATIONS) break
                 params = params.toBuilder()
                     .addMessage(message.toParam())
                     .addMessage(MessageParam.ofUserOfContentBlockParams(results))
                     .build()
             }
-            emit(ChatEvent.Done)
+            out(ChatEvent.Done)
         } catch (e: RateLimitException) {
             logUpstream(log, "claude", e)
             outcome = "upstream_rate_limited"
@@ -131,7 +132,7 @@ class ClaudePetBrain(
                         .build(),
                 ),
             )
-            .addTool(gameTool)
+            .apply { tools.forEach { addTool(it) } }
             // Fallback del lado del servidor ante rechazos (refusal) del modelo principal.
             .putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
             .putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
@@ -150,38 +151,26 @@ class ClaudePetBrain(
         const val MAX_TOKENS = 4096L
         const val MAX_ITERATIONS = 3
 
-        private fun enumTool(name: String, description: String, field: String, values: List<String>): Tool =
-            Tool.builder()
+        /** Traduce una [ToolSpec] común al tipo del SDK de Anthropic. */
+        private fun ToolSpec.toClaudeTool(): Tool {
+            val props = Tool.InputSchema.Properties.builder()
+            properties.forEach { (key, schema) -> props.putAdditionalProperty(key, JsonValue.from(schema)) }
+            return Tool.builder()
                 .name(name)
                 .description(description)
                 .inputSchema(
                     Tool.InputSchema.builder()
-                        .properties(
-                            Tool.InputSchema.Properties.builder()
-                                .putAdditionalProperty(field, JsonValue.from(mapOf("type" to "string", "enum" to values)))
-                                .build(),
-                        )
-                        .required(listOf(field))
+                        .properties(props.build())
+                        .required(required)
                         .putAdditionalProperty("additionalProperties", JsonValue.from(false))
                         .build(),
                 )
                 .strict(true)
                 .putAdditionalProperty("eager_input_streaming", JsonValue.from(true))
                 .build()
+        }
 
-        val emotionTool: Tool = enumTool(
-            ToolCalls.SET_EMOTION,
-            "Changes Pipo's facial expression to match the mood of the reply. Use at most once per reply. Visual only: never mention it out loud.",
-            "emotion",
-            Emotion.entries.map { it.wireName },
-        )
-
-        val gameTool: Tool = enumTool(
-            ToolCalls.START_GAME,
-            "Opens a game on the app screen. Use only after the user has clearly agreed to play that game.",
-            "game",
-            GameId.entries.map { it.wireName },
-        )
+        val tools: List<Tool> = PetTools.all.map { it.toClaudeTool() }
 
         private fun jsonToString(value: JsonValue): String =
             com.anthropic.core.jsonMapper().writeValueAsString(value)

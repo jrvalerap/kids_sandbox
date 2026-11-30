@@ -12,6 +12,8 @@ import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.install
+import io.ktor.server.engine.connector
+import io.ktor.utils.io.ClosedByteChannelException
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
 import io.ktor.server.plugins.BadRequestException
@@ -27,6 +29,13 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.catch
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
@@ -38,10 +47,35 @@ fun main() {
     val config = ServerConfig.fromEnv()
     val brain = BrainRouter(BrainFactory.build(config))
     log.info("PetPal server en puerto {} (cerebros {}, devMode={})", config.port, brain.enabledBrains, config.devMode)
-    embeddedServer(Netty, port = config.port, host = "0.0.0.0") {
+    // Precalentamiento en segundo plano (no retrasa el arranque) y cada pocos minutos, para que un
+    // modelo local no se descargue de memoria (Ollama lo hace tras 5 min sin uso).
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        while (isActive) {
+            brain.warmUp()
+            delay(WARM_UP_INTERVAL)
+        }
+    }
+    embeddedServer(
+        Netty,
+        configure = {
+            connector {
+                port = config.port
+                host = "0.0.0.0"
+            }
+            // Las respuestas son streams largos: un modelo lento (p. ej. local en CPU) puede tardar
+            // más de 10 s (valor por defecto de Netty) en enviar la primera palabra.
+            responseWriteTimeoutSeconds = RESPONSE_WRITE_TIMEOUT_SECONDS
+        },
+    ) {
         module(config, brain)
     }.start(wait = true)
 }
+
+/** Cada cuánto se repite el precalentamiento (por debajo de los 5 min que Ollama mantiene un modelo cargado). */
+val WARM_UP_INTERVAL = 4.minutes
+
+/** Tiempo máximo para escribir una respuesta en streaming (Netty usa 10 s por defecto). */
+const val RESPONSE_WRITE_TIMEOUT_SECONDS = 300
 
 /** Excepciones HTTP propias con mensaje seguro. */
 class HttpError(val status: HttpStatusCode, val code: String, val safeMessage: String) : RuntimeException(code)
@@ -64,6 +98,11 @@ fun Application.module(
         exception<ContentTransformationException> { call, _ -> call.respondError(HttpStatusCode.BadRequest, "invalid_request", "Malformed request.") }
         exception<Throwable> { call, e ->
             if (e is CancellationException) throw e
+            if (e is DownstreamClosed || e is ClosedByteChannelException) {
+                // La app dejó de esperar (p. ej. su tiempo de espera venció): no es un error del servidor.
+                log.info("El cliente cerró la conexión antes de terminar la respuesta")
+                return@exception
+            }
             log.error("Error no controlado: {}", e.javaClass.simpleName)
             call.respondError(HttpStatusCode.InternalServerError, "internal_error", "Internal error.")
         }

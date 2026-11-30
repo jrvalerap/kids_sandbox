@@ -55,3 +55,17 @@ class EmotionTagsTest {
         assertEquals("¡Bien! ¡Oh!", text(events))
     }
 }
+
+class TextGameTagTest {
+    @Test
+    fun smallModelTextGameTagOpensGame() {
+        val events = kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.flow.flowOf<ChatEvent>(ChatEvent.TextDelta("[game=tic_tac_toe] ¡Vamos!"), ChatEvent.Done)
+                .extractEmotionTags().toList()
+        }
+        assertEquals(ChatEvent.StartGame(com.petpal.protocol.GameId.TIC_TAC_TOE), events.first())
+        assertEquals("¡Vamos!", events.filterIsInstance<ChatEvent.TextDelta>().joinToString("") { it.text })
+        assertEquals(null, EmotionTagFilter.tagToEvent("game=juego_inventado")) // juegos desconocidos se ignoran
+        assertEquals(ChatEvent.StartGame(com.petpal.protocol.GameId.TIC_TAC_TOE), EmotionTagFilter.tagToEvent("start_game: tic_tac_toe"))
+    }
+}

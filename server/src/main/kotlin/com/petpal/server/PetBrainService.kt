@@ -13,4 +13,7 @@ import kotlinx.coroutines.flow.Flow
  */
 interface PetBrainService {
     fun reply(request: ChatRequest): Flow<ChatEvent>
+
+    /** Preparación opcional al arrancar (p. ej. cargar un modelo local). Por defecto no hace nada. */
+    suspend fun warmUp() {}
 }
