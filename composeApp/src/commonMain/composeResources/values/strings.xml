@@ -169,4 +169,27 @@
     <string name="hunt_prey_eggs">little chicks</string>
     <string name="hunt_prey_heroes">stars</string>
     <string name="hunt_prey_default">butterflies</string>
+    <!-- Pastel de letras / Letter Cake (adivinar la palabra; cada fallo, la mascota se come un pedazo) -->
+    <string name="lc_title">Letter Cake 🎂</string>
+    <string name="lc_start">Guess my word! Each miss, I eat a slice 😋</string>
+    <string name="lc_hit">Yes! There is a %1$s</string>
+    <string name="lc_miss">Yum! No %1$s in my word</string>
+    <string name="lc_yum">Yum!</string>
+    <string name="lc_slices_left">%1$d of %2$d slices left</string>
+    <string name="lc_hint">💡 Hint</string>
+    <string name="lc_hint_description">Show a picture clue</string>
+    <string name="lc_misses">Missed: %1$s</string>
+    <string name="lc_user_won">You saved the cake! 🎉 Let's share it</string>
+    <string name="lc_pet_won">Yum! I ate the whole cake. The word was %1$s</string>
+    <string name="lc_slot_hidden">hidden</string>
+    <string name="lc_slot_description">Letter %1$d: %2$s</string>
+    <string name="lc_key_description">Letter %1$s</string>
+    <string name="lc_loading">Baking the cake…</string>
+    <string name="lc_yay">Yay!</string>
+    <string name="lc_so_good">So good!</string>
+    <string name="lc_saved">%1$d/%2$d saved</string>
+    <!-- Menú de juegos -->
+    <string name="games">Games</string>
+    <string name="games_choose">Choose a game</string>
+    <string name="game_tic_tac_toe">Tic-tac-toe ❌⭕</string>
 </resources>

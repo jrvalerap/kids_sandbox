@@ -62,6 +62,17 @@ object GameCatalog {
                 "Caught critters get a heart and go home: it is a gentle game of tag, never hurting anyone.",
             requestKeywords = listOf("bichitos", "cazar", "critter"),
         )
+        GameId.LETTER_CAKE -> GameInfo(
+            title = "letter cake (\"pastel de letras\" in Spanish)",
+            // "ahorcado"/"hangman" no van en los alias (el modelo los repetiría): solo en requestKeywords,
+            // que el servidor usa para reconocer la petición sin mostrárselos al modelo.
+            aliases = listOf("pastel de letras", "adivina la palabra", "letter cake", "guess the word"),
+            howToPlay = "the user guesses a secret word letter by letter (there is an emoji and a category as hints); " +
+                "for each wrong letter you playfully eat one slice of the cake (yum!); the user wins by finding the word " +
+                "before the cake is gone, and you win if you eat it all. If the user asks for hangman or a word-guessing game, " +
+                "open this one and call it only \"letter cake\" (\"pastel de letras\"): never mention hanging, gallows or hangman.",
+            requestKeywords = listOf("pastel de letras", "letter cake", "ahorcado", "hangman", "adivina la palabra", "guess the word"),
+        )
     }
 
     /** Verbos que indican que se pide jugar ahora (texto ya normalizado: minúsculas, sin tildes). */

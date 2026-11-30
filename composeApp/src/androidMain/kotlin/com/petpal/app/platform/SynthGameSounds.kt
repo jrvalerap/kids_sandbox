@@ -101,6 +101,15 @@ class SynthGameSounds : GameSounds {
             val e = minOf(1.0, local * 60) * exp(-local * 2.5)
             e * (sin(2 * PI * f * t) + 0.35 * sin(2 * PI * 2 * f * t) + 0.15 * sin(2 * PI * 3 * f * t)) / 1.5
         }
+        GameSound.MUNCH -> mix(seconds = 0.5) { t ->
+            // «Ñam, ñam»: dos mordiscos (ruido grave que se corta) con un «mm» suave debajo.
+            val bite = { start: Double ->
+                val local = t - start
+                if (local < 0) 0.0 else (0.7 * noise() + 0.5 * sin(2 * PI * 140 * local)) * exp(-local * 22)
+            }
+            val hum = 0.25 * sin(2 * PI * 180 * t) * (1 - t / 0.5) * minOf(1.0, t * 30)
+            bite(0.0) + bite(0.22) + hum
+        }
     }
 
     private fun click(t: Double, start: Double, freq: Double): Double {

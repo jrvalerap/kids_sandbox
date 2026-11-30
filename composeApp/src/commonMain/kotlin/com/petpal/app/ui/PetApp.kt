@@ -84,6 +84,7 @@ import com.petpal.app.resources.show_keyboard
 import com.petpal.app.resources.talk
 import com.petpal.app.resources.thinking
 import com.petpal.app.resources.type_placeholder
+import com.petpal.app.ui.games.LetterCakeGame
 import com.petpal.app.ui.games.TicTacToeGame
 import com.petpal.app.ui.games.VaqueritoGame
 import com.petpal.app.ui.games.arcade.ArcadeGame
@@ -149,6 +150,15 @@ fun PetApp(
                             onFinished = { outcome, score -> viewModel.onGameFinished(game, outcome, score) },
                         )
                     }
+                    GameId.LETTER_CAKE -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                        LetterCakeGame(
+                            skin = skins.selected,
+                            phase = state.phase,
+                            say = { text, style -> viewModel.sayInGame(text, style) },
+                            playSound = viewModel::playSound,
+                            onFinished = { viewModel.onGameFinished(GameId.LETTER_CAKE, it) },
+                        )
+                    }
                     null -> PetHome(
                         state = state,
                         skin = skins.selected,
@@ -161,6 +171,7 @@ fun PetApp(
                                 theme = theme,
                                 onThemeSelected = viewModel::selectTheme,
                                 server = server,
+                                onOpenGame = viewModel::openGame,
                             )
                         },
                         onTalk = {

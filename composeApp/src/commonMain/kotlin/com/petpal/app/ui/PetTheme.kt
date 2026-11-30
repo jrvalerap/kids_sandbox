@@ -103,6 +103,12 @@ data class PetPalette(
     // Juguetes de los minijuegos visuales (globos, confeti): vivos e iguales en todos los temas.
     // Nunca solo color: los globos de respuesta llevan su número y los bichitos su dibujo.
     val toys: List<Color> get() = TOYS
+    // Pastel de letras: colores del pastel (iguales en todos los temas, como el cobalto) y plato del tema.
+    val cakeFrosting: Color get() = CAKE_FROSTING
+    val cakeSponge: Color get() = CAKE_SPONGE
+    val cakeBerry: Color get() = CAKE_BERRY
+    val cakeCream: Color get() = CAKE_CREAM
+    val cakePlate: Color get() = surface
 
     companion object {
         private val TOYS = listOf(
@@ -116,6 +122,10 @@ data class PetPalette(
         private val INK = Color(0xFF2A2230) // igual que el contorno de Pipo
         private val COBALT = Color(0xFF005387)
         private val COBALT_CONTAINER = Color(0xFFCFE5FF)
+        private val CAKE_FROSTING = Color(0xFFF7B6CB) // glaseado rosa
+        private val CAKE_SPONGE = Color(0xFFF2C46D)   // masa dorada (borde)
+        private val CAKE_BERRY = Color(0xFFD7263D)    // fresa
+        private val CAKE_CREAM = Color(0xFFFFF7EC)    // nata
 
         private val shared = PetPalette(
             background = Color(0xFFFFF6E9),

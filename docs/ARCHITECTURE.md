@@ -1,6 +1,6 @@
 # Arquitectura de PetPal
 
-PetPal es una mascota virtual que conversa por voz. El niño o la niña toca un botón, habla, y la mascota responde en voz alta, cambia de emoción y puede proponer juegos (por ahora, tres en raya). Este documento explica cómo está organizado el código, por qué se tomaron las decisiones principales y cómo extender la app.
+PetPal es una mascota virtual que conversa por voz. El niño o la niña toca un botón, habla, y la mascota responde en voz alta, cambia de emoción y puede proponer juegos (tres en raya, Vaquerito y Pastel de letras). Este documento explica cómo está organizado el código, por qué se tomaron las decisiones principales y cómo extender la app.
 
 > **Estado:** MVP en Android. El backend (`server/`) se está construyendo en paralelo; donde este documento lo describe, se basa en su diseño acordado y no en código ya revisado. Las secciones marcan qué está **implementado** y qué está **planificado**.
 
