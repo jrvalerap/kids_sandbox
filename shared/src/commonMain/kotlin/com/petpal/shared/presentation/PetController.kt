@@ -177,52 +177,61 @@ class PetController(
             say(message)
         }
 
+        var finished = false
         try {
-            brain.chat(ChatRequest(history = history, locale = locale)).collect { event ->
-                when (event) {
-                    is ChatEvent.TextDelta -> {
-                        reply.append(event.text)
-                        _state.update { it.copy(bubbleText = reply.toString().trim()) }
-                        chunker.push(event.text).forEach { say(it) }
+            try {
+                brain.chat(ChatRequest(history = history, locale = locale)).collect { event ->
+                    when (event) {
+                        is ChatEvent.TextDelta -> {
+                            reply.append(event.text)
+                            _state.update { it.copy(bubbleText = reply.toString().trim()) }
+                            chunker.push(event.text).forEach { say(it) }
+                        }
+                        is ChatEvent.EmotionChanged -> _state.update { it.copy(emotion = event.emotion) }
+                        // Un aviso automático de la app (p. ej. "juego cerrado") nunca abre un juego: solo el usuario.
+                        is ChatEvent.StartGame -> if (!userText.startsWith(AppEvent.TAG)) pendingGame = event.game
+                        is ChatEvent.Sing -> {
+                            // Lo dicho antes ("¡Allá va mi canción!") suena primero; luego la canción.
+                            chunker.flush()?.let { say(it) }
+                            val song = Song(event.title, event.lines)
+                            speechQueue.send(Utterance.Sing(song))
+                            // Queda en el historial para que la IA sepa qué cantó (y no se repita).
+                            reply.append("\n♪ ").append(song.title).append(": ").append(song.lines.joinToString(" / "))
+                        }
+                        // El backend ya localiza su mensaje; si no trae, usamos el texto local según el código.
+                        is ChatEvent.Error -> fail(event.userMessage.ifBlank { texts.get(messageForError(event.code)) })
+                        ChatEvent.Done -> Unit
                     }
-                    is ChatEvent.EmotionChanged -> _state.update { it.copy(emotion = event.emotion) }
-                    // Un aviso automático de la app (p. ej. "juego cerrado") nunca abre un juego: solo el usuario.
-                    is ChatEvent.StartGame -> if (!userText.startsWith(AppEvent.TAG)) pendingGame = event.game
-                    is ChatEvent.Sing -> {
-                        // Lo dicho antes ("¡Allá va mi canción!") suena primero; luego la canción.
-                        chunker.flush()?.let { say(it) }
-                        val song = Song(event.title, event.lines)
-                        speechQueue.send(Utterance.Sing(song))
-                        // Queda en el historial para que la IA sepa qué cantó (y no se repita).
-                        reply.append("\n♪ ").append(song.title).append(": ").append(song.lines.joinToString(" / "))
-                    }
-                    // El backend ya localiza su mensaje; si no trae, usamos el texto local según el código.
-                    is ChatEvent.Error -> fail(event.userMessage.ifBlank { texts.get(messageForError(event.code)) })
-                    ChatEvent.Done -> Unit
+                }
+                chunker.flush()?.let { say(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                fail(texts.get(PetMessage.OFFLINE))
+            } finally {
+                speechQueue.close()
+            }
+
+            speaker.join() // la mascota termina de hablar antes de abrir el juego
+            finished = true
+        } finally {
+            // También si el niño interrumpe («Me toca»): lo ya dicho o cantado queda en el historial.
+            // Si no, la IA vería su petición sin respuesta (p. ej. «cántame algo») y la repetiría.
+            val replyText = reply.toString().trim()
+            val newHistory = when {
+                replyText.isNotEmpty() -> trimHistory(history + ChatTurn(Role.PET, replyText))
+                // Turno fallido o interrumpido antes de decir nada: se descarta el intercambio incompleto.
+                failed || !finished -> history.dropLast(1)
+                else -> history
+            }
+            _state.update {
+                when {
+                    finished -> it.copy(phase = PetPhase.IDLE, history = newHistory, activeGame = pendingGame ?: it.activeGame)
+                    // Interrumpido: el turno nuevo ya controla la fase; solo se corrige el historial si nadie lo cambió.
+                    it.history == history -> it.copy(history = newHistory)
+                    else -> it
                 }
             }
-            chunker.flush()?.let { say(it) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            fail(texts.get(PetMessage.OFFLINE))
-        } finally {
-            speechQueue.close()
-        }
-
-        speaker.join() // la mascota termina de hablar antes de abrir el juego
-        val replyText = reply.toString().trim()
-        _state.update {
-            it.copy(
-                phase = PetPhase.IDLE,
-                history = when {
-                    // Turno fallido: se descarta para no enviar al modelo un intercambio incompleto.
-                    failed && replyText.isEmpty() -> history.dropLast(1)
-                    replyText.isEmpty() -> history
-                    else -> trimHistory(history + ChatTurn(Role.PET, replyText))
-                },
-                activeGame = pendingGame ?: it.activeGame,
-            )
         }
     }
 

@@ -86,4 +86,32 @@ class SingingTest {
         assertEquals(PetPhase.IDLE, controller.state.value.phase)
         assertEquals(2, tts.log.size) // no siguió con los demás versos
     }
+
+    @Test
+    fun interruptedSongStaysInHistorySoItIsNotSungAgain() = runTest {
+        val tts = RecordingTts(blockOn = "brilla en el cielo")
+        val controller = PetController(PetBrain { flow { emit(sing); emit(ChatEvent.Done) } }, noStt, tts, MelodicSongPerformer(tts, FakeMusic()), PetTexts { it.name }, this)
+
+        controller.onTextSubmitted("cántame una canción")
+        runCurrent()
+        controller.interrupt() // «Me toca» a mitad de la canción
+        advanceUntilIdle()
+
+        val history = controller.state.value.history
+        assertEquals(listOf(Role.USER, Role.PET), history.map { it.role })
+        assertTrue("La luna" in history.last().text)
+    }
+
+    @Test
+    fun interruptedBeforeAnyReplyDropsTheUnansweredRequest() = runTest {
+        val controller = PetController(PetBrain { flow { awaitCancellation() } }, noStt, RecordingTts(), MelodicSongPerformer(RecordingTts(), FakeMusic()), PetTexts { it.name }, this)
+
+        controller.onTextSubmitted("cántame una canción")
+        runCurrent()
+        assertEquals(PetPhase.THINKING, controller.state.value.phase)
+        controller.interrupt()
+        advanceUntilIdle()
+
+        assertTrue(controller.state.value.history.isEmpty()) // la petición sin respuesta no se reenvía
+    }
 }
