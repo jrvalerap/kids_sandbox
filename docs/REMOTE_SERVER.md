@@ -24,7 +24,7 @@ Guía autocontenida para arrancar el backend (`server/`) en una máquina Windows
 Una de estas opciones:
 
 - `git clone https://github.com/jrvalerap/kids_sandbox.git` y `git checkout <rama>` (solo si la rama está subida).
-- Zip hecho en el PC de desarrollo con `git archive -o petpal-server.zip HEAD` (no lleva archivos locales ni claves), copiado por Escritorio remoto y descomprimido:
+- El zip `deploy/petpal-server.zip` del repositorio (o uno nuevo con `git archive -o deploy/petpal-server.zip HEAD`; no lleva archivos locales ni claves), copiado por Escritorio remoto y descomprimido:
 
   ```powershell
   Expand-Archive .\petpal-server.zip -DestinationPath C:\petpal
