@@ -78,64 +78,63 @@
       }
     },
     {
-      "id": "cats_gala",
+      "id": "cats_mochi",
       "name": {
-        "es": "Gala",
-        "en": "Gala"
+        "es": "Mochi",
+        "en": "Mochi"
       },
       "desc": {
-        "es": "Gatito elegante con pechera y patitas blancas, listo para una fiesta.",
-        "en": "A dapper kitten with a white bib and white paws, ready for a party."
+        "es": "Gatito blanco con manchitas grises en la cabeza y la cola negra. Le encanta jugar a las luchitas.",
+        "en": "A white kitten with grey patches on its head and a black tail. It loves play-wrestling."
       },
       "tag": {
-        "es": "Elegante",
-        "en": "Fancy"
+        "es": "Juguetón",
+        "en": "Playful"
       },
       "outline": true,
       "faceDy": 0,
       "colors": {
-        "body": "#8E7F8C",
-        "shade": "#FFFFFF",
+        "body": "#FFFFFF",
+        "shade": "#E4E1E8",
         "belly": "#FFFFFF",
-        "accent": "#6F6270",
-        "accent2": "#FF8FB1",
-        "cheek": "#FF8FA3",
-        "mask": "#FFFFFF"
+        "accent": "#3A3640",
+        "accent2": "#FFB3C6",
+        "cheek": "#FF9DB5",
+        "mask": "#55505C"
       },
       "layers": {
         "back": "M50 94 L58 34 Q60 28 66 32 L96 58 Z M150 94 L142 34 Q140 28 134 32 L104 58 Z M150 166 C176 164 188 142 182 120 C178 106 186 96 194 100 C190 104 188 110 190 120 C196 146 182 174 150 174 Z",
         "feet": "M60 170 a15 9.5 0 1 0 30 0 a15 9.5 0 1 0 -30 0 Z M110 170 a15 9.5 0 1 0 30 0 a15 9.5 0 1 0 -30 0 Z",
         "body": "M100 54 C140 54 160 76 162 112 C164 154 156 174 100 174 C44 174 36 154 38 112 C40 76 60 54 100 54 Z",
-        "belly": "M72 160 C80 146 120 146 128 160 C122 170 78 170 72 160 Z",
         "shine": "M56 96 C60 80 72 68 86 64 C74 74 66 84 62 100 Z",
         "extra": "M61 58 L64 41 L80 53 Z M139 58 L136 41 L120 53 Z",
-        "mask": "M100 86 C105 86 107 98 108.5 110 C124 114 135 124 133 138 C131 151 117 158 100 158 C83 158 69 151 67 138 C65 124 76 114 91.5 110 C93 98 95 86 100 86 Z",
+        "mask": "M60 74 C64 60 80 54 92 58 C94 72 94 90 96 104 C94 120 74 126 64 118 C56 108 56 88 60 74 Z M140 74 C136 62 120 56 108 58 C106 70 108 86 112 98 C120 104 134 102 140 94 C144 88 143 80 140 74 Z",
         "front": "M94.5 118 L105.5 118 Q106 120.5 100 124.5 Q94 120.5 94.5 118 Z M54 123 L30 116 L30.6 114 L54.6 121 Z M54 128.5 L30 131 L30 129 L54 126.5 Z M146 123 L170 116 L169.4 114 L145.4 121 Z M146 128.5 L170 131 L170 129 L146 126.5 Z"
       }
     },
     {
-      "id": "cats_moka",
+      "id": "cats_leon",
       "name": {
-        "es": "Moka",
-        "en": "Moka"
+        "es": "León",
+        "en": "Leon"
       },
       "desc": {
-        "es": "Orejas, patitas y cola color chocolate. Le encanta conversar.",
-        "en": "Chocolate ears, paws and tail. It loves a good chat."
+        "es": "Gatito gris de orejas grandes y ojos atentos. Siempre sale a buscar a su amigo Mochi.",
+        "en": "A grey kitten with big ears and watchful eyes. Always looking for its friend Mochi."
       },
       "tag": {
-        "es": "Charlatán",
-        "en": "Chatty"
+        "es": "Curioso",
+        "en": "Curious"
       },
       "outline": true,
       "faceDy": 2,
       "colors": {
-        "body": "#F2DEC3",
-        "shade": "#6E4B3F",
-        "belly": "#FFF7EC",
-        "accent": "#6E4B3F",
-        "accent2": "#6E4B3F",
-        "cheek": "#FF9CB0",
+        "body": "#8C939C",
+        "shade": "#717881",
+        "belly": "#A7ADB5",
+        "accent": "#7A818A",
+        "accent2": "#D9AEB8",
+        "cheek": "#E59AAE",
         "mask": "#2A2230"
       },
       "layers": {
@@ -145,7 +144,8 @@
         "shade": "M150 88 C166 114 164 146 136 166 C154 142 156 116 150 88 Z",
         "belly": "M72 155 a28 13 0 1 0 56 0 a28 13 0 1 0 -56 0 Z",
         "shine": "M58 98 C62 82 74 70 88 66 C76 76 68 86 64 102 Z",
-        "front": "M94.5 120 L105.5 120 Q106 122.5 100 126.5 Q94 122.5 94.5 120 Z M54 125 L32 118 L32.6 116 L54.6 123 Z M54 130.5 L32 133 L32 131 L54 128.5 Z M146 125 L168 118 L167.4 116 L145.4 123 Z M146 130.5 L168 133 L168 131 L146 128.5 Z"
+        "front": "M94.5 120 L105.5 120 Q106 122.5 100 126.5 Q94 122.5 94.5 120 Z M54 125 L32 118 L32.6 116 L54.6 123 Z M54 130.5 L32 133 L32 131 L54 128.5 Z M146 125 L168 118 L167.4 116 L145.4 123 Z M146 130.5 L168 133 L168 131 L146 128.5 Z",
+        "extra": "M40 64 L29 42 L58 54 Z M160 64 L171 42 L142 54 Z"
       }
     },
     {

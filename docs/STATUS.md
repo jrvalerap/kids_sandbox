@@ -70,6 +70,9 @@ Verificado:
 
 ## Bitácora
 
+- **30 de noviembre de 2026 (gatos Mochi y León)**: dos gatitos del catálogo pasan a parecerse a los gatos reales de la familia del usuario: `cats_gala` → **Mochi** (`cats_mochi`: blanco, cola negra, orejas oscuras con interior rosado y manchas grises asimétricas alrededor de los ojos) y `cats_moka` → **León** (`cats_leon`: gris azulado entero, orejas grandes con interior rosado). Quien tuviera elegido Gala o Moka vuelve a la mascota por defecto. Ojo: ya existe otra mascota «Mochi» en la familia Clásicos.
+
+
 - **30 de noviembre de 2026 (canción repetida al interrumpir)**: un tester pidió una canción, interrumpió a Pipo («Me toca») y preguntó si había juegos de matemáticas; Pipo volvió a cantar. Causa: al interrumpir, el turno se cancelaba antes de guardar la respuesta, así que el historial quedaba con «cántame una canción» sin contestar y el modelo la repetía. Ahora `PetController.runTurn` guarda lo dicho o cantado aunque se interrumpa, y si se interrumpe antes de cualquier respuesta descarta la petición. Tests en `SingingTest`. Sobre el botón «Listo»: aparece mientras escucha, pero el reconocedor de voz del teléfono termina solo tras un silencio corto, así que a veces casi no se ve; es normal.
 
 
