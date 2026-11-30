@@ -119,4 +119,13 @@
     <string name="server_save">Save</string>
     <string name="server_reset">Use build default</string>
     <string name="cancel">Cancel</string>
+    <!-- Personalidades (selector de mascota): frases neutras en género -->
+    <string name="personality_playful">Always ready to play</string>
+    <string name="personality_curious">Asks about everything</string>
+    <string name="personality_calm">Speaks softly and calmly</string>
+    <string name="personality_sweet">All heart and hugs</string>
+    <string name="personality_brave">Loves little adventures</string>
+    <string name="personality_funny">Tells silly jokes</string>
+    <string name="personality_dreamy">Dreams of stars and clouds</string>
+    <string name="personality_musical">Loves songs and rhymes</string>
 </resources>

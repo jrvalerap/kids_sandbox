@@ -59,7 +59,9 @@ class PetViewModel(
     init {
         viewModelScope.launch {
             val catalog = catalogLoader()
-            _skins.value = SkinsUiState(catalog, catalog.find(skinStore.load()) ?: catalog.defaultPet)
+            val selected = catalog.find(skinStore.load()) ?: catalog.defaultPet
+            controller.setPersonality(selected.petPersonality)
+            _skins.value = SkinsUiState(catalog, selected)
         }
     }
 
@@ -75,6 +77,8 @@ class PetViewModel(
     fun selectSkin(id: String) {
         val skin = _skins.value.catalog?.find(id) ?: return
         skinStore.save(id)
+        // Cada mascota habla a su manera: la IA y la voz cambian desde la siguiente frase.
+        controller.setPersonality(skin.petPersonality)
         _skins.update { it.copy(selected = skin) }
     }
 

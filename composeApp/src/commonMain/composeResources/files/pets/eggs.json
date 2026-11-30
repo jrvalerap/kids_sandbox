@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "eggs_zigui",
+      "personality": "musical",
       "name": {"es": "Zigui", "en": "Ziggle"},
       "desc": {"es": "Un huevito pintado con rayas en zigzag. Le encanta bailar de lado a lado.", "en": "A painted egg with zigzag stripes. It loves to dance side to side."},
       "tag": {"es": "Alegre", "en": "Cheerful"},
@@ -19,6 +20,7 @@
     },
     {
       "id": "eggs_cascarin",
+      "personality": "curious",
       "name": {"es": "Cascarín", "en": "Cracky"},
       "desc": {"es": "Está naciendo: su cáscara se abrió y asoma un copete esponjoso.", "en": "Just hatching: its shell cracked open and a fluffy tuft peeks out."},
       "tag": {"es": "Curioso", "en": "Curious"},
@@ -35,6 +37,7 @@
     },
     {
       "id": "eggs_saurin",
+      "personality": "playful",
       "name": {"es": "Saurín", "en": "Sauri"},
       "desc": {"es": "Huevo de dino con manchas lilas. Da saltitos y ruge muy bajito.", "en": "A dino egg with lilac spots. It hops around and roars very softly."},
       "tag": {"es": "Saltarín", "en": "Bouncy"},
@@ -50,6 +53,7 @@
     },
     {
       "id": "eggs_doradin",
+      "personality": "dreamy",
       "name": {"es": "Doradín", "en": "Glimmy"},
       "desc": {"es": "Un huevo dorado que brilla y lleva una coronita. Es muy generoso.", "en": "A shiny golden egg with a tiny crown. It loves to share."},
       "tag": {"es": "Generoso", "en": "Generous"},
@@ -65,6 +69,7 @@
     },
     {
       "id": "eggs_chocolin",
+      "personality": "sweet",
       "name": {"es": "Chocolín", "en": "Choccy"},
       "desc": {"es": "Huevito de chocolate con un lazo rosa. Siempre huele a merienda.", "en": "A chocolate egg with a pink ribbon. It always smells like a snack."},
       "tag": {"es": "Dulce", "en": "Sweet"},
@@ -81,6 +86,7 @@
     },
     {
       "id": "eggs_lanita",
+      "personality": "calm",
       "name": {"es": "Lanita", "en": "Knitty"},
       "desc": {"es": "Huevito friolero con gorro de lana y pompón. Le gustan los abrazos.", "en": "A chilly little egg in a knitted hat with a pompom. It loves hugs."},
       "tag": {"es": "Cariñoso", "en": "Cuddly"},

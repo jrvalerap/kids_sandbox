@@ -7,6 +7,7 @@
   "pets": [
     {
       "id": "heroes_brisi",
+      "personality": "brave",
       "name": {
         "es": "Brisi",
         "en": "Breezy"
@@ -43,6 +44,7 @@
     },
     {
       "id": "heroes_huggo",
+      "personality": "sweet",
       "name": {
         "es": "Abrazín",
         "en": "Huggo"
@@ -79,6 +81,7 @@
     },
     {
       "id": "heroes_zum",
+      "personality": "playful",
       "name": {
         "es": "Zum",
         "en": "Zoomy"
@@ -115,6 +118,7 @@
     },
     {
       "id": "heroes_pompi",
+      "personality": "funny",
       "name": {
         "es": "Burbujín",
         "en": "Bubbo"
@@ -151,6 +155,7 @@
     },
     {
       "id": "heroes_lumi",
+      "personality": "dreamy",
       "name": {
         "es": "Lumi",
         "en": "Lumi"
@@ -187,6 +192,7 @@
     },
     {
       "id": "heroes_tilo",
+      "personality": "calm",
       "name": {
         "es": "Tilo",
         "en": "Sprig"

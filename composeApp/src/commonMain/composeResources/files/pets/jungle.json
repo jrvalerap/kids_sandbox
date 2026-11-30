@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "jungle_melo",
+      "personality": "funny",
       "name": {"es": "Melo", "en": "Melo"},
       "desc": {"es": "Un leoncito con melena de rizos naranja. Ruge bajito y luego se ríe.", "en": "A lion cub with a curly orange mane. It roars softly, then giggles."},
       "tag": {"es": "León", "en": "Lion"},
@@ -22,6 +23,7 @@
     },
     {
       "id": "jungle_trepi",
+      "personality": "playful",
       "name": {"es": "Trepi", "en": "Climby"},
       "desc": {"es": "Monito de orejas redondas y cola en espiral. Le encanta trepar.", "en": "A little monkey with round ears and a swirly tail. Loves to climb."},
       "tag": {"es": "Mono", "en": "Monkey"},
@@ -40,6 +42,7 @@
     },
     {
       "id": "jungle_zarpi",
+      "personality": "brave",
       "name": {"es": "Zarpi", "en": "Pawsy"},
       "desc": {"es": "Cachorro de tigre con rayitas en la frente y hocico blanco.", "en": "A tiger cub with little forehead stripes and a white muzzle."},
       "tag": {"es": "Tigre", "en": "Tiger"},
@@ -58,6 +61,7 @@
     },
     {
       "id": "jungle_trompi",
+      "personality": "sweet",
       "name": {"es": "Trompi", "en": "Trunky"},
       "desc": {"es": "Elefantita lila con orejas de abanico y trompita que saluda.", "en": "A lilac baby elephant with fan ears and a little trunk that waves."},
       "tag": {"es": "Elefante", "en": "Elephant"},
@@ -76,6 +80,7 @@
     },
     {
       "id": "jungle_siesti",
+      "personality": "calm",
       "name": {"es": "Siesti", "en": "Napsy"},
       "desc": {"es": "Perezosito de flequillo despeinado. Sonríe despacio y ama las siestas.", "en": "A little sloth with a messy fringe. Smiles slowly and loves naps."},
       "tag": {"es": "Perezoso", "en": "Sloth"},
@@ -94,6 +99,7 @@
     },
     {
       "id": "jungle_saltin",
+      "personality": "curious",
       "name": {"es": "Saltín", "en": "Hopsy"},
       "desc": {"es": "Ranita turquesa con pecas verdes y patas palmeadas. Salta en charcos.", "en": "A teal froglet with green freckles and webbed feet. Jumps in puddles."},
       "tag": {"es": "Rana", "en": "Frog"},

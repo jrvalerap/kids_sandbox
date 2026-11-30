@@ -5,6 +5,7 @@ import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.ChatTurn
 import com.petpal.protocol.Emotion
 import com.petpal.protocol.GameId
+import com.petpal.protocol.PetPersonality
 import com.petpal.protocol.Role
 import com.petpal.shared.domain.AppEvent
 import com.petpal.shared.domain.GameOutcome
@@ -14,6 +15,7 @@ import com.petpal.shared.domain.PetMessage
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.domain.PetTexts
 import com.petpal.shared.domain.PetUiState
+import com.petpal.shared.domain.PersonalityTraits
 import com.petpal.shared.domain.SpeechToText
 import com.petpal.shared.domain.SttFailure
 import com.petpal.shared.domain.SttResult
@@ -66,6 +68,16 @@ class PetController(
         locale = tag
     }
 
+    /** Personalidad de la mascota elegida: cambia cómo habla la IA y el tono y la velocidad de la voz. */
+    private var personality: PetPersonality? = null
+    private var voice: VoiceStyle = VoiceStyle.NORMAL
+
+    /** Se llama al elegir otra mascota; se aplica desde la siguiente frase. */
+    fun setPersonality(value: PetPersonality?) {
+        personality = value
+        voice = PersonalityTraits.of(value).voice
+    }
+
     /** Botón principal: escuchar, terminar de escuchar o interrumpir a la mascota. */
     fun onTalkPressed() {
         when (_state.value.phase) {
@@ -102,7 +114,7 @@ class PetController(
         launchExclusive {
             _state.update { it.copy(phase = PetPhase.SPEAKING) }
             try {
-                tts.speak(clean, locale, style)
+                tts.speak(clean, locale, VoiceStyle(voice.pitch * style.pitch, voice.rate * style.rate))
             } finally {
                 _state.update { it.copy(phase = PetPhase.IDLE) }
             }
@@ -149,7 +161,7 @@ class PetController(
                 when (item) {
                     is Utterance.Say -> {
                         _state.update { it.copy(phase = PetPhase.SPEAKING) }
-                        tts.speak(item.text, locale)
+                        tts.speak(item.text, locale, voice)
                     }
                     is Utterance.Sing -> {
                         _state.update { it.copy(phase = PetPhase.SINGING) }
@@ -180,7 +192,7 @@ class PetController(
         var finished = false
         try {
             try {
-                brain.chat(ChatRequest(history = history, locale = locale)).collect { event ->
+                brain.chat(ChatRequest(history = history, locale = locale, personality = personality?.wireName)).collect { event ->
                     when (event) {
                         is ChatEvent.TextDelta -> {
                             reply.append(event.text)

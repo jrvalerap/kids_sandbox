@@ -7,6 +7,7 @@
   "pets": [
     {
       "id": "cats_mieli",
+      "personality": "musical",
       "name": {
         "es": "Mieli",
         "en": "Mieli"
@@ -43,6 +44,7 @@
     },
     {
       "id": "cats_parchi",
+      "personality": "sweet",
       "name": {
         "es": "Parchi",
         "en": "Patchy"
@@ -79,6 +81,7 @@
     },
     {
       "id": "cats_mochi",
+      "personality": "playful",
       "name": {
         "es": "Mochi",
         "en": "Mochi"
@@ -114,6 +117,7 @@
     },
     {
       "id": "cats_leon",
+      "personality": "calm",
       "name": {
         "es": "León",
         "en": "Leon"
@@ -150,6 +154,7 @@
     },
     {
       "id": "cats_linci",
+      "personality": "brave",
       "name": {
         "es": "Linci",
         "en": "Lynxie"
@@ -186,6 +191,7 @@
     },
     {
       "id": "cats_pelusi",
+      "personality": "dreamy",
       "name": {
         "es": "Pelusi",
         "en": "Fuzzy"

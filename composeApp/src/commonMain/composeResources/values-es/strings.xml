@@ -119,4 +119,13 @@
     <string name="server_save">Guardar</string>
     <string name="server_reset">Usar el de la compilación</string>
     <string name="cancel">Cancelar</string>
+    <!-- Personalidades (selector de mascota): frases neutras en género -->
+    <string name="personality_playful">Siempre con ganas de jugar</string>
+    <string name="personality_curious">Pregunta por todo</string>
+    <string name="personality_calm">Habla despacito y con calma</string>
+    <string name="personality_sweet">Todo cariño y abrazos</string>
+    <string name="personality_brave">Le encantan las aventuras</string>
+    <string name="personality_funny">Cuenta chistes divertidos</string>
+    <string name="personality_dreamy">Sueña con estrellas y nubes</string>
+    <string name="personality_musical">Le encantan las canciones y las rimas</string>
 </resources>

@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "monsters_pompi",
+      "personality": "funny",
       "name": {"es": "Cosqui", "en": "Tickly"},
       "desc": {"es": "Bola de pelusa con cuernitos suaves. Se esponja si le hacen cosquillas.", "en": "A fluffball with soft little horns. It puffs up when you tickle it."},
       "tag": {"es": "Peludo", "en": "Fluffy"},
@@ -20,6 +21,7 @@
     },
     {
       "id": "monsters_bino",
+      "personality": "calm",
       "name": {"es": "Bino", "en": "Bino"},
       "desc": {"es": "Alto como un frijol, con lunares amarillos y un rizo en la cabeza.", "en": "Tall as a bean, with yellow spots and a little curl on its head."},
       "tag": {"es": "Alto", "en": "Tall"},
@@ -37,6 +39,7 @@
     },
     {
       "id": "monsters_bloki",
+      "personality": "playful",
       "name": {"es": "Bloki", "en": "Bloki"},
       "desc": {"es": "Cuadradito con bracitos cortos y pelo en zigzag. Saluda a todo el mundo.", "en": "A boxy buddy with stubby arms and zigzag hair. It waves at everyone."},
       "tag": {"es": "Alegre", "en": "Cheerful"},
@@ -54,6 +57,7 @@
     },
     {
       "id": "monsters_tenti",
+      "personality": "musical",
       "name": {"es": "Tenti", "en": "Tenti"},
       "desc": {"es": "Tiene cuatro tentáculos por patitas y baila en cuanto oye música.", "en": "Four wiggly tentacle feet that start dancing whenever music plays."},
       "tag": {"es": "Bailarín", "en": "Dancer"},
@@ -70,6 +74,7 @@
     },
     {
       "id": "monsters_bolsi",
+      "personality": "sweet",
       "name": {"es": "Bolsi", "en": "Pocko"},
       "desc": {"es": "Guarda tesoritos en el bolsillo de su panza y siempre los comparte.", "en": "Keeps tiny treasures in its belly pocket and always shares them."},
       "tag": {"es": "Generoso", "en": "Generous"},
@@ -87,6 +92,7 @@
     },
     {
       "id": "monsters_rayi",
+      "personality": "curious",
       "name": {"es": "Rayi", "en": "Stripo"},
       "desc": {"es": "Monstruito de rayas con antenas rizadas que escuchan sonidos lejanos.", "en": "A striped monster with curly antennae that hear faraway sounds."},
       "tag": {"es": "Curioso", "en": "Curious"},

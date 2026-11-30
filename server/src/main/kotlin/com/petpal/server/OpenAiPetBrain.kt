@@ -172,7 +172,7 @@ class OpenAiPetBrain(
             // "none" por defecto: menor latencia para voz y requisito de algunos modelos para usar herramientas.
             .apply { reasoningEffort?.let { reasoningEffort(ReasoningEffort.of(it)) } }
             // Persona estática primero (aprovecha la caché automática de prefijos) y contexto variable después.
-            .addSystemMessage(Persona.PERSONA + "\n\n" + Persona.contextBlock(request.locale, request.userName))
+            .addSystemMessage(Persona.PERSONA + "\n\n" + Persona.contextBlock(request.locale, request.userName, request.personality))
             .apply { PetTools.namesFor(request).let { allowed -> tools.filter { it.function().name() in allowed }.forEach { addTool(it) } } }
         for (turn in HistoryMapping.normalize(request.history)) {
             when (turn.role) {

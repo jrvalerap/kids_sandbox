@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "burbu",
+      "personality": "funny",
       "name": {"es": "Burbu", "en": "Burbu"},
       "desc": {"es": "Aletas como orejas y una cresta de olas. Hace burbujas al reír.", "en": "Fin ears and a wavy crest. Blows bubbles when it laughs."},
       "tag": {"es": "Agua", "en": "Water"},
@@ -21,6 +22,7 @@
     },
     {
       "id": "brotin",
+      "personality": "calm",
       "name": {"es": "Brotín", "en": "Sprouty"},
       "desc": {"es": "Orejas de hoja y una florecita que se abre cuando está feliz.", "en": "Leaf ears and a little flower that opens when it is happy."},
       "tag": {"es": "Planta", "en": "Plant"},
@@ -38,6 +40,7 @@
     },
     {
       "id": "chispi",
+      "personality": "playful",
       "name": {"es": "Chispi", "en": "Sparky"},
       "desc": {"es": "Antenas con estrellitas y un rayo en la frente. Cola de estrella.", "en": "Star-tipped antennae, a zigzag on its forehead and a star tail."},
       "tag": {"es": "Chispa", "en": "Spark"},
@@ -55,6 +58,7 @@
     },
     {
       "id": "lavi",
+      "personality": "brave",
       "name": {"es": "Lavi", "en": "Lavi"},
       "desc": {"es": "Una piedrita tibia con grietas que brillan y cuernitos redondos.", "en": "A warm little stone with glowing cracks and tiny horns."},
       "tag": {"es": "Lava", "en": "Lava"},
@@ -72,6 +76,7 @@
     },
     {
       "id": "gelo",
+      "personality": "curious",
       "name": {"es": "Gelo", "en": "Gelo"},
       "desc": {"es": "Gelatina que se estira y cambia de forma. Lleva tres gotitas de corona.", "en": "A stretchy, shape-shifting jelly with a crown of three drops."},
       "tag": {"es": "Gelatina", "en": "Jelly"},
@@ -86,6 +91,7 @@
     },
     {
       "id": "nimbi",
+      "personality": "musical",
       "name": {"es": "Nimbi", "en": "Nimbi"},
       "desc": {"es": "Una nubecita con patitas y pecas de estrella. Flota cuando canta.", "en": "A little cloud with tiny feet and star freckles. It floats when it sings."},
       "tag": {"es": "Nube", "en": "Cloud"},

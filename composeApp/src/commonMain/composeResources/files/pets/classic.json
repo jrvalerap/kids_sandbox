@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "classic_pipo",
+      "personality": "playful",
       "name": {"es": "Pipo", "en": "Pipo"},
       "desc": {"es": "El Pipo de siempre: un osito redondo y alegre.", "en": "The original Pipo: a round, cheerful little bear."},
       "tag": {"es": "Original", "en": "Original"},
@@ -17,6 +18,7 @@
     },
     {
       "id": "classic_gota",
+      "personality": "curious",
       "name": {"es": "Gota", "en": "Droppy"},
       "desc": {"es": "Una gotita de agua con un brote de hoja. Se estira al saltar.", "en": "A water droplet with a leaf sprout. It stretches when it jumps."},
       "tag": {"es": "Agua", "en": "Water"},
@@ -30,6 +32,7 @@
     },
     {
       "id": "classic_nube",
+      "personality": "dreamy",
       "name": {"es": "Nube", "en": "Fluffy"},
       "desc": {"es": "Una nube suave y esponjosa. Cuando está triste suelta gotitas.", "en": "A soft, fluffy cloud. When it is sad it drips little raindrops."},
       "tag": {"es": "Cielo", "en": "Sky"},
@@ -42,6 +45,7 @@
     },
     {
       "id": "classic_mochi",
+      "personality": "sweet",
       "name": {"es": "Mochi", "en": "Mochi"},
       "desc": {"es": "Bolita de mochi con orejitas puntiagudas y pecas.", "en": "A mochi ball with pointy little ears and freckles."},
       "tag": {"es": "Dulce", "en": "Sweet"},
@@ -56,6 +60,7 @@
     },
     {
       "id": "classic_burbuja",
+      "personality": "musical",
       "name": {"es": "Burbuja", "en": "Bubble"},
       "desc": {"es": "Una burbuja transparente con antena de estrella.", "en": "A see-through bubble with a star antenna."},
       "tag": {"es": "Brillo", "en": "Shiny"},
@@ -70,6 +75,7 @@
     },
     {
       "id": "classic_gelatina",
+      "personality": "funny",
       "name": {"es": "Gelatina", "en": "Wobbly"},
       "desc": {"es": "Gelatina elástica con goteritas abajo y tres bultitos en la cabeza.", "en": "A wobbly jelly with drips at the bottom and three bumps on top."},
       "tag": {"es": "Elástico", "en": "Bouncy"},

@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import com.petpal.app.ui.skins.SkinGraphics
 import com.petpal.app.ui.skins.SkinGraphics.Companion.INK
 import com.petpal.protocol.Emotion
+import com.petpal.shared.domain.PersonalityTraits
 import com.petpal.shared.domain.PetPhase
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -54,11 +55,14 @@ fun PetAvatar(
 ) {
     // Los valores animados se leen DENTRO del Canvas (fase de dibujo): así cada frame solo
     // redibuja y no recompone (recomponer en cada frame creaba miles de objetos por segundo).
+    // La personalidad cambia el movimiento en reposo (más inquieto, más tranquilo, con balanceo...).
+    val traits = remember(skin.skin.id) { PersonalityTraits.of(skin.skin.petPersonality) }
+    val busy = phase == PetPhase.SPEAKING || phase == PetPhase.SINGING
     val transition = rememberInfiniteTransition(label = "pet")
     val bobAnim = transition.animateFloat(
         initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(if (phase == PetPhase.SPEAKING || phase == PetPhase.SINGING) 700 else 1800, easing = FastOutSlowInEasing),
+            tween(if (busy) 700 else traits.idleBobMillis, easing = FastOutSlowInEasing),
             RepeatMode.Reverse,
         ),
         label = "bob",
@@ -90,10 +94,16 @@ fun PetAvatar(
                 drawOval(INK.copy(alpha = 0.08f), topLeft = Offset(100f - shadowW / 2f, 181f), size = Size(shadowW, 12f))
                 if (phase == PetPhase.LISTENING) drawListeningRings(cycle)
 
-                val sway = if (phase == PetPhase.SINGING) sin(cycle * 2f * PI.toFloat()) * 8f else 0f
+                val sway = when {
+                    phase == PetPhase.SINGING -> sin(cycle * 2f * PI.toFloat()) * 8f
+                    // Balanceo suave en reposo (ida y vuelta con el rebote), según la personalidad.
+                    !busy && traits.idleSway > 0f -> (bob - 0.5f) * 2f * traits.idleSway
+                    else -> 0f
+                }
+                val bobHeight = if (busy) 7f else traits.idleBobHeight
                 val squash = if (emotion == Emotion.SAD) 0.04f else 0.03f
                 rotate(sway, pivot = Offset(100f, 182f)) {
-                    translate(0f, -bob * 7f + if (emotion == Emotion.SAD) 3f else 0f) {
+                    translate(0f, -bob * bobHeight + if (emotion == Emotion.SAD) 3f else 0f) {
                         scale(1f + bob * squash, 1f - bob * squash, pivot = Offset(100f, 182f)) {
                             skin.behindFace.forEach { drawLayer(it.path, it.fill, it.stroke) }
                             translate(0f, skin.faceDy) {

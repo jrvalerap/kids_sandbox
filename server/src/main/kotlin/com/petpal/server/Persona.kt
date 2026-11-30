@@ -54,8 +54,11 @@ App events:
             "[sad], [sleepy], [surprised]. Do not open any game."
     }
 
-    /** Bloque de contexto variable (no cacheado): locale y, opcionalmente, nombre ya saneado. */
-    fun contextBlock(locale: String, userName: String?): String = buildString {
+    /**
+     * Bloque de contexto variable (no cacheado): locale, opcionalmente nombre ya saneado y la
+     * personalidad de la mascota ([Personalities.block]; un valor desconocido se ignora).
+     */
+    fun contextBlock(locale: String, userName: String?, personality: String? = null): String = buildString {
         append("User locale: ")
         append(locale)
         append('.')
@@ -70,6 +73,10 @@ App events:
             append(" The user's name is \"")
             append(userName)
             append("\"; use it naturally, not in every sentence.")
+        }
+        Personalities.block(personality)?.let {
+            append('\n')
+            append(it)
         }
     }
 }

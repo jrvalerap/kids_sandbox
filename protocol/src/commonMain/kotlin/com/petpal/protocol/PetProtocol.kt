@@ -40,7 +40,31 @@ data class ChatRequest(
      * servidor no lo tiene habilitado, se usa su cadena por defecto (con respaldo automático).
      */
     val brain: String? = null,
+    /**
+     * Personalidad de la mascota elegida ([PetPersonality.wireName], p. ej. "playful"). Opcional:
+     * el servidor solo acepta valores de la lista cerrada y descarta cualquier otro (nunca usa texto
+     * libre del cliente). Cambia el estilo al hablar, nunca las reglas de seguridad de la persona.
+     */
+    val personality: String? = null,
 )
+
+/**
+ * Personalidades de las mascotas (lista cerrada). Viaja como texto ([wireName]) en
+ * [ChatRequest.personality] para que un servidor antiguo o uno más nuevo toleren valores
+ * desconocidos. Añadir una = nuevo valor aquí + estilo en el servidor y en la app.
+ */
+enum class PetPersonality {
+    PLAYFUL, CURIOUS, CALM, SWEET, BRAVE, FUNNY, DREAMY, MUSICAL;
+
+    val wireName: String get() = name.lowercase()
+
+    companion object {
+        fun fromWire(value: String?): PetPersonality? {
+            val clean = value?.trim()?.lowercase() ?: return null
+            return entries.firstOrNull { it.wireName == clean }
+        }
+    }
+}
 
 /** Emociones que la mascota puede expresar. El backend las expone al modelo como herramienta. */
 @Serializable

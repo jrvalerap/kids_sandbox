@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "things_tazi",
+      "personality": "calm",
       "name": {"es": "Tazi", "en": "Muggy"},
       "desc": {"es": "Una taza calentita con asa y tres nubecitas de vapor. Le encanta el cacao.", "en": "A cozy mug with a handle and three steam puffs. It loves cocoa."},
       "tag": {"es": "Taza", "en": "Mug"},
@@ -21,6 +22,7 @@
     },
     {
       "id": "things_tosti",
+      "personality": "playful",
       "name": {"es": "Tosti", "en": "Toasty"},
       "desc": {"es": "Tostadora color menta que salta de alegría y hace brincar dos panes.", "en": "A mint toaster that hops with joy and pops up two slices of bread."},
       "tag": {"es": "Tostadora", "en": "Toaster"},
@@ -38,6 +40,7 @@
     },
     {
       "id": "things_zuri",
+      "personality": "brave",
       "name": {"es": "Zuri", "en": "Zuri"},
       "desc": {"es": "Mochila naranja con bolsillo y cremalleras. Guarda secretos y meriendas.", "en": "An orange backpack with a pocket and zippers. Keeps secrets and snacks."},
       "tag": {"es": "Mochila", "en": "Backpack"},
@@ -55,6 +58,7 @@
     },
     {
       "id": "things_tilin",
+      "personality": "musical",
       "name": {"es": "Tilín", "en": "Ringle"},
       "desc": {"es": "Despertador lila con dos campanitas. Canta tilín para saludar.", "en": "A lilac alarm clock with two little bells. It rings a song to say hi."},
       "tag": {"es": "Despertador", "en": "Clock"},
@@ -72,6 +76,7 @@
     },
     {
       "id": "things_pinti",
+      "personality": "dreamy",
       "name": {"es": "Pinti", "en": "Scribby"},
       "desc": {"es": "Un crayón azul con su papelito de rayas. Dibuja garabatos al bailar.", "en": "A blue crayon in a striped wrapper. It draws squiggles when it dances."},
       "tag": {"es": "Crayón", "en": "Crayon"},
@@ -88,6 +93,7 @@
     },
     {
       "id": "things_flotin",
+      "personality": "funny",
       "name": {"es": "Flotín", "en": "Floaty"},
       "desc": {"es": "Un globo saltarín con patitas. Si se ríe mucho, flota un poquito.", "en": "A bouncy balloon with tiny feet. When it giggles, it floats a little."},
       "tag": {"es": "Globo", "en": "Balloon"},

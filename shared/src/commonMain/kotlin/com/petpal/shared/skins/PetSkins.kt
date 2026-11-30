@@ -1,5 +1,6 @@
 package com.petpal.shared.skins
 
+import com.petpal.protocol.PetPersonality
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -51,11 +52,16 @@ data class PetSkin(
     val name: LocalizedText,
     val desc: LocalizedText,
     val tag: LocalizedText,
+    /** Personalidad ([PetPersonality.wireName]); opcional para no romper catálogos antiguos. */
+    val personality: String? = null,
     val outline: Boolean = true,
     val faceDy: Float = 0f,
     val colors: SkinColors,
     val layers: SkinLayers,
-)
+) {
+    /** Personalidad conocida o null (sin personalidad o un valor de una versión más nueva). */
+    val petPersonality: PetPersonality? get() = PetPersonality.fromWire(personality)
+}
 
 @Serializable
 data class PetFamily(val id: String, val name: LocalizedText, val pets: List<PetSkin>)
@@ -127,6 +133,7 @@ object PetCatalogValidator {
             if (!pathChars.matches(d)) add("$where: la capa '$layer' tiene caracteres no permitidos")
             if (d.isBlank() || !d.trimStart().first().let { it == 'M' || it == 'm' }) add("$where: la capa '$layer' debe empezar con M")
         }
+        if (pet.personality != null && pet.petPersonality == null) add("$where: personalidad desconocida '${pet.personality}'")
         listOf(pet.name, pet.desc, pet.tag).forEach { if (it.es.isBlank() || it.en.isBlank()) add("$where: falta un texto en es/en") }
     }
 }

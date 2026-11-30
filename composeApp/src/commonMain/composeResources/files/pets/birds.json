@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "birds_pelusin",
+      "personality": "sweet",
       "name": {"es": "Pelusín", "en": "Fuzzle"},
       "desc": {"es": "Un pollito redondo y suave con tres plumitas de copete. Pía al saludar.", "en": "A soft round chick with a three-feather tuft. It peeps to say hello."},
       "tag": {"es": "Pollito", "en": "Chick"},
@@ -21,6 +22,7 @@
     },
     {
       "id": "birds_kiri",
+      "personality": "funny",
       "name": {"es": "Kiri", "en": "Kiri"},
       "desc": {"es": "Loro turquesa con un abanico de plumas en la cabeza. Repite tus rimas.", "en": "A turquoise parrot with a feather fan on its head. It repeats your rhymes."},
       "tag": {"es": "Colores", "en": "Colorful"},
@@ -39,6 +41,7 @@
     },
     {
       "id": "birds_ulu",
+      "personality": "curious",
       "name": {"es": "Ulu", "en": "Ulu"},
       "desc": {"es": "Búho color caramelo con orejitas de pluma. Se desvela contando estrellas.", "en": "A caramel owl with feathery ear tufts. It stays up counting stars."},
       "tag": {"es": "Noche", "en": "Night"},
@@ -57,6 +60,7 @@
     },
     {
       "id": "birds_nievi",
+      "personality": "playful",
       "name": {"es": "Nievi", "en": "Snowby"},
       "desc": {"es": "Pingüino azul pizarra con carita blanca y gorrito de lana. Ama resbalar.", "en": "A slate-blue penguin with a white face and a wool hat. It loves to slide."},
       "tag": {"es": "Hielo", "en": "Ice"},
@@ -74,6 +78,7 @@
     },
     {
       "id": "birds_flami",
+      "personality": "dreamy",
       "name": {"es": "Flami", "en": "Flami"},
       "desc": {"es": "Bolita rosa de plumas esponjosas con tres pompones. Baila en una pata.", "en": "A pink ball of fluffy feathers with three pompoms. It dances on one leg."},
       "tag": {"es": "Esponjosa", "en": "Fluffy"},
@@ -91,6 +96,7 @@
     },
     {
       "id": "birds_trini",
+      "personality": "musical",
       "name": {"es": "Trini", "en": "Trilly"},
       "desc": {"es": "Pajarito lila de pecho naranja y cola larga. Silba una canción nueva cada día.", "en": "A lilac songbird with an orange chest and long tail. It whistles a new tune daily."},
       "tag": {"es": "Canto", "en": "Song"},

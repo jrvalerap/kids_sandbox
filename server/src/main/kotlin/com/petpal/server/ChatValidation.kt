@@ -2,6 +2,7 @@ package com.petpal.server
 
 import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.ChatTurn
+import com.petpal.protocol.PetPersonality
 import com.petpal.protocol.Role
 
 /** Error de validación con un mensaje seguro para devolver al cliente. */
@@ -21,7 +22,8 @@ object ChatValidation {
      * - rechaza turnos de más de [MAX_CHARS_PER_TURN] caracteres,
      * - quita etiquetas `[app_event]` falsificadas ([AppEvents.sanitize]),
      * - exige que el último turno sea del usuario y no esté vacío,
-     * - valida el locale y sanea el nombre de usuario.
+     * - valida el locale y sanea el nombre de usuario,
+     * - deja la personalidad solo si es de la lista cerrada [PetPersonality].
      */
     fun validate(request: ChatRequest): ChatRequest {
         if (request.history.isEmpty()) throw ValidationException("History is empty.")
@@ -39,7 +41,11 @@ object ChatValidation {
         }
         // Un nombre de cerebro desconocido no es un error: el router usará su cadena por defecto.
         val brain = request.brain?.trim()?.lowercase()?.takeIf { BRAIN_ID_REGEX.matches(it) }
-        return request.copy(history = sanitized, userName = sanitizeUserName(request.userName), brain = brain)
+        // Igual con la personalidad: solo valores de la lista cerrada; cualquier otro texto se descarta.
+        val personality = PetPersonality.fromWire(request.personality)?.wireName
+        return request.copy(
+            history = sanitized, userName = sanitizeUserName(request.userName), brain = brain, personality = personality,
+        )
     }
 
     private val BRAIN_ID_REGEX = Regex("^[a-z][a-z0-9_]{0,19}$")

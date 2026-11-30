@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "dogs_lupi",
+      "personality": "playful",
       "name": {"es": "Lupi", "en": "Lupi"},
       "desc": {"es": "Orejas largas que se balancean al saltar. Siempre quiere jugar.", "en": "Long floppy ears that swing when it hops. Always ready to play."},
       "tag": {"es": "Juguetón", "en": "Playful"},
@@ -21,6 +22,7 @@
     },
     {
       "id": "dogs_piko",
+      "personality": "brave",
       "name": {"es": "Piko", "en": "Piko"},
       "desc": {"es": "Orejitas de punta que lo escuchan todo y una colita enroscada.", "en": "Pointy ears that hear everything and a curly little tail."},
       "tag": {"es": "Atento", "en": "Alert"},
@@ -39,6 +41,7 @@
     },
     {
       "id": "dogs_copo",
+      "personality": "calm",
       "name": {"es": "Copo", "en": "Copo"},
       "desc": {"es": "Una bolita de pelo blanco y rizado, suave como una nube.", "en": "A little ball of curly white fur, soft as a cloud."},
       "tag": {"es": "Esponjoso", "en": "Fluffy"},
@@ -54,6 +57,7 @@
     },
     {
       "id": "dogs_pinta",
+      "personality": "curious",
       "name": {"es": "Pinta", "en": "Pinta"},
       "desc": {"es": "Lleva pintitas de chocolate y unas orejitas dobladas.", "en": "Covered in chocolate dots, with little folded ears."},
       "tag": {"es": "Curioso", "en": "Curious"},
@@ -72,6 +76,7 @@
     },
     {
       "id": "dogs_toti",
+      "personality": "funny",
       "name": {"es": "Toti", "en": "Toti"},
       "desc": {"es": "Tiene una manchita en un ojo, como si guiñara todo el día.", "en": "A patch around one eye, like it is winking all day long."},
       "tag": {"es": "Pícaro", "en": "Cheeky"},
@@ -90,6 +95,7 @@
     },
     {
       "id": "dogs_bisco",
+      "personality": "sweet",
       "name": {"es": "Bisco", "en": "Bisco"},
       "desc": {"es": "Un perrito largo con cuatro patitas y un collar con medallita.", "en": "A long pup with four little paws and a collar with a shiny tag."},
       "tag": {"es": "Leal", "en": "Loyal"},

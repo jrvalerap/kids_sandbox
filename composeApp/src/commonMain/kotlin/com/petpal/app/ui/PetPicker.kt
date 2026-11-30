@@ -53,11 +53,21 @@ import androidx.compose.ui.unit.sp
 import com.petpal.app.resources.Res
 import com.petpal.app.resources.back
 import com.petpal.app.resources.choose_pet
+import com.petpal.app.resources.personality_brave
+import com.petpal.app.resources.personality_calm
+import com.petpal.app.resources.personality_curious
+import com.petpal.app.resources.personality_dreamy
+import com.petpal.app.resources.personality_funny
+import com.petpal.app.resources.personality_musical
+import com.petpal.app.resources.personality_playful
+import com.petpal.app.resources.personality_sweet
 import com.petpal.app.resources.pick_pet
 import com.petpal.app.ui.skins.SkinGraphics
 import com.petpal.protocol.Emotion
+import com.petpal.protocol.PetPersonality
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.skins.PetCatalog
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -181,6 +191,13 @@ fun PetPicker(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            previewPet.petPersonality?.let { personality ->
+                Text(
+                    "💬 " + stringResource(personalityLabel(personality)),
+                    style = MaterialTheme.typography.labelLarge, color = c.ink,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Text(
                 previewPet.desc.forLocale(locale), style = MaterialTheme.typography.bodySmall, color = c.inkSoft,
                 textAlign = TextAlign.Center, // completa: las descripciones del catálogo son cortas (≤ 90 caracteres)
@@ -196,4 +213,16 @@ fun PetPicker(
             }
         }
     }
+}
+
+/** Frase corta (neutra en género) que describe la personalidad en el selector. */
+private fun personalityLabel(personality: PetPersonality): StringResource = when (personality) {
+    PetPersonality.PLAYFUL -> Res.string.personality_playful
+    PetPersonality.CURIOUS -> Res.string.personality_curious
+    PetPersonality.CALM -> Res.string.personality_calm
+    PetPersonality.SWEET -> Res.string.personality_sweet
+    PetPersonality.BRAVE -> Res.string.personality_brave
+    PetPersonality.FUNNY -> Res.string.personality_funny
+    PetPersonality.DREAMY -> Res.string.personality_dreamy
+    PetPersonality.MUSICAL -> Res.string.personality_musical
 }

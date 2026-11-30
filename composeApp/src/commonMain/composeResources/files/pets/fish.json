@@ -4,6 +4,7 @@
   "pets": [
     {
       "id": "fish_pinchin",
+      "personality": "funny",
       "name": {"es": "Pinchín", "en": "Prickles"},
       "desc": {"es": "Pez globo redondito con pinchos blanditos. Se infla de risa cuando canta.", "en": "A round puffer with soft, squishy spikes. It puffs up with giggles when it sings."},
       "tag": {"es": "Inflable", "en": "Puffy"},
@@ -20,6 +21,7 @@
     },
     {
       "id": "fish_zafi",
+      "personality": "curious",
       "name": {"es": "Zafi", "en": "Zafi"},
       "desc": {"es": "Pez tropical turquesa con franjas moradas y una aleta alta de sol.", "en": "A teal reef fish with purple stripes and a tall sunny fin on top."},
       "tag": {"es": "Colorido", "en": "Colorful"},
@@ -36,6 +38,7 @@
     },
     {
       "id": "fish_chorrin",
+      "personality": "playful",
       "name": {"es": "Chorrín", "en": "Spouty"},
       "desc": {"es": "Ballenita bebé que lanza un chorrito de agua cuando está contenta.", "en": "A baby whale that shoots a little water spray when it is happy."},
       "tag": {"es": "Juguetón", "en": "Playful"},
@@ -52,6 +55,7 @@
     },
     {
       "id": "fish_ondi",
+      "personality": "dreamy",
       "name": {"es": "Ondi", "en": "Ondi"},
       "desc": {"es": "Medusa rosa con faldita de volantes y lunares que brillan en la noche.", "en": "A pink jelly with a frilly skirt and dots that glow at night."},
       "tag": {"es": "Brillante", "en": "Glowy"},
@@ -67,6 +71,7 @@
     },
     {
       "id": "fish_fleco",
+      "personality": "musical",
       "name": {"es": "Fleco", "en": "Swishy"},
       "desc": {"es": "Pececito dorado con una cola larga de velo que baila al nadar.", "en": "A little goldfish with a long, veil-like tail that dances as it swims."},
       "tag": {"es": "Elegante", "en": "Graceful"},
@@ -83,6 +88,7 @@
     },
     {
       "id": "fish_tuga",
+      "personality": "calm",
       "name": {"es": "Tuga", "en": "Tuga"},
       "desc": {"es": "Tortuguita recién nacida con caparazón de hexágonos. Va despacito y feliz.", "en": "A newly hatched turtle with a hexagon shell. Slow, steady and happy."},
       "tag": {"es": "Tranquila", "en": "Calm"},

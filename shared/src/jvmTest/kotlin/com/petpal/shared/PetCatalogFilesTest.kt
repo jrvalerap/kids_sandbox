@@ -28,5 +28,7 @@ class PetCatalogFilesTest {
             assertTrue(family.pets.all { it.id == "classic_pipo" || it.id.isNotBlank() })
             assertEquals(PetCatalogValidator.PETS_PER_FAMILY, family.pets.size, family.id)
         }
+        val withoutPersonality = catalog.allPets.filter { it.petPersonality == null }.map { it.id }
+        assertTrue(withoutPersonality.isEmpty(), "Mascotas sin personalidad: $withoutPersonality")
     }
 }
