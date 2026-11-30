@@ -127,6 +127,15 @@ class MultiBrainTest {
     }
 
     @Test
+    fun factoryRejectsKeysWithControlCharsOrSpaces() {
+        val config = ServerConfig(brainOrder = listOf("openai", "claude"), openaiModel = "m")
+        // ^V (0x16): lo que mete Ctrl+V en un aviso oculto de Windows PowerShell 5.1.
+        val env = mapOf("OPENAI_API_KEY" to "sk-abc\u0016", "ANTHROPIC_API_KEY" to "sk-a b")
+        assertFailsWith<IllegalStateException> { BrainFactory.build(config, env, fakeConstructors) }
+        assertEquals(1, BrainFactory.missingSettings("openai", config, env).size)
+    }
+
+    @Test
     fun factoryFailsWhenNoBrainIsUsable() {
         assertFailsWith<IllegalStateException> { BrainFactory.build(ServerConfig(), emptyMap(), fakeConstructors) }
     }

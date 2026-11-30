@@ -20,10 +20,18 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 [Console]::OutputEncoding = [Text.Encoding]::UTF8 # acentos correctos en el log
 
 function Read-Secret([string] $prompt) {
-    $secure = Read-Host -Prompt $prompt -AsSecureString
-    $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { return [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+    while ($true) {
+        $secure = Read-Host -Prompt $prompt -AsSecureString
+        $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+        try { $value = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
+        finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr) }
+        # Quitar espacios, saltos de línea y caracteres de control (en Windows PowerShell 5.1, Ctrl+V en un
+        # aviso oculto inserta el carácter ^V en vez de pegar; por Escritorio remoto también llegan saltos de línea).
+        $value = $value -replace '[\s\p{Cc}]', ''
+        if ($value -match '^[\x21-\x7E]+$') { return $value }
+        # Nunca mostrar la clave: solo el motivo.
+        Write-Host "La clave está vacía o tiene caracteres no válidos. Pégala con clic derecho (no con Ctrl+V) o escríbela de nuevo." -ForegroundColor Yellow
+    }
 }
 
 # El puerto 8080 debe estar libre (otro servidor de PetPal abierto en otra ventana lo ocuparía).

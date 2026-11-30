@@ -34,16 +34,35 @@ object BrainFactory {
         return result
     }
 
-    /** Requisitos por proveedor. Solo se comprueba que existan; nunca se registran sus valores. */
+    /**
+     * Requisitos por proveedor. Solo se comprueba que existan y que las claves sean válidas como
+     * cabecera HTTP; nunca se registran sus valores.
+     */
     fun missingSettings(name: String, config: ServerConfig, env: Map<String, String>): List<String> = when (name) {
-        ServerConfig.BRAIN_CLAUDE -> listOfNotNull("ANTHROPIC_API_KEY".takeIf { env[it].isNullOrBlank() })
+        ServerConfig.BRAIN_CLAUDE -> listOfNotNull(keyProblem("ANTHROPIC_API_KEY", env))
         ServerConfig.BRAIN_OPENAI -> listOfNotNull(
-            "OPENAI_API_KEY".takeIf { env[it].isNullOrBlank() },
+            keyProblem("OPENAI_API_KEY", env),
             "OPENAI_MODEL".takeIf { config.openaiModel == null },
         )
         ServerConfig.BRAIN_LOCAL -> listOfNotNull("LOCAL_LLM_MODEL".takeIf { config.localModel == null })
         else -> emptyList()
     }
+
+    /**
+     * Clave ausente, o con espacios, saltos de línea o caracteres de control (p. ej. el ^V que mete
+     * Ctrl+V en un aviso oculto de Windows PowerShell 5.1). Una clave así hacía fallar cada petición
+     * con IllegalArgumentException al montar la cabecera; mejor avisar al arrancar.
+     */
+    private fun keyProblem(variable: String, env: Map<String, String>): String? {
+        val value = env[variable]
+        return when {
+            value.isNullOrBlank() -> variable
+            !VALID_KEY.matches(value) -> "$variable válida (tiene espacios o caracteres no válidos; vuelve a escribirla)"
+            else -> null
+        }
+    }
+
+    private val VALID_KEY = Regex("^[\\x21-\\x7E]+$")
 
     private fun defaultConstructors(config: ServerConfig): Map<String, () -> PetBrainService> = mapOf(
         ServerConfig.BRAIN_CLAUDE to { ClaudePetBrain(config) },
