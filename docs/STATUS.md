@@ -2,13 +2,13 @@
 
 Documento vivo para que cualquier persona (o Claude) pueda continuar el trabajo. Actualízalo al cerrar cada tarea.
 
-_Última actualización: 29 de noviembre de 2026._
+_Última actualización: 30 de noviembre de 2026._
 
 ## Resumen
 
 | Área | Estado |
 |---|---|
-| Protocolo app ↔ backend (`protocol/`) | Hecho. Campo opcional `brain` añadido para elegir proveedor. |
+| Protocolo app ↔ backend (`protocol/`) | Hecho. Campos opcionales `brain` (proveedor) y `personality` (lista cerrada `PetPersonality`). |
 | Núcleo cliente (`shared/`) | Hecho: máquina de estados, streaming por frases, historial seguro, tres en raya. 15 tests. |
 | App Android (`composeApp/`) | Hecho: mascota animada en Canvas, voz nativa (STT/TTS), entrada por texto, juego, inglés y español. Probada en Samsung Galaxy A05 (SM-A055M). |
 | Backend (`server/`) | Hecho: Claude + OpenAI con respaldo automático, persona de Pipo, herramientas `set_emotion`/`start_game`, token, rate limit, validación. 43 tests. |
@@ -55,7 +55,7 @@ Verificado:
 1. Prueba de extremo a extremo con una clave real (Claude y/o OpenAI) en el teléfono, incluida la voz.
 2. Diseño: Artifact de tipo Design con ficha del personaje (7 emociones × 4 fases) y pantallas; después, decidir si se encarga una animación Rive (el contrato de `PetAvatar` es fase + emoción).
 3. Diseño: elegir el tema por defecto tras probar los tres con niños; pendientes de Stitch sin aplicar: estado de teclado abierto más cuidado, versión en español de las maquetas, respetar «reducir movimiento» del sistema, revisión con lector de pantalla (TalkBack).
-4. Personalidad y memoria: nombre del niño, preferencias, con controles de privacidad.
+4. Personalidades (`docs/PERSONALITIES.md`): probar en el teléfono y con el modelo real; siguientes pasos: saludo propio al elegir mascota, reacciones en reposo (bostezo, saltito), juego o canción favorita, y que la IA use el nombre de la mascota (enviar `petId` validado contra un catálogo del servidor, nunca el nombre como texto libre). Memoria (nombre del niño, preferencias) solo con controles de privacidad.
 5. Más juegos (adivinanzas, memoria; «Vaquerito» ya está: falta entrada por voz para elegir la jugada) y ajustes/controles para padres.
 6. **Opción «Servidor» en el menú** de la app (solo desarrollo: URL y token guardados en el teléfono) para no recompilar cada vez que cambia la URL del túnel. No se hizo junto con el túnel porque `AppMenu.kt`, `PetApp.kt` y los strings estaban en obras en la rama `stitch-ui-polish`.
 7. Túnel con nombre (URL fija, cuenta de Cloudflare) si las pruebas fuera de la LAN se vuelven habituales.
@@ -69,6 +69,8 @@ Verificado:
 - Evaluación repetible de un cerebro: `.\scripts\eval-brain.ps1 -Url http://localhost:8081/v1/chat -Repeat 2`.
 
 ## Bitácora
+
+- **30 de noviembre de 2026 (personalidades)**: rama `claude/pet-personalities-35c7ff`. Propuesta y análisis en `docs/PERSONALITIES.md`. **8 personalidades** de lista cerrada (`PetPersonality` en `protocol/`: playful, curious, calm, sweet, brave, funny, dreamy, musical) asignadas a las 72 mascotas con un campo opcional `"personality"` en el JSON (una línea por mascota; en `cats.json` solo esas 6 líneas). Gatos reales según el usuario: **León → `calm`** (obediente y tranquilo), **Mochi → `playful`** (a veces se pone loca); Mieli pasa a `musical` para no repetir en la familia. Lo de «consentida» de Mochi no encaja en ninguna de las 8: anotado en `docs/PERSONALITIES.md`. **IA**: `ChatRequest.personality` (opcional, compatible hacia atrás); el servidor lo valida contra la lista (`ChatValidation`, cualquier otro texto se descarta) y añade un estilo fijo (`Personalities.kt`) al bloque de contexto variable, con la regla explícita de que nunca cambia la seguridad, privacidad, neutralidad ni el largo; la persona cacheada no cambia. **App**: al cargar o elegir mascota, `PetController.setPersonality` → la personalidad viaja en cada petición y cambia tono y velocidad del TTS (`PersonalityTraits`, valores suaves; en juegos se combina con el estilo del juego); `PetAvatar` cambia el rebote y el balanceo en reposo; el selector muestra una frase de personalidad (en/es, neutra en género). Tests nuevos: `shared` `PersonalityTest` + todas las mascotas del catálogo real con personalidad; `server` `PersonalityTest` (6). **No verificado**: en el teléfono (voz y movimiento) ni con el modelo real (que el estilo se note sin saltarse la persona). El servidor remoto necesita actualizarse para usar la personalidad (uno antiguo la ignora sin fallar). Rama rebasada sobre `main` (incluye Mochi y León). Sin push ni merge.
 
 - **30 de noviembre de 2026 (gatos Mochi y León)**: dos gatitos del catálogo pasan a parecerse a los gatos reales de la familia del usuario: `cats_gala` → **Mochi** (`cats_mochi`: blanco, cola negra, orejas oscuras con interior rosado y manchas grises asimétricas alrededor de los ojos) y `cats_moka` → **León** (`cats_leon`: gris azulado entero, orejas grandes con interior rosado). Quien tuviera elegido Gala o Moka vuelve a la mascota por defecto. Ojo: ya existe otra mascota «Mochi» en la familia Clásicos.
 
