@@ -2,6 +2,7 @@ package com.petpal.app.ui.games.arcade
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,7 +45,6 @@ import com.petpal.app.resources.Res
 import com.petpal.app.resources.arcade_cheer_1
 import com.petpal.app.resources.arcade_cheer_2
 import com.petpal.app.resources.arcade_cheer_3
-import com.petpal.app.resources.arcade_goal
 import com.petpal.app.resources.arcade_last_seconds
 import com.petpal.app.resources.hunt_end_try
 import com.petpal.app.resources.hunt_end_won
@@ -160,19 +161,21 @@ private fun HuntMatch(
 
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ArcadeHud(
-            title = stringResource(Res.string.hunt_title) + " · " + stringResource(Res.string.arcade_goal, goal),
+            title = stringResource(Res.string.hunt_title),
             skin = skin,
             phase = phase,
             emotion = emotion,
             message = message,
-            score = score,
+            chip = scoreChip(score, goal),
+            bubbleColor = PetColors.successContainer,
             onExit = if (over) null else ({ onFinished(GameOutcome.ABANDONED, null) }),
             timeLeft = { game.timeLeftFraction },
         )
         Box(Modifier.fillMaxWidth().weight(1f)) {
             Column(
                 Modifier.fillMaxSize()
-                    .background(PetColors.successContainer.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+                    .background(PetColors.successContainer, RoundedCornerShape(28.dp))
+                    .border(1.5.dp, PetColors.success, RoundedCornerShape(28.dp))
                     .padding(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -232,20 +235,18 @@ private fun Hole(hole: Int, preySet: PreySet, state: () -> CritterHuntState, onP
             }
             .semantics { contentDescription = description; role = Role.Button },
     ) {
-        // Agujero (detrás).
+        // Baldosa: se ilumina cuando hay alguien asomado (además del dibujo, no solo color).
         Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val holeSize = Size(w * 0.8f, h * 0.28f)
-            val topLeft = Offset((w - holeSize.width) / 2, h * 0.62f)
-            drawOval(c.tertiary.copy(alpha = 0.55f), topLeft - Offset(w * 0.04f, h * 0.03f), Size(holeSize.width + w * 0.08f, holeSize.height + h * 0.06f))
-            drawOval(c.ink.copy(alpha = 0.85f), topLeft, holeSize)
+            val r = CornerRadius(18.dp.toPx())
+            val busy = critter != null
+            drawRoundRect(if (busy) c.surface else c.surface.copy(alpha = 0.45f), cornerRadius = r)
+            if (busy) drawRoundRect(c.success, cornerRadius = r, style = Stroke(2.dp.toPx()))
         }
         // El bichito asoma desde el agujero: se recorta por la línea media del agujero.
         val current = critter
         if (current != null) {
             val emoji = preySet.emojis[current.variant % preySet.emojis.size]
-            Box(Modifier.fillMaxWidth().fillMaxHeight(0.76f).align(Alignment.TopCenter).clipToBounds()) {
+            Box(Modifier.fillMaxWidth().fillMaxHeight(0.80f).align(Alignment.TopCenter).clipToBounds()) {
                 Text(
                     emoji,
                     style = TextStyle(fontSize = 46.sp),
@@ -276,16 +277,14 @@ private fun Hole(hole: Int, preySet: PreySet, state: () -> CritterHuntState, onP
                 )
             }
         }
-        // Borde delantero del agujero (tapa la parte de abajo del bichito).
+        // Agujero: píldora oscura delante (tapa la parte de abajo del bichito).
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val holeSize = Size(w * 0.8f, h * 0.28f)
-            val topLeft = Offset((w - holeSize.width) / 2, h * 0.62f)
-            drawArc(
-                c.tertiary, startAngle = 0f, sweepAngle = 180f, useCenter = false,
-                topLeft = topLeft, size = holeSize, style = Stroke(width = h * 0.05f),
-            )
+            val pill = Size(w * 0.76f, h * 0.17f)
+            val topLeft = Offset((w - pill.width) / 2, h * 0.70f)
+            drawRoundRect(c.ink.copy(alpha = 0.78f), topLeft, pill, CornerRadius(pill.height / 2))
+            drawRoundRect(c.ink, topLeft, pill, CornerRadius(pill.height / 2), style = Stroke(1.5.dp.toPx()))
         }
     }
 }

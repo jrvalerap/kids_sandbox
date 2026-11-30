@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.petpal.app.resources.Res
@@ -93,8 +95,12 @@ fun GameLoop(running: Boolean, key: Any?, onFrame: (dtMs: Long) -> Unit) {
     }
 }
 
+/** Chip de la esquina: puntos con meta («⭐ 9/15») o ronda («2/5»). Salta cuando cambia [bumpKey]. */
+data class HudChip(val text: String, val description: String, val bumpKey: Int, val star: Boolean = true)
+
 /**
- * Cabecera común: salir, título y puntos; debajo, la mascota con su bocadillo y la barra de tiempo.
+ * Cabecera común (diseño de Stitch, `docs/design/minigames/`): salir, título y chip de puntos;
+ * justo debajo, la barra de tiempo; luego la mascota con su bocadillo en píldora.
  * [timeLeft] se lee solo al dibujar (no recompone en cada fotograma); null = sin barra (juego por rondas).
  */
 @Composable
@@ -104,14 +110,15 @@ fun ArcadeHud(
     phase: PetPhase,
     emotion: Emotion,
     message: String,
-    score: Int,
+    chip: HudChip,
     onExit: (() -> Unit)?,
     timeLeft: (() -> Float)?,
     modifier: Modifier = Modifier,
+    bubbleColor: Color = PetColors.sky,
 ) {
     val c = PetColors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onExit != null) {
                 OutlinedButton(
                     onClick = onExit,
@@ -121,11 +128,12 @@ fun ArcadeHud(
             }
             Text(
                 title, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
-            ScoreChip(score)
+            ScoreChip(chip)
         }
+        if (timeLeft != null) TimeBar(timeLeft)
         Row(
             Modifier.fillMaxWidth()
                 .background(c.surface, RoundedCornerShape(24.dp))
@@ -136,39 +144,50 @@ fun ArcadeHud(
         ) {
             if (skin != null) {
                 val graphics = remember(skin.id) { SkinGraphics(skin) }
-                PetAvatar(graphics, phase, emotion, Modifier.size(72.dp), description = petNameOf(skin))
+                PetAvatar(graphics, phase, emotion, Modifier.size(64.dp), description = petNameOf(skin))
             }
+            // Bocadillo en píldora (como «Great! Keep popping!» en la maqueta).
             Text(
-                message, style = MaterialTheme.typography.titleLarge, color = c.ink,
-                modifier = Modifier.padding(start = 8.dp).weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                message, style = MaterialTheme.typography.titleMedium, color = c.ink,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp).weight(1f)
+                    .background(bubbleColor, RoundedCornerShape(20.dp))
+                    .border(1.dp, c.outline.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
-        if (timeLeft != null) TimeBar(timeLeft)
     }
 }
 
 @Composable
-private fun ScoreChip(score: Int) {
+private fun ScoreChip(chip: HudChip) {
     val c = PetColors
     // Salto pequeño en cada punto.
     val bump = remember { Animatable(1f) }
-    LaunchedEffect(score) {
-        if (score > 0) {
+    LaunchedEffect(chip.bumpKey) {
+        if (chip.bumpKey > 0) {
             bump.snapTo(1.3f)
             bump.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
         }
     }
-    val description = stringResource(Res.string.arcade_score_description, score)
+    val (fill, stroke, ink) = if (chip.star) Triple(c.primaryContainer, c.primary, c.onPrimaryContainer)
+    else Triple(c.sky, c.playerX, c.ink)
     Box(
-        Modifier.scale(bump.value)
-            .background(c.primaryContainer, RoundedCornerShape(20.dp))
-            .border(1.5.dp, c.primary, RoundedCornerShape(20.dp))
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-            .semantics(mergeDescendants = true) { contentDescription = description },
+        Modifier.heightIn(min = 48.dp).scale(bump.value)
+            .background(fill, RoundedCornerShape(24.dp))
+            .border(1.5.dp, stroke, RoundedCornerShape(24.dp))
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { contentDescription = chip.description },
+        contentAlignment = Alignment.Center,
     ) {
-        Text("⭐ $score", style = MaterialTheme.typography.titleLarge, color = c.onPrimaryContainer)
+        Text((if (chip.star) "⭐ " else "") + chip.text, style = MaterialTheme.typography.titleMedium, color = ink)
     }
 }
+
+/** Chip de puntos con meta: «⭐ 9/15». */
+@Composable
+fun scoreChip(score: Int, goal: Int): HudChip =
+    HudChip("$score/$goal", stringResource(Res.string.arcade_score_description, score), bumpKey = score)
 
 @Composable
 private fun TimeBar(timeLeft: () -> Float) {
@@ -226,7 +245,17 @@ fun ArcadeResult(
  * Globo de dibujo animado: cuerpo ovalado con contorno, brillo, nudo y cuerda ondulada.
  * [center] es el centro del cuerpo; [radius] su semiancho. [swing] (-1..1) mueve la cuerda.
  */
-fun DrawScope.drawBalloon(center: Offset, radius: Float, color: Color, ink: Color, shine: Color, swing: Float = 0f) {
+fun DrawScope.drawBalloon(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    ink: Color,
+    shine: Color,
+    swing: Float = 0f,
+    /** Contorno del cuerpo (por defecto, tinta) y si va a trazos (globo ya probado). */
+    outline: Color = ink,
+    dashed: Boolean = false,
+) {
     val bodyHeight = radius * 2.3f
     val topLeft = Offset(center.x - radius, center.y - bodyHeight / 2)
     val bottom = center.y + bodyHeight / 2
@@ -250,10 +279,13 @@ fun DrawScope.drawBalloon(center: Offset, radius: Float, color: Color, ink: Colo
         close()
     }
     drawPath(knot, color)
-    drawPath(knot, ink, style = Stroke(stroke))
+    drawPath(knot, outline, style = Stroke(stroke))
     // Cuerpo.
     drawOval(color, topLeft, Size(radius * 2, bodyHeight))
-    drawOval(ink, topLeft, Size(radius * 2, bodyHeight), style = Stroke(stroke))
+    val bodyStroke = if (dashed) {
+        Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(radius * 0.22f, radius * 0.16f)))
+    } else Stroke(if (outline == ink) stroke else stroke * 1.6f)
+    drawOval(outline, topLeft, Size(radius * 2, bodyHeight), style = bodyStroke)
     // Brillo.
     drawOval(
         shine,

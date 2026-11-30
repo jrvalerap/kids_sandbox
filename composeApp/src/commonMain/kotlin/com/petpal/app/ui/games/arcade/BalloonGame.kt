@@ -1,6 +1,7 @@
 package com.petpal.app.ui.games.arcade
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +34,6 @@ import com.petpal.app.resources.Res
 import com.petpal.app.resources.arcade_cheer_1
 import com.petpal.app.resources.arcade_cheer_2
 import com.petpal.app.resources.arcade_cheer_3
-import com.petpal.app.resources.arcade_goal
 import com.petpal.app.resources.arcade_last_seconds
 import com.petpal.app.resources.balloons_end_try
 import com.petpal.app.resources.balloons_end_won
@@ -102,7 +102,6 @@ private fun BalloonMatch(
         stringResource(Res.string.arcade_cheer_2),
         stringResource(Res.string.arcade_cheer_3),
     )
-    val goalText = stringResource(Res.string.arcade_goal, BalloonRules().goal)
     var message by remember { mutableStateOf(startText) }
 
     LaunchedEffect(Unit) { currentSay(startText, VoiceStyle.NORMAL) }
@@ -147,12 +146,12 @@ private fun BalloonMatch(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         ArcadeHud(
-            title = stringResource(Res.string.balloons_title) + " · " + goalText,
+            title = stringResource(Res.string.balloons_title),
             skin = skin,
             phase = phase,
             emotion = emotion,
             message = message,
-            score = score,
+            chip = scoreChip(score, BalloonRules().goal),
             onExit = if (over) null else ({ onFinished(GameOutcome.ABANDONED, null) }),
             timeLeft = { game?.timeLeftFraction ?: 1f },
         )
@@ -161,6 +160,7 @@ private fun BalloonMatch(
             Canvas(
                 Modifier.fillMaxSize()
                     .clip(RoundedCornerShape(28.dp))
+                    .border(1.5.dp, c.outline.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
                     .semantics { contentDescription = fieldDescription }
                     .onSizeChanged { size ->
                         if (game == null && size.width > 0) game = BalloonPop.newGame(size.height.toFloat() / size.width)
@@ -183,7 +183,7 @@ private fun BalloonMatch(
                         }
                     },
             ) {
-                drawRect(c.surfaceLow)
+                drawRect(c.sky)
                 drawClouds(c.surface)
                 val g = game ?: return@Canvas
                 val w = size.width

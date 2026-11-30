@@ -110,7 +110,11 @@ data class PetPalette(
     val cakeCream: Color get() = CAKE_CREAM
     val cakePlate: Color get() = surface
 
+    /** Cielo claro del campo de globos y de los bocadillos de los minijuegos (maqueta de Stitch). */
+    val sky: Color get() = SKY
+
     companion object {
+        private val SKY = Color(0xFFE6F1FD)
         private val TOYS = listOf(
             Color(0xFFE5484D), // rojo
             Color(0xFF3B82F6), // azul

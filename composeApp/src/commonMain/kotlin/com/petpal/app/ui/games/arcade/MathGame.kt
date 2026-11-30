@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -183,17 +184,26 @@ private fun MathMatch(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ArcadeHud(
-            title = stringResource(Res.string.math_title) + " · " +
-                stringResource(Res.string.math_round, game.roundIndex + 1, game.rules.rounds),
+            title = stringResource(Res.string.math_title),
             skin = skin,
             phase = phase,
             emotion = emotion,
             message = message,
-            score = game.firstTryCorrect,
+            chip = HudChip(
+                text = "${game.roundIndex + 1}/${game.rules.rounds}",
+                description = stringResource(Res.string.math_round, game.roundIndex + 1, game.rules.rounds),
+                bumpKey = game.roundIndex,
+                star = false,
+            ),
             onExit = if (finished) null else ({ onFinished(GameOutcome.ABANDONED, null) }),
             timeLeft = null,
         )
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        Box(
+            Modifier.fillMaxWidth().weight(1f)
+                .background(c.sky, RoundedCornerShape(28.dp))
+                .border(1.5.dp, c.outline.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
+                .padding(8.dp),
+        ) {
             if (finished) {
                 ArcadeResult(
                     message = message,
@@ -261,7 +271,7 @@ private fun AnswerBalloon(
                 val t = (bob + phaseOffset) % 1f
                 translationY = kotlin.math.sin(t * 2 * kotlin.math.PI).toFloat() * 10.dp.toPx()
                 rotationZ = wobble.value
-                alpha = if (tried) 0.4f else 1f
+                alpha = if (tried) 0.75f else 1f
             }
             .clickable(enabled = !tried && !popped, role = Role.Button, onClick = onTap)
             .semantics { contentDescription = description },
@@ -271,7 +281,11 @@ private fun AnswerBalloon(
             val center = Offset(size.width / 2, size.height * 0.4f)
             val p = burst.value
             if (p == 0f) {
-                drawBalloon(center, r, color, c.ink, c.surface.copy(alpha = 0.55f))
+                if (tried) {
+                    drawBalloon(center, r, c.disabled, c.ink, c.surface.copy(alpha = 0.4f), outline = c.onDisabled, dashed = true)
+                } else {
+                    drawBalloon(center, r, lerp(color, c.surface, 0.65f), c.ink, c.surface.copy(alpha = 0.7f), outline = color)
+                }
             } else if (p < 1f) {
                 drawBurst(center, r, color, c.toys[2], p)
                 drawStar(center, r * 0.6f * (1f - p), color)
@@ -281,7 +295,7 @@ private fun AnswerBalloon(
             Text(
                 value.toString(),
                 style = MaterialTheme.typography.displayMedium,
-                color = c.surface,
+                color = if (tried) c.onDisabled else c.ink,
                 modifier = Modifier.align(BiasAlignment(0f, -0.2f)),
             )
         }
@@ -305,7 +319,7 @@ private fun QuestionCard(game: MathBalloonsState) {
     ) {
         Addend(q.a, c.toys[1])
         Text("+", style = MaterialTheme.typography.displaySmall, color = c.ink)
-        Addend(q.b, c.toys[3])
+        Addend(q.b, c.toys[0])
         Text("=", style = MaterialTheme.typography.displaySmall, color = c.ink)
         Box(
             Modifier.size(64.dp)
@@ -326,11 +340,12 @@ private fun QuestionCard(game: MathBalloonsState) {
 private fun Addend(value: Int, color: Color) {
     val c = PetColors
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value.toString(), style = MaterialTheme.typography.displayMedium, color = c.ink)
+        // Número del color de sus puntitos (y además los puntitos: nunca solo color).
+        Text(value.toString(), style = MaterialTheme.typography.displayMedium, color = color)
         // Puntitos en filas de 5 (como en los dedos de una mano).
         (0 until value).chunked(5).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.padding(top = 3.dp)) {
-                row.forEach { Box(Modifier.size(11.dp).background(color, CircleShape)) }
+                row.forEach { Box(Modifier.size(13.dp).background(color, CircleShape)) }
             }
         }
         if (value == 0) Spacer(Modifier.height(14.dp))
