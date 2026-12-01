@@ -124,7 +124,7 @@ class ClaudePetBrain(
             .systemOfTextBlockParams(
                 listOf(
                     TextBlockParam.builder()
-                        .text(Persona.PERSONA)
+                        .text(Persona.systemPrompt(FeatureSet.of(request)))
                         .cacheControl(CacheControlEphemeral.builder().build())
                         .build(),
                     TextBlockParam.builder()
@@ -132,7 +132,8 @@ class ClaudePetBrain(
                         .build(),
                 ),
             )
-            .apply { PetTools.namesFor(request).let { allowed -> tools.filter { it.name() in allowed }.forEach { addTool(it) } } }
+            // Herramientas de esta petición (sin las desactivadas por los padres); las estándar, ya traducidas.
+            .apply { PetTools.specsFor(request).forEach { spec -> addTool(toolsBySpec[spec] ?: spec.toClaudeTool()) } }
             // Fallback del lado del servidor ante rechazos (refusal) del modelo principal.
             .putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01")
             .putAdditionalBodyProperty("fallbacks", JsonValue.from("default"))
@@ -170,7 +171,8 @@ class ClaudePetBrain(
                 .build()
         }
 
-        val tools: List<Tool> = PetTools.all.map { it.toClaudeTool() }
+        private val toolsBySpec: Map<ToolSpec, Tool> = PetTools.all.associateWith { it.toClaudeTool() }
+        val tools: List<Tool> = toolsBySpec.values.toList()
 
         private fun jsonToString(value: JsonValue): String =
             com.anthropic.core.jsonMapper().writeValueAsString(value)

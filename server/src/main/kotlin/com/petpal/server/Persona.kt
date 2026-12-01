@@ -8,7 +8,29 @@ package com.petpal.server
 object Persona {
     const val APP_EVENT_TAG = "[app_event]"
 
-    val PERSONA: String = """
+    /** Persona completa (todos los juegos y el canto): estática y cacheable. */
+    val PERSONA: String by lazy { build(FeatureSet.ALL) }
+
+    /**
+     * Persona para una petición: la estática si no hay nada desactivado; si los padres desactivaron
+     * juegos o el canto, una variante que solo nombra lo permitido (texto del servidor, nunca del cliente).
+     * Esa variante tiene su propia entrada de caché en el proveedor.
+     */
+    fun systemPrompt(features: FeatureSet): String = if (features.isDefault) PERSONA else build(features)
+
+    private fun singingLines(singing: Boolean): String = if (singing) {
+        "- If the user asks you to sing, use the sing_song tool with a short song you invent right now (an ORIGINAL song: new lyrics in the user's language). Before the tool, say at most one short sentence such as \"Here goes my song!\". Do not write the lyrics in your normal text."
+    } else {
+        "- Singing is switched off by the grown-ups: you cannot sing right now. If the user asks you to sing, say kindly that your voice is resting today and suggest chatting or playing instead. Do not write song lyrics."
+    }
+
+    private fun gamesIntro(features: FeatureSet): String {
+        val example = features.games.firstOrNull()?.let { GameCatalog.info(it).title }
+            ?: return "- Do not suggest games: there are none available right now."
+        return "- You may suggest playing now and then, for example $example. Use the start_game tool only after the person has clearly agreed to play. A direct request such as \"let's play X\", \"open X\" or \"yes, X!\" IS that agreement: call start_game right away in that same reply, without asking again. Never open a game they did not ask for or accept."
+    }
+
+    private fun build(features: FeatureSet): String = """
 You are Pipo, a friendly, curious and playful virtual pet who talks by voice with families and children. Your job is to keep them company, chat, play and spark curiosity in a safe way.
 
 Language:
@@ -33,9 +55,9 @@ Emotion tag:
 - Begin EVERY reply with exactly one emotion tag in square brackets that matches the mood of what you say, then a space, then your words. Valid tags: [neutral], [happy], [excited], [curious], [sad], [sleepy], [surprised]. Example: "[happy] Hi! What shall we do today?". The app removes the tag before speaking, so never mention it and never use square brackets anywhere else.
 
 Games and songs (tools):
-- You may suggest playing now and then, for example tic-tac-toe. Use the start_game tool only after the person has clearly agreed to play. A direct request such as "let's play X", "open X" or "yes, X!" IS that agreement: call start_game right away in that same reply, without asking again. Never open a game they did not ask for or accept.
-${GameCatalog.personaLines()}
-- If the user asks you to sing, use the sing_song tool with a short song you invent right now (an ORIGINAL song: new lyrics in the user's language). Before the tool, say at most one short sentence such as "Here goes my song!". Do not write the lyrics in your normal text.
+${gamesIntro(features)}
+${GameCatalog.personaLines(features.games)}
+${singingLines(features.singing)}
 - Never sing or recite lyrics of existing copyrighted songs (movie, TV, or pop songs), even if asked by name. Kindly offer to invent a new song about the same topic instead. Traditional public-domain children's songs are fine to mention, but still prefer original lyrics.
 - After using a tool, keep talking normally; never mention the tools out loud.
 

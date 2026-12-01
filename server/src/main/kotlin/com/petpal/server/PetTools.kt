@@ -19,12 +19,15 @@ data class ToolSpec(
 )
 
 object PetTools {
-    val startGame = ToolSpec(
+    /** start_game limitado a [games] (la enumeración y la descripción solo nombran esos juegos). */
+    fun startGameFor(games: List<GameId>) = ToolSpec(
         name = ToolCalls.START_GAME,
-        description = GameCatalog.toolDescription(),
-        properties = mapOf("game" to mapOf("type" to "string", "enum" to GameId.entries.map { it.wireName })),
+        description = GameCatalog.toolDescription(games),
+        properties = mapOf("game" to mapOf("type" to "string", "enum" to games.map { it.wireName })),
         required = listOf("game"),
     )
+
+    val startGame = startGameFor(GameId.entries)
 
     val singSong = ToolSpec(
         name = ToolCalls.SING_SONG,
@@ -50,6 +53,20 @@ object PetTools {
      * ofrece start_game: algunos modelos solo llamaban a la herramienta (el router la descarta) y
      * la respuesta quedaba vacía. Sin ella, el modelo tiene que contestar con palabras.
      */
-    fun namesFor(request: com.petpal.protocol.ChatRequest): Set<String> =
-        if (AppEvents.lastTurnIsAppEvent(request.history)) setOf(singSong.name) else all.mapTo(mutableSetOf()) { it.name }
+    fun namesFor(request: com.petpal.protocol.ChatRequest): Set<String> = specsFor(request).mapTo(mutableSetOf()) { it.name }
+
+    /**
+     * Herramientas de esta petición: sin start_game tras un aviso de la app o si los padres
+     * desactivaron todos los juegos (si desactivaron algunos, start_game solo enumera los demás) y
+     * sin sing_song si desactivaron el canto (control parental PC-07).
+     */
+    fun specsFor(request: com.petpal.protocol.ChatRequest): List<ToolSpec> {
+        val features = FeatureSet.of(request)
+        return buildList {
+            if (!AppEvents.lastTurnIsAppEvent(request.history) && features.games.isNotEmpty()) {
+                add(if (features.games.size == GameId.entries.size) startGame else startGameFor(features.games))
+            }
+            if (features.singing) add(singSong)
+        }
+    }
 }

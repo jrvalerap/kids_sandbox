@@ -91,19 +91,26 @@ object GameCatalog {
      * o null. Solo para modelos pequeños que dicen "¡vamos!" sin llamar a start_game: el texto
      * debe nombrar un único juego sin ambigüedad, llevar un verbo de jugar y no ser una negación.
      */
-    fun explicitRequest(userText: String): GameId? {
+    fun explicitRequest(userText: String, games: List<GameId> = GameId.entries): GameId? {
         val text = java.text.Normalizer.normalize(userText.lowercase(), java.text.Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
             .replace('-', ' ')
         if (!PLAY_INTENT.containsMatchIn(text) || NEGATION.containsMatchIn(text)) return null
-        val named = GameId.entries.filter { game -> info(game).requestKeywords.any { text.contains(it) } }
+        val named = games.filter { game -> info(game).requestKeywords.any { text.contains(it) } }
         return named.singleOrNull()
     }
 
-    /** Líneas de la persona sobre los juegos disponibles (texto estático: no rompe la caché del prompt). */
-    fun personaLines(): String = buildString {
+    /**
+     * Líneas de la persona sobre los juegos disponibles. Con la lista completa es texto estático (no
+     * rompe la caché del prompt); con juegos desactivados por los padres solo nombra los permitidos.
+     */
+    fun personaLines(games: List<GameId> = GameId.entries): String = buildString {
+        if (games.isEmpty()) {
+            append("- There are no games available right now (the grown-ups switched them off). If the user wants to play, say kindly that the games are resting today and suggest chatting, a riddle or a little story instead. Never call start_game.")
+            return@buildString
+        }
         appendLine("- Games you can open with start_game (use exactly these ids):")
-        GameId.entries.forEach { game ->
+        games.forEach { game ->
             val i = info(game)
             appendLine("  - ${game.wireName}: ${i.title}. Kids may call it ${i.aliases.joinToString { "\"$it\"" }}. How it works: ${i.howToPlay}")
         }
@@ -112,7 +119,7 @@ object GameCatalog {
     }
 
     /** Descripción de la herramienta start_game con la lista de juegos. */
-    fun toolDescription(): String =
+    fun toolDescription(games: List<GameId> = GameId.entries): String =
         "Opens a game on the app screen. Use only after the user has clearly agreed to play that specific game. Available games: " +
-            GameId.entries.joinToString("; ") { "${it.wireName} = ${info(it).title}" } + "."
+            games.joinToString("; ") { "${it.wireName} = ${info(it).title}" } + "."
 }

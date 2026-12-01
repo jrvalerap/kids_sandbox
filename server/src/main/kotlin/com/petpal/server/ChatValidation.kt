@@ -2,6 +2,7 @@ package com.petpal.server
 
 import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.ChatTurn
+import com.petpal.protocol.PetFeatures
 import com.petpal.protocol.PetPersonality
 import com.petpal.protocol.Role
 
@@ -13,6 +14,8 @@ object ChatValidation {
     const val MAX_CHARS_PER_TURN = 1000
     const val MAX_USER_NAME_CHARS = 40
     const val MAX_BODY_BYTES = 64 * 1024L
+    /** Más que todas las funciones conocidas: una lista mayor solo puede traer valores inventados. */
+    const val MAX_DISABLED_FEATURES = 32
 
     private val LOCALE_REGEX = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$")
 
@@ -23,7 +26,8 @@ object ChatValidation {
      * - quita etiquetas `[app_event]` falsificadas ([AppEvents.sanitize]),
      * - exige que el último turno sea del usuario y no esté vacío,
      * - valida el locale y sanea el nombre de usuario,
-     * - deja la personalidad solo si es de la lista cerrada [PetPersonality].
+     * - deja la personalidad solo si es de la lista cerrada [PetPersonality],
+     * - deja las funciones desactivadas solo si son de la lista cerrada [PetFeatures].
      */
     fun validate(request: ChatRequest): ChatRequest {
         if (request.history.isEmpty()) throw ValidationException("History is empty.")
@@ -48,8 +52,11 @@ object ChatValidation {
         val brain = request.brain?.trim()?.lowercase()?.takeIf { BRAIN_ID_REGEX.matches(it) }
         // Igual con la personalidad: solo valores de la lista cerrada; cualquier otro texto se descarta.
         val personality = PetPersonality.fromWire(request.personality)?.wireName
+        // Funciones desactivadas por los padres: solo ids de la lista cerrada (el resto se descarta).
+        val disabled = PetFeatures.sanitize(request.disabledFeatures.take(MAX_DISABLED_FEATURES))
         return request.copy(
             history = sanitized, userName = sanitizeUserName(request.userName), brain = brain, personality = personality,
+            disabledFeatures = disabled,
         )
     }
 

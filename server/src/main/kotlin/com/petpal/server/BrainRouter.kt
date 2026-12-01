@@ -43,6 +43,8 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
         // Tras un aviso de la app (p. ej. fin de partida) el usuario no ha pedido nada: un juego no
         // puede abrirse solo. Se descarta aunque el modelo lo pida (no depende de que obedezca).
         val blockGames = AppEvents.lastTurnIsAppEvent(request.history)
+        // Juegos y canto desactivados por los padres: se descartan aunque el modelo los pida.
+        val features = FeatureSet.of(request)
         for ((index, name) in chain.withIndex()) {
             val isLast = index == chain.lastIndex
             var spoke = false
@@ -53,6 +55,10 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
                 if (retryWith != null) return@collect // descartar lo que llegue tras un fallo reintentable
                 if (blockGames && event is ChatEvent.StartGame) {
                     log.info("Juego '{}' ignorado: el último turno es un aviso de la app, no una petición del usuario", event.game.wireName)
+                    return@collect
+                }
+                if (!features.allows(event)) {
+                    log.info("Evento '{}' ignorado: desactivado por los padres", event.javaClass.simpleName)
                     return@collect
                 }
                 when {

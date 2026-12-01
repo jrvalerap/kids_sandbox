@@ -110,7 +110,7 @@ class OpenAiPetBrain(
             // si el niño pidió explícitamente un juego concreto, se abre igualmente.
             if (smallModelTweaks && !usedTool && !AppEvents.lastTurnIsAppEvent(request.history)) {
                 val lastUser = request.history.lastOrNull()?.takeIf { it.role == Role.USER }?.text
-                lastUser?.let(GameCatalog::explicitRequest)?.let { game ->
+                lastUser?.let { GameCatalog.explicitRequest(it, FeatureSet.of(request).games) }?.let { game ->
                     log.info("tool brain={} name=start_game valid=true source=intent_fallback", brainName)
                     out(ChatEvent.StartGame(game))
                 }
@@ -172,8 +172,9 @@ class OpenAiPetBrain(
             // "none" por defecto: menor latencia para voz y requisito de algunos modelos para usar herramientas.
             .apply { reasoningEffort?.let { reasoningEffort(ReasoningEffort.of(it)) } }
             // Persona estática primero (aprovecha la caché automática de prefijos) y contexto variable después.
-            .addSystemMessage(Persona.PERSONA + "\n\n" + Persona.contextBlock(request.locale, request.userName, request.personality))
-            .apply { PetTools.namesFor(request).let { allowed -> tools.filter { it.function().name() in allowed }.forEach { addTool(it) } } }
+            .addSystemMessage(Persona.systemPrompt(FeatureSet.of(request)) + "\n\n" + Persona.contextBlock(request.locale, request.userName, request.personality))
+            // Herramientas de esta petición (sin las desactivadas por los padres); las estándar, ya traducidas.
+            .apply { PetTools.specsFor(request).forEach { spec -> addTool(toolsBySpec[spec] ?: spec.toOpenAiTool()) } }
         for (turn in HistoryMapping.normalize(request.history)) {
             when (turn.role) {
                 Role.USER -> builder.addUserMessage(turn.text)
@@ -219,6 +220,7 @@ class OpenAiPetBrain(
                 )
                 .build()
 
-        val tools: List<ChatCompletionFunctionTool> = PetTools.all.map { it.toOpenAiTool() }
+        private val toolsBySpec: Map<ToolSpec, ChatCompletionFunctionTool> = PetTools.all.associateWith { it.toOpenAiTool() }
+        val tools: List<ChatCompletionFunctionTool> = toolsBySpec.values.toList()
     }
 }
