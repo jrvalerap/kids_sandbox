@@ -216,6 +216,8 @@ fun Application.module(
             }
 
             val request = ChatValidation.validate(call.receive<ChatRequest>())
+            // Señales de riesgo del último turno (los cerebros añaden la nota al contexto): solo la categoría.
+            RiskSignals.forHistory(request.history).forEach { log.info("risk signal={}", it.wireName) }
 
             call.respondBytesWriter(ContentType.parse(NDJSON_CONTENT_TYPE)) {
                 try {
