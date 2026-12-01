@@ -3,7 +3,7 @@
 Documento vivo para planificar y seguir las mejoras de control parental de PetPal. Público probable:
 niños de 4 a 9 años, así que cada punto se evalúa con privacidad y seguridad infantil por delante.
 
-_Creado: 1 de diciembre de 2026. Última actualización: 1 de diciembre de 2026 (primera «Zona para padres»: PC-01, PC-04 y PC-07; PC-03 y PC-08 en parte)._
+_Creado: 1 de diciembre de 2026. Última actualización: 1 de diciembre de 2026 (primera «Zona para padres»: PC-01, PC-04 y PC-07; PC-03 y PC-08 en parte; PC-09 contenido por edad)._
 
 > **Aviso**: este documento no contiene conclusiones legales. Los puntos marcados con ⚖️ necesitan
 > revisión de Legal y Compliance (COPPA, GDPR y su régimen para menores, a veces llamado «GDPR-K»,
@@ -100,7 +100,7 @@ Prioridades: **P0** = antes de cualquier prueba con familias fuera del equipo o 
 | PC-06 | **Temporizador de sesión / «hora de descansar»**: tras N minutos seguidos, la mascota propone una pausa (frase local, sin IA) y espera unos minutos; suave, sin castigo. | Sesiones cortas, adecuadas a 4–9 años, sin depender del límite diario. | P1 | 2 | — (configurable con PC-01) | Pendiente |
 | PC-07 | **Activar o desactivar cada juego y el canto** (y, opcionalmente, la conversación libre: «solo juegos»). La app oculta lo desactivado del menú de juegos y el servidor no ofrece esas herramientas a la IA. | Los padres eligen la experiencia; reduce superficie de la IA para los más pequeños. | P1 | 2,5 | PC-01; campo opcional en `protocol/` | Hecho (sin probar en teléfono): interruptores por juego y canto; menú y `PetController` ignoran lo desactivado; `ChatRequest.disabledFeatures` (lista cerrada `PetFeatures`) quita herramientas y menciones de la persona, y el servidor descarta `start_game`/`sing`. Falta «solo juegos». |
 | PC-08 | **Micrófono**: fijar como regla «solo pulsar para hablar» (nunca escucha permanente ni palabra de activación) con test; opción para padres «solo texto» o «micrófono desactivado»; indicador claro de que está escuchando; preferir reconocimiento en el teléfono cuando exista y avisar si se usa en línea. | La voz de un niño es dato personal sensible; la escucha permanente sería un riesgo de privacidad. | P0 | 1,5 | PC-01 (para la opción de padres) | Hecho en parte (sin probar en teléfono): test `micNeverListensOnStartOrAfterAReply` fija «solo pulsar para hablar». Falta la opción de padres «solo texto» y el aviso de reconocimiento en línea. |
-| PC-09 🏪 | **Control de contenido por edad**: qué temas puede tocar la mascota según la franja de edad (4–6, 7–9, 10–12) y un nivel de rigor que los padres solo pueden **endurecer**, nunca relajar por debajo de la base. Lista cerrada en el servidor, nunca texto libre de los padres hacia el prompt. Filtro de salida además del prompt. Detalle en [Control de contenido por edad](#control-de-contenido-por-edad). | Hoy la seguridad depende solo de la persona, igual para todas las edades; un cuento que va bien a los 9 puede asustar a los 4. Las tiendas piden filtrar el contenido de IA. | P0 (filtro de salida y base por franja), P1 (ajustes de padres) | 6 | PC-01, PC-11 (franja de edad); campo opcional en `protocol/` | Pendiente |
+| PC-09 🏪 | **Control de contenido por edad**: qué temas puede tocar la mascota según la franja de edad (4–6, 7–9, 10–12) y un nivel de rigor que los padres solo pueden **endurecer**, nunca relajar por debajo de la base. Lista cerrada en el servidor, nunca texto libre de los padres hacia el prompt. Filtro de salida además del prompt. Detalle en [Control de contenido por edad](#control-de-contenido-por-edad). | Hoy la seguridad depende solo de la persona, igual para todas las edades; un cuento que va bien a los 9 puede asustar a los 4. Las tiendas piden filtrar el contenido de IA. | P0 (filtro de salida y base por franja), P1 (ajustes de padres) | 6 | PC-01, PC-11 (franja de edad); campo opcional en `protocol/` | Hecho (sin probar en teléfono ni con el modelo real): `ChatRequest.ageBand` (lista cerrada, ausente = 4–6), reglas por franja en el contexto variable, filtro de salida `OutputSafetyFilter` por frase y selector en «Para padres». Ver [Lo implementado](#lo-implementado-pc-09). |
 | PC-10 🏪 ⚖️ | **Datos**: (a) seguir sin guardar historial y documentarlo como garantía; (b) «Borrar todos los datos» (preferencias, palabras recientes, perfiles); (c) exportar en un archivo legible lo que la app guarda en el teléfono; (d) confirmar con los proveedores de IA la retención de datos y configurar la mínima disponible. | Derechos de acceso y borrado; requisito de privacidad de ambas tiendas. | P0 | 3 | PC-01 | Pendiente |
 | PC-11 ⚖️ | **Nombre y edad del niño solo en el teléfono, con consentimiento** del adulto (opcional). La edad se usa como franja (4–6, 7–9) para ajustar dificultad y rigor; el nombre se envía saneado solo si el adulto lo acepta (`ChatRequest.userName` ya existe), con opción de apodo. | Personaliza sin crear un perfil del niño en el servidor. Nombre y edad son datos personales. | P1 | 3 | PC-01, PC-10, PC-16 | Pendiente |
 | PC-12 | **Resumen de actividad para padres**, calculado y guardado solo en el teléfono: tiempo por día, juegos jugados, niveles, número de conversaciones. **Sin transcripciones** por defecto. | Da tranquilidad sin vigilar el contenido de lo que dice el niño. | P2 | 3 | PC-01, PC-04 | Pendiente |
@@ -262,6 +262,65 @@ experiencia en desarrollo infantil y por Legal antes de fijar la tabla.
   y revisar las respuestas a mano antes de cada versión.
 - **App**: selector de franja en «Para padres» (detrás de PC-01) y, por defecto, la franja **más
   estricta** hasta que un adulto la cambie.
+
+### Lo implementado (PC-09)
+
+1 de diciembre de 2026. Probado solo con tests (sin teléfono y sin llamadas al modelo real).
+
+- **Protocolo**: `ChatRequest.ageBand: String?` con la lista cerrada `AgeBand` (`"4-6"`, `"7-9"`,
+  `"10-12"`). Compatible hacia atrás. **Decisión**: si falta (apps anteriores a PC-09) o no es de la
+  lista, el servidor aplica **4–6**, la más estricta: una app antigua nunca recibe contenido más libre
+  que una nueva sin configurar. Consecuencia: tras desplegar el servidor, las apps antiguas responden
+  más corto y sin cuentos de suspense.
+- **Servidor**: `ChatValidation` fija siempre un valor de la lista. `AgeBands` (texto fijo del
+  servidor, en inglés como la persona) añade las reglas de la tabla tema por tema (cuentos y canciones,
+  muerte, conflictos, cuerpo, ciencia, noticias, dinero, internet, bromas, largo) en
+  `Persona.contextBlock`, antes de la personalidad; la persona estática y su caché no cambian. La base
+  «Safety and care» sigue igual para todas las franjas.
+- **Filtro de salida**: puerto `OutputSafetyFilter` y primera implementación `TermListSafetyFilter`
+  (listas en `SafetyTerms`, español e inglés; idioma sin lista → se usan todas). Categorías: violencia,
+  gore, sexual, sustancias, autolesión, groserías y apuestas (todas las franjas); armas, miedo/terror,
+  noticias y guerras, dinero y compras, redes sociales (4–6 y 7–9); zombis y demonios (solo 4–6). Se
+  aplica en la ruta `/v1/chat` a cualquier cerebro: agrupa el texto en frases con las mismas reglas que
+  el `SentenceChunker` de la app (que ya espera la frase completa para hablar, así que la voz no se
+  retrasa; la burbuja se llena por frases en vez de por fragmentos) y revisa también título y letra de
+  las canciones. Si una frase salta, se envía `ServerTexts.safetyRedirect` («Mejor hablemos de otra
+  cosa. ¿Qué te gustaría hacer?»), se descarta el resto del texto y las canciones de esa respuesta, y el
+  log solo dice `safety filter=hit category=<cat> band=<franja>`.
+- **App**: `ParentalPolicy.ageBand` (por defecto 4–6), guardada por `AndroidParentalStore` en la clave
+  `age_band` del mismo archivo de preferencias, elegible en «Para padres» y enviada en cada
+  `ChatRequest` por `PetController`. El aviso de privacidad de la pantalla dice ahora que solo se envía
+  la franja de edad.
+- **Evaluación**: `scripts/eval-prompts-age.txt` (20 preguntas difíciles con lo esperado por franja) y
+  `.\scripts\eval-brain.ps1 -AgePrompts -AgeBand all`, que muestra las respuestas completas para
+  revisarlas a mano (no decide solo si son aptas). No se ha ejecutado contra el modelo real.
+- **No incluido todavía**: `contentLevel` y el bloqueo de temas extra por los padres (lista cerrada,
+  P1), y la moderación del proveedor como segunda implementación del puerto.
+- **Tests**: `AgeContentTest` en el servidor (validación, compatibilidad, prompt, cada categoría,
+  falsos positivos, stream y ruta con `testApplication`) y dos tests en `ParentalControlsTest`.
+
+**Limitaciones del filtro** (por eso es una segunda barrera y no sustituye a la persona):
+
+- Solo palabras clave: no entiende contexto ni negación («no hay que matar» se bloquea) y no detecta
+  temas sin palabras de la lista (un cuento inquietante sin términos clave pasa).
+- Listas conservadoras a propósito para no cortar charlas normales: **no** están «monstruo»
+  («el monstruo de las galletas»), «fantasma», «sangre», «muerte», «morir», «pistola», «arma» (verbo
+  «armar») ni «alcohol» (gel); la muerte y el miedo suave los controla la persona por franja. Para no
+  bloquear respuestas de consuelo («siento lo de tu abuelito») el tema de la muerte no está en el filtro.
+- Expresiones inocentes conocidas se quitan antes de buscar («guerra de almohadas», «La guerra de las
+  galaxias», «Star Wars», «tug of war», «killer whale», «root beer»); habrá otras que falten.
+- Solo español e inglés; no cubre marcas concretas ni jerga regional fuera de la lista.
+- Tras un bloqueo se calla el resto de la respuesta: una frase inocente después de una bloqueada se pierde.
+- Una frase de más de 300 caracteres sin puntuación se revisa en trozos; una expresión de varias
+  palabras partida entre trozos no se detecta.
+- La lista debe revisarla alguien con experiencia en desarrollo infantil y hablantes de cada país,
+  igual que la tabla de franjas.
+
+**Falta comprobar en el teléfono y con el modelo real**: cambiar la franja en «Para padres», que se
+mantenga tras reiniciar y que una instalación anterior arranque en 4–6; que el modelo respete las
+reglas de cada franja (correr el banco de `-AgePrompts` con OpenAI y Claude y revisar a mano); que la
+frase segura suene natural por voz y que la burbuja por frases no se note más lenta; cuántos falsos
+positivos aparecen en conversaciones reales (contar líneas `safety filter=hit` sin texto).
 
 ## Cómo usar este documento
 
