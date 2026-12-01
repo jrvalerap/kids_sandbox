@@ -348,6 +348,8 @@ internal class SafetyGuard(
 ) {
     private val buffer = StringBuilder()
     private var blocked = false
+    /** Ya se dijo la corrección de capacidades en esta respuesta. */
+    private var corrected = false
 
     /** El modelo abrió un juego en esta respuesta: lo que diga después trata de ese juego. */
     fun gameStarted(game: GameId) {
@@ -388,12 +390,24 @@ internal class SafetyGuard(
 
     private fun review(sentence: String): List<ChatEvent> {
         if (sentence.isBlank()) return listOf(ChatEvent.TextDelta(sentence))
-        val category = safeCheck(sentence) ?: return listOf(ChatEvent.TextDelta(sentence))
-        hit(category)
         // Se conserva el espacio inicial para que la frase segura no quede pegada a la anterior.
         val lead = sentence.takeWhile { it.isWhitespace() }
-        return listOf(ChatEvent.TextDelta(lead + ServerTexts.forLocale(locale).safetyRedirect))
+        val category = safeCheck(sentence)
+        if (category != null) {
+            hit(category)
+            return listOf(ChatEvent.TextDelta(lead + ServerTexts.forLocale(locale).safetyRedirect))
+        }
+        // Honestidad de capacidades: la frase que afirma algo imposible se corrige (una vez por respuesta)
+        // y la conversación sigue; no es contenido inapropiado, así que no se calla el resto.
+        val claim = CapabilityClaims.check(sentence) ?: return listOf(ChatEvent.TextDelta(sentence))
+        log.info("safety capability=claim category={} band={}", claim.wireName, band.wireName)
+        if (corrected) return emptyList()
+        corrected = true
+        return listOf(ChatEvent.TextDelta(lead + ServerTexts.forLocale(locale).capabilityCorrection + trailingSpace(sentence)))
     }
+
+    /** Si la frase original terminaba con espacio, la corrección también (para que no se pegue a la siguiente). */
+    private fun trailingSpace(sentence: String): String = if (sentence.last().isWhitespace()) " " else ""
 
     /** Fallo del filtro = bloqueo (fail-closed). Solo se registra el tipo de excepción. */
     private fun safeCheck(text: String): SafetyCategory? = try {

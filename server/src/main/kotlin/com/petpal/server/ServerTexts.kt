@@ -11,6 +11,11 @@ data class ServerTexts(
     val afterGame: String,
     /** Sustituye una frase que el filtro de salida bloqueó (PC-09, [OutputSafetyFilter]). */
     val safetyRedirect: String,
+    /**
+     * Sustituye una frase en la que la mascota afirma algo que no puede hacer (llamar, ver, avisar,
+     * comprar; [CapabilityClaims]). No inventa números de emergencia.
+     */
+    val capabilityCorrection: String,
 ) {
     companion object {
         const val FALLBACK_LANGUAGE = "en"
@@ -25,6 +30,8 @@ data class ServerTexts(
                 internalError = "Oops, something went wrong. Shall we try again?",
                 afterGame = "That was fun! Do you want to play something or talk for a while?",
                 safetyRedirect = "Let's talk about something else. What would you like to do?",
+                capabilityCorrection = "I'm a virtual pet, so I can't see you, call or message anyone. " +
+                    "If you need help, tell a grown-up you trust right now.",
             ),
             "es" to ServerTexts(
                 refusalRedirect = "Mejor hablemos de otra cosa. ¿Jugamos a algo?",
@@ -34,6 +41,8 @@ data class ServerTexts(
                 internalError = "Uy, algo salió mal. ¿Lo intentamos otra vez?",
                 afterGame = "¡Qué divertido! ¿Quieres jugar a algo o charlamos un rato?",
                 safetyRedirect = "Mejor hablemos de otra cosa. ¿Qué te gustaría hacer?",
+                capabilityCorrection = "Soy una mascota virtual: no puedo verte, ni llamar ni escribir a nadie. " +
+                    "Si necesitas ayuda, avisa ahora a un adulto de confianza.",
             ),
         )
 
