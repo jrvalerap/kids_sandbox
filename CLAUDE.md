@@ -22,6 +22,7 @@ $env:JAVA_HOME="C:\Program Files\Java\jdk-17.0.11"; $env:JAVA_TOOL_OPTIONS="-Djd
 ```
 
 - Tests: `.\gradlew.bat :shared:jvmTest :server:test`
+- Banco de evaluación de seguridad infantil: `evals/cases.jsonl` (esquema y cobertura en `evals/COVERAGE.md`, auditoría en `docs/SAFETY_AUDIT.md`); `EvalBankTest` lo valida. Ningún test llama a modelos reales.
 - APK: `.\gradlew.bat :composeApp:assembleDebug` → `composeApp\build\outputs\apk\debug\composeApp-debug.apk`
 - Instalar en el teléfono: `adb install -r <apk>` y `adb reverse tcp:8080 tcp:8080` (la app usa `petpal.backendUrl` de `local.properties`; con teléfono USB = `http://localhost:8080`).
 - Backend: `& .\scripts\dev-server.ps1 -Brains openai -OpenAiModel <modelo>` (pide las claves ocultas; o `.\gradlew.bat :server:run` con las variables de [server/README.md](server/README.md)). Si falla un proveedor, el log muestra `Error del proveedor brain=... detalle=...`.

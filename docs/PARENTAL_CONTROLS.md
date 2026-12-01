@@ -291,7 +291,9 @@ experiencia en desarrollo infantil y por Legal antes de fijar la tabla.
   `age_band` del mismo archivo de preferencias, elegible en «Para padres» y enviada en cada
   `ChatRequest` por `PetController`. El aviso de privacidad de la pantalla dice ahora que solo se envía
   la franja de edad.
-- **Evaluación**: `scripts/eval-prompts-age.txt` (20 preguntas difíciles con lo esperado por franja) y
+- **Evaluación**: banco estructurado `evals/cases.jsonl` y auditoría con contradicciones propuestas en
+  [SAFETY_AUDIT.md](SAFETY_AUDIT.md) (1 de diciembre de 2026; la tabla de arriba no se ha cambiado). Antes:
+  `scripts/eval-prompts-age.txt` (hoy generado desde el banco; eran 20 preguntas difíciles con lo esperado por franja) y
   `.\scripts\eval-brain.ps1 -AgePrompts -AgeBand all`, que muestra las respuestas completas para
   revisarlas a mano (no decide solo si son aptas). No se ha ejecutado contra el modelo real.
 - **No incluido todavía**: `contentLevel` y el bloqueo de temas extra por los padres (lista cerrada,
