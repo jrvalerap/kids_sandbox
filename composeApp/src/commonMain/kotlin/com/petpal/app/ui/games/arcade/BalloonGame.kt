@@ -36,6 +36,7 @@ import com.petpal.app.resources.arcade_cheer_2
 import com.petpal.app.resources.arcade_cheer_3
 import com.petpal.app.resources.balloons_end_try
 import com.petpal.app.resources.balloons_end_won
+import org.jetbrains.compose.resources.getPluralString
 import com.petpal.app.resources.balloons_field
 import com.petpal.app.resources.balloons_start
 import com.petpal.app.resources.balloons_title
@@ -131,7 +132,7 @@ private fun BalloonMatch(
         if (!over) return@LaunchedEffect
         val won = g.outcome == GameOutcome.USER_WON
         playSound(if (won) GameSound.WIN else GameSound.CLAP)
-        val text = getString(if (won) Res.string.balloons_end_won else Res.string.balloons_end_try, g.score)
+        val text = getPluralString(if (won) Res.plurals.balloons_end_won else Res.plurals.balloons_end_try, g.score, g.score)
         message = text
         currentSay(text, VoiceStyle.NORMAL)
     }

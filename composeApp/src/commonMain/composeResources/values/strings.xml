@@ -129,7 +129,10 @@
     <string name="personality_dreamy">Dreams of stars and clouds</string>
     <string name="personality_musical">Loves songs and rhymes</string>
     <!-- Minijuegos visuales (docs/MINIGAMES.md) -->
-    <string name="arcade_score_description">%1$d points</string>
+    <plurals name="arcade_score_description">
+        <item quantity="one">%1$d point</item>
+        <item quantity="other">%1$d points</item>
+    </plurals>
     <string name="arcade_time_description">Time left</string>
     <string name="arcade_goal">Goal: %1$d</string>
     <string name="arcade_cheer_1">Great!</string>
@@ -146,15 +149,21 @@
     <string name="arcade_level_hard_hint">A real challenge!</string>
     <string name="arcade_level_chip">Level: %1$s</string>
     <string name="arcade_change_level">Change level</string>
-    <string name="hunt_avoid_cactus">But don't touch the cactus!</string>
+    <string name="hunt_avoid_cactus">Don't touch the cactus!</string>
     <string name="hunt_cactus">Ouch, the cactus is prickly!</string>
     <string name="math_question_spoken_minus">What is %1$d minus %2$d?</string>
     <string name="math_question_description_minus">%1$d minus %2$d equals what?</string>
     <string name="balloons_title">Pop the balloons</string>
     <string name="balloons_start">Pop the balloons!</string>
     <string name="balloons_field">Balloons go up. Tap them to pop them.</string>
-    <string name="balloons_end_won">%1$d balloons! You did it!</string>
-    <string name="balloons_end_try">%1$d balloons! Nice try!</string>
+    <plurals name="balloons_end_won">
+        <item quantity="one">%1$d balloon! You did it!</item>
+        <item quantity="other">%1$d balloons! You did it!</item>
+    </plurals>
+    <plurals name="balloons_end_try">
+        <item quantity="one">%1$d balloon! Nice try!</item>
+        <item quantity="other">%1$d balloons! Nice try!</item>
+    </plurals>
     <string name="math_title">Math balloons</string>
     <string name="math_start">Tap the balloon with the answer!</string>
     <string name="math_round">Round %1$d of %2$d</string>
@@ -171,8 +180,14 @@
     <string name="hunt_start">Catch the %1$s!</string>
     <string name="hunt_hole_empty">Hole %1$d</string>
     <string name="hunt_hole_busy">Hole %1$d: one is peeking out!</string>
-    <string name="hunt_end_won">%1$d caught! They all went home happy!</string>
-    <string name="hunt_end_try">%1$d caught! Nice try!</string>
+    <plurals name="hunt_end_won">
+        <item quantity="one">%1$d caught! It went home happy!</item>
+        <item quantity="other">%1$d caught! They all went home happy!</item>
+    </plurals>
+    <plurals name="hunt_end_try">
+        <item quantity="one">%1$d caught! Nice try!</item>
+        <item quantity="other">%1$d caught! Nice try!</item>
+    </plurals>
     <string name="hunt_prey_cats">mice and fish</string>
     <string name="hunt_prey_dogs">bones and balls</string>
     <string name="hunt_prey_birds">little worms</string>

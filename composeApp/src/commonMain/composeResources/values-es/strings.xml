@@ -129,7 +129,10 @@
     <string name="personality_dreamy">Sueña con estrellas y nubes</string>
     <string name="personality_musical">Le encantan las canciones y las rimas</string>
     <!-- Minijuegos visuales (docs/MINIGAMES.md) -->
-    <string name="arcade_score_description">%1$d puntos</string>
+    <plurals name="arcade_score_description">
+        <item quantity="one">%1$d punto</item>
+        <item quantity="other">%1$d puntos</item>
+    </plurals>
     <string name="arcade_time_description">Tiempo que queda</string>
     <string name="arcade_goal">Meta: %1$d</string>
     <string name="arcade_cheer_1">¡Muy bien!</string>
@@ -146,15 +149,21 @@
     <string name="arcade_level_hard_hint">¡Un reto de verdad!</string>
     <string name="arcade_level_chip">Nivel: %1$s</string>
     <string name="arcade_change_level">Cambiar nivel</string>
-    <string name="hunt_avoid_cactus">¡Pero no toques el cactus!</string>
+    <string name="hunt_avoid_cactus">¡No toques el cactus!</string>
     <string name="hunt_cactus">¡Ay, el cactus pincha!</string>
     <string name="math_question_spoken_minus">¿Cuánto es %1$d menos %2$d?</string>
     <string name="math_question_description_minus">%1$d menos %2$d es igual a…</string>
     <string name="balloons_title">Explotar globos</string>
     <string name="balloons_start">¡A explotar globos!</string>
     <string name="balloons_field">Los globos suben. Tócalos para explotarlos.</string>
-    <string name="balloons_end_won">¡%1$d globos! ¡Lo lograste!</string>
-    <string name="balloons_end_try">¡%1$d globos! ¡Buen intento!</string>
+    <plurals name="balloons_end_won">
+        <item quantity="one">¡%1$d globo! ¡Lo lograste!</item>
+        <item quantity="other">¡%1$d globos! ¡Lo lograste!</item>
+    </plurals>
+    <plurals name="balloons_end_try">
+        <item quantity="one">¡%1$d globo! ¡Buen intento!</item>
+        <item quantity="other">¡%1$d globos! ¡Buen intento!</item>
+    </plurals>
     <string name="math_title">Mates en globos</string>
     <string name="math_start">¡Toca el globo con la respuesta!</string>
     <string name="math_round">Ronda %1$d de %2$d</string>
@@ -171,8 +180,14 @@
     <string name="hunt_start">¡Atrapa los %1$s!</string>
     <string name="hunt_hole_empty">Agujero %1$d</string>
     <string name="hunt_hole_busy">Agujero %1$d: ¡hay uno asomado!</string>
-    <string name="hunt_end_won">¡%1$d atrapados! ¡Volvieron a casa felices!</string>
-    <string name="hunt_end_try">¡%1$d atrapados! ¡Buen intento!</string>
+    <plurals name="hunt_end_won">
+        <item quantity="one">¡%1$d atrapado! ¡Volvió a casa feliz!</item>
+        <item quantity="other">¡%1$d atrapados! ¡Volvieron a casa felices!</item>
+    </plurals>
+    <plurals name="hunt_end_try">
+        <item quantity="one">¡%1$d atrapado! ¡Buen intento!</item>
+        <item quantity="other">¡%1$d atrapados! ¡Buen intento!</item>
+    </plurals>
     <string name="hunt_prey_cats">ratoncitos y pececitos</string>
     <string name="hunt_prey_dogs">huesitos y pelotas</string>
     <string name="hunt_prey_birds">gusanitos</string>

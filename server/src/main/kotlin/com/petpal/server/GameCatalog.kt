@@ -55,7 +55,8 @@ object GameCatalog {
             aliases = listOf("mates en globos", "mates", "matematicas", "matemáticas", "math balloons", "math", "math game"),
             howToPlay = "rounds of small additions shown at the bottom (with dots to count); the answers float in balloons " +
                 "and the child taps the right one. A wrong tap is fine: they just try again. The child picks a level: " +
-                "easy = 5 sums up to 10, normal = sums up to 15 and some subtractions, hard = sums and subtractions up to 20.",
+                "easy = 5 sums up to 10, normal = sums up to 15 and some subtractions, hard = sums and subtractions up to 20. " +
+                "When you comment a normal or hard game, call them math problems (\"cuentas\" in Spanish), not just sums.",
             requestKeywords = listOf("mates", "matematicas", "sumas", "math", "sums"),
         )
         GameId.CRITTER_HUNT -> GameInfo(

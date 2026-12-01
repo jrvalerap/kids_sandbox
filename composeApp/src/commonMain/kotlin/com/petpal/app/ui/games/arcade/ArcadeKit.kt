@@ -54,6 +54,7 @@ import com.petpal.app.resources.arcade_change_level
 import com.petpal.app.resources.arcade_hurry
 import com.petpal.app.resources.arcade_last_seconds
 import com.petpal.app.resources.arcade_score_description
+import org.jetbrains.compose.resources.pluralStringResource
 import com.petpal.app.resources.arcade_time_description
 import com.petpal.app.resources.game_exit
 import com.petpal.app.resources.ttt_back_to_pet
@@ -153,7 +154,7 @@ fun ArcadeHud(
             // Bocadillo en píldora (como «Great! Keep popping!» en la maqueta).
             Text(
                 message, style = MaterialTheme.typography.titleMedium, color = c.ink,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp).weight(1f)
                     .background(bubbleColor, RoundedCornerShape(20.dp))
                     .border(1.dp, c.outline.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
@@ -191,7 +192,7 @@ private fun ScoreChip(chip: HudChip) {
 /** Chip de puntos con meta: «⭐ 9/15». */
 @Composable
 fun scoreChip(score: Int, goal: Int): HudChip =
-    HudChip("$score/$goal", stringResource(Res.string.arcade_score_description, score), bumpKey = score)
+    HudChip("$score/$goal", pluralStringResource(Res.plurals.arcade_score_description, score, score), bumpKey = score)
 
 @Composable
 private fun TimeBar(timeLeft: () -> Float) {

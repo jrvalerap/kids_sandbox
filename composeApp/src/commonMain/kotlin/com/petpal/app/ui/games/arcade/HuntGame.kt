@@ -49,6 +49,7 @@ import com.petpal.app.resources.hunt_avoid_cactus
 import com.petpal.app.resources.hunt_cactus
 import com.petpal.app.resources.hunt_end_try
 import com.petpal.app.resources.hunt_end_won
+import org.jetbrains.compose.resources.getPluralString
 import com.petpal.app.resources.hunt_hole_busy
 import com.petpal.app.resources.hunt_hole_empty
 import com.petpal.app.resources.hunt_prey_birds
@@ -166,7 +167,7 @@ private fun HuntMatch(
         if (!over) return@LaunchedEffect
         val won = game.outcome == GameOutcome.USER_WON
         playSound(if (won) GameSound.WIN else GameSound.CLAP)
-        val text = getString(if (won) Res.string.hunt_end_won else Res.string.hunt_end_try, game.score)
+        val text = getPluralString(if (won) Res.plurals.hunt_end_won else Res.plurals.hunt_end_try, game.score, game.score)
         message = text
         currentSay(text, VoiceStyle.NORMAL)
     }
