@@ -33,12 +33,12 @@ Dependencias del catálogo (`gradle/libs.versions.toml`) solo para Android/JVM, 
 | `SongPerformer` | `Ports.kt` | `MelodicSongPerformer` | Común (depende de TTS y música) |
 | `SpeechToText` | `Ports.kt` | `AndroidSpeechToText` (`SpeechRecognizer`) | **Solo Android** |
 | `TextToSpeech` | `Ports.kt` | `AndroidTextToSpeech` (motor nativo, voz y tono) | **Solo Android** |
-| `BackgroundMusic` | `Ports.kt` | `SynthBackgroundMusic` (`AudioTrack`) | **Solo Android** |
-| `GameSounds` | `shared/.../domain/GameSounds.kt` | `SynthGameSounds` (`AudioTrack`); existe `GameSounds.None` | **Solo Android** (hay respaldo mudo) |
-| `BackendSettings` | `shared/.../data/BackendSettings.kt` | `AndroidBackendSettings` (debug); `InMemoryBackendSettings` (común) | Común en release |
-| `SkinStore` | `shared/.../skins/PetSkins.kt` | `AndroidSkinStore` (SharedPreferences) | **Solo Android** |
-| `RecentWordsStore` | `LetterCakeWordBank.kt` | `AndroidRecentWordsStore` (SharedPreferences) | **Solo Android** |
-| `ThemeStore` | `composeApp/.../ui/PetTheme.kt` | `AndroidThemeStore` (SharedPreferences) | **Solo Android** |
+| `BackgroundMusic` | `Ports.kt` | `SynthBackgroundMusic` (común, `shared/audio`) sobre el puerto `PcmPlayer` → `AndroidPcmPlayer` (`AudioTrack`) | Síntesis común; reproductor **solo Android** |
+| `GameSounds` | `shared/.../domain/GameSounds.kt` | `SynthGameSounds` (común, `shared/audio`) sobre `PcmPlayer`; existe `GameSounds.None` | Síntesis común; reproductor **solo Android** |
+| `BackendSettings` | `shared/.../data/BackendSettings.kt` | `KeyValueBackendSettings` (debug) e `InMemoryBackendSettings` (release), elegidos por `createBackendSettings(AppBuildConfig)` | Común; almacén `KeyValueStore` **solo Android** |
+| `SkinStore` | `shared/.../skins/PetSkins.kt` | `KeyValueSkinStore` (común) sobre `KeyValueStore` | Común; almacén **solo Android** |
+| `RecentWordsStore` | `LetterCakeWordBank.kt` | `KeyValueRecentWordsStore` (común) sobre `KeyValueStore` | Común; almacén **solo Android** |
+| `ThemeStore` | `composeApp/.../ui/PetTheme.kt` | `KeyValueThemeStore` (común, `composeApp/commonMain`) sobre `KeyValueStore` | Común; almacén **solo Android** |
 | `LanguageSettings` | `composeApp/.../ui/AppLanguage.kt` | `AndroidLanguageSettings` (idioma por app) | **Solo Android** |
 
 Otras dependencias de plataforma que hoy resuelve `MainActivity.kt` y que hay que replicar en cada plataforma:
@@ -127,6 +127,23 @@ Requisitos de entorno: **un Mac con Xcode** (Kotlin/Native compila para iOS solo
 2. Con un Mac: targets, motor Darwin, `MainViewController`, `iosApp/` con adaptadores mínimos (`GameSounds.None`, `InMemoryBackendSettings`, entrada por texto) para ver la app arrancar.
 3. TTS, después STT, después audio y almacenamientos.
 4. Prueba con niños en iPhone; decidir escritorio o web según el uso real.
+
+## 7. Avances sin Mac
+
+Hecho el 1 de diciembre de 2026 (verificado con los tests JVM y la APK de Android; el sonido falta escucharlo en el teléfono):
+
+- [x] **Síntesis de audio en común** (`shared/src/commonMain/.../audio`): `MusicBoxSynth` (cajita de música) y `GameSoundSynth` (efectos) generan las muestras PCM con las mismas fórmulas, frecuencias y duraciones que antes; `SynthBackgroundMusic` y `SynthGameSounds` (comunes) las reproducen a través del puerto `PcmPlayer` (`playClip` para efectos, `openStream` para la música en bucle). En Android solo queda `AndroidPcmPlayer` (`AudioTrack`, mismos `AudioAttributes` y volúmenes). Tests en `SynthAudioTest` (longitudes, silencio al empezar y al terminar, sin recorte, determinismo con semilla, caché y bucle hasta `stop`).
+- [x] **Configuración de compilación común**: `AppBuildConfig(backendUrl, appToken, isDebug)` en `shared/data`, rellenada desde `BuildConfig` en `AppContainer` (único sitio que lee `BuildConfig`). `MainActivity` decide con `container.buildConfig.isDebug` la opción «Servidor» y el ajuste de voz por adb, igual que antes. `createBackendSettings` aplica en común la regla «servidor guardado solo en debug». `toString` oculta el token.
+- [x] **Almacenes pequeños en común**: puerto `KeyValueStore` (`shared/storage`) con los nombres de almacén en `StoreNames` (`petpal_pet`, `petpal_ui`, `petpal_games`, `petpal_server`: los mismos archivos de Android, así no se pierden las preferencias guardadas). Claves y formato (palabras separadas por salto de línea) en código común: `KeyValueSkinStore`, `KeyValueRecentWordsStore`, `KeyValueBackendSettings` y `KeyValueThemeStore`. En Android solo queda `AndroidKeyValueStore` (`SharedPreferences`). Tests en `KeyValueStoresTest`.
+
+Pendiente para el Mac (además de lo de la sección 3):
+
+- [ ] `IosPcmPlayer`: `AVAudioEngine` + `AVAudioPlayerNode` con `AVAudioPCMBuffer` (16 bits mono a 22 050 Hz, o convertido a `Float32`); `playClip` suspende hasta el final del búfer; `openStream` encola búferes y hace esperar a `write` cuando hay varios pendientes. Configurar `AVAudioSession` junto con el micrófono y la voz.
+- [ ] `IosKeyValueStore`: `NSUserDefaults(suiteName = name)` o claves con prefijo `name.`; `clear()` borra solo ese almacén.
+- [ ] `AppBuildConfig` en iOS: desde `Info.plist`/`xcconfig` o un archivo generado por Gradle a partir de `local.properties`; `isDebug` según la configuración de Xcode (Debug/Release).
+- [ ] Ámbitos de corrutinas del audio: la música necesita un despachador que admita llamadas bloqueantes (Android: `Dispatchers.IO`; iOS: `Dispatchers.IO` de Kotlin/Native o un hilo propio).
+- [ ] `LanguageSettings`, «reducir movimiento» y permiso de micrófono: siguen en `MainActivity`; son pocas líneas por plataforma y dependen de decisiones de iOS (sección 3.2), por eso no se abstrajeron aún.
+- [ ] Voz (`SpeechToText`, `TextToSpeech`), targets, motor Darwin, `MainViewController` y app Xcode: sin cambios (secciones 3.1 y 3.2).
 
 ## Referencias
 
