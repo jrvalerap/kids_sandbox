@@ -266,10 +266,9 @@ private fun LetterCakeBoard(
     Column(
         modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        // Todo centrado en vertical: en pantallas altas no quedan huecos enormes (feedback de Stitch).
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        // Cabecera: salir + título.
+        // Cabecera: salir + título. Fija arriba: al terminar el contenido es más corto y, si se
+        // centrara con el resto, la cabecera bajaría dejando una franja vacía encima.
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             if (outcome == null) {
                 OutlinedButton(
@@ -280,10 +279,17 @@ private fun LetterCakeBoard(
             }
             Text(
                 stringResource(Res.string.lc_title), style = MaterialTheme.typography.titleLarge, color = c.ink,
-                textAlign = TextAlign.End, modifier = Modifier.weight(1f),
+                textAlign = if (outcome == null) TextAlign.End else TextAlign.Center, modifier = Modifier.weight(1f),
             )
         }
 
+        // El resto, centrado en vertical en el espacio que queda: en pantallas altas no quedan
+        // huecos enormes (feedback de Stitch).
+        Column(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+        ) {
         // Mensaje de la mascota (acierto, «¡Ñam!» o resultado).
         Row(
             Modifier.fillMaxWidth()
@@ -365,6 +371,7 @@ private fun LetterCakeBoard(
                 enabled = !busy,
                 onLetter = ::onLetter,
             )
+        }
         }
     }
 }

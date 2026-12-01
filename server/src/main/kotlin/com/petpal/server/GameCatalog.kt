@@ -49,8 +49,10 @@ object GameCatalog {
             requestKeywords = listOf("explotar globos", "reventar globos", "pop the balloons", "balloon pop"),
         )
         GameId.MATH_BALLOONS -> GameInfo(
-            title = "math balloons",
-            aliases = listOf("mates", "matematicas", "matemáticas", "sumas", "juego de sumas", "math", "math game", "sums"),
+            title = "math balloons (\"mates en globos\" in Spanish)",
+            // "sumas" no va en los alias (el modelo lo decía como nombre: «sumas con globos»): solo en
+            // requestKeywords, así «juguemos a las sumas» sigue abriéndolo.
+            aliases = listOf("mates en globos", "mates", "matematicas", "matemáticas", "math balloons", "math", "math game"),
             howToPlay = "rounds of small additions shown at the bottom (with dots to count); the answers float in balloons " +
                 "and the child taps the right one. A wrong tap is fine: they just try again. The child picks a level: " +
                 "easy = 5 sums up to 10, normal = sums up to 15 and some subtractions, hard = sums and subtractions up to 20.",
