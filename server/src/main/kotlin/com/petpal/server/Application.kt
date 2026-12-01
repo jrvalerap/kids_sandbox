@@ -231,7 +231,8 @@ fun Application.module(
                             emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
                         }
                         // Filtro de salida sea cual sea el cerebro: cada frase se revisa antes de salir.
-                        .applyOutputSafety(safetyFilter, band, request.locale)
+                        // Con el contexto de juego (avisos y nombres de juegos recientes) para no cortar sus palabras.
+                        .applyOutputSafety(safetyFilter, band, request.locale, SafetyContext.of(request))
                         .collect { event ->
                             writeStringUtf8(PetJson.encodeToString(ChatEvent.serializer(), event) + "\n")
                             flush()
