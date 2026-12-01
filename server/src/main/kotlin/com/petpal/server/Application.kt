@@ -5,6 +5,9 @@ import com.petpal.protocol.ChatEvent
 import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.NDJSON_CONTENT_TYPE
 import com.petpal.protocol.PetJson
+import com.petpal.protocol.WORDS_PATH
+import com.petpal.protocol.WordsRequest
+import com.petpal.protocol.WordsResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
@@ -49,6 +52,7 @@ private val log = LoggerFactory.getLogger("com.petpal.server.Application")
 fun main() {
     val config = ServerConfig.fromEnv()
     val brain = BrainRouter(BrainFactory.build(config))
+    val words = WordService.build(config, brain.enabledBrains)
     log.info(
         "PetPal server en puerto {} (cerebros {}, devMode={}, trustProxy={})",
         config.port, brain.enabledBrains, config.devMode, config.trustProxy,
@@ -73,7 +77,7 @@ fun main() {
             responseWriteTimeoutSeconds = RESPONSE_WRITE_TIMEOUT_SECONDS
         },
     ) {
-        module(config, brain)
+        module(config, brain, words = words)
     }.start(wait = true)
 }
 
@@ -83,6 +87,9 @@ val WARM_UP_INTERVAL = 4.minutes
 /** Tiempo máximo para escribir una respuesta en streaming (Netty usa 10 s por defecto). */
 const val RESPONSE_WRITE_TIMEOUT_SECONDS = 300
 
+/** Tamaño máximo del cuerpo de una petición de palabras (locale, número y lista corta de palabras a evitar). */
+const val WORDS_MAX_BODY_BYTES = 4_096L
+
 /** Excepciones HTTP propias con mensaje seguro. */
 class HttpError(val status: HttpStatusCode, val code: String, val safeMessage: String) : RuntimeException(code)
 
@@ -90,6 +97,8 @@ fun Application.module(
     config: ServerConfig,
     brain: PetBrainService,
     rateLimiter: RateLimiter = RateLimiter(config.rateLimitPerMinute),
+    /** Palabras generadas por la IA para «Pastel de letras»; null = la ruta responde una lista vacía. */
+    words: WordService? = null,
 ) {
     install(ContentNegotiation) { json(PetJson) }
     install(CallLogging) {
@@ -120,6 +129,40 @@ fun Application.module(
             val brains = (brain as? BrainRouter)?.enabledBrains.orEmpty()
             call.respondText(
                 PetJson.encodeToString(HealthBody.serializer(), HealthBody("ok", brains)),
+                ContentType.Application.Json,
+            )
+        }
+
+        // Palabras nuevas para «Pastel de letras». Nunca falla hacia la app: ante cualquier problema,
+        // lista vacía (la app sigue con su lista local).
+        post(WORDS_PATH) {
+            val clientKey = ClientIp.resolve(
+                remoteHost = call.request.origin.remoteHost,
+                cfConnectingIp = call.request.headers[ClientIp.CF_CONNECTING_IP],
+                forwardedFor = call.request.headers[HttpHeaders.XForwardedFor],
+                trustProxy = config.trustProxy,
+            )
+            if (!rateLimiter.tryAcquire(clientKey)) {
+                throw HttpError(HttpStatusCode.TooManyRequests, "rate_limited", "Too many requests. Please wait a moment.")
+            }
+            if (!call.hasValidToken(config.appToken)) {
+                throw HttpError(HttpStatusCode.Unauthorized, "unauthorized", "Unauthorized.")
+            }
+            val contentLength = call.request.headers[HttpHeaders.ContentLength]?.toLongOrNull()
+            if (contentLength != null && contentLength > WORDS_MAX_BODY_BYTES) {
+                throw HttpError(HttpStatusCode.PayloadTooLarge, "payload_too_large", "Request too large.")
+            }
+            val request = call.receive<WordsRequest>()
+            val result = try {
+                words?.words(request).orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.info("words outcome=error type={}", e.javaClass.simpleName)
+                emptyList()
+            }
+            call.respondText(
+                PetJson.encodeToString(WordsResponse.serializer(), WordsResponse(result)),
                 ContentType.Application.Json,
             )
         }

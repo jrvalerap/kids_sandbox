@@ -153,6 +153,7 @@ fun PetApp(
                     }
                     GameId.LETTER_CAKE -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                         LetterCakeGame(
+                            words = viewModel.letterCakeWords,
                             skin = skins.selected,
                             phase = state.phase,
                             say = { text, style -> viewModel.sayInGame(text, style) },

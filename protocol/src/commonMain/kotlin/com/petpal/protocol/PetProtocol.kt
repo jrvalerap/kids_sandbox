@@ -136,3 +136,25 @@ sealed interface ChatEvent {
     @Serializable @SerialName("error")
     data class Error(val code: String, val userMessage: String) : ChatEvent
 }
+
+// ---------- Palabras para «Pastel de letras» (opcional: la app tiene su lista local de respaldo) ----------
+
+/** Ruta para pedir palabras nuevas generadas por la IA (respuesta JSON normal, no stream). */
+const val WORDS_PATH = "/v1/words"
+
+@Serializable
+data class WordsRequest(
+    /** Idioma BCP-47 de las palabras ("es-ES", "en-US"). */
+    val locale: String = "es-ES",
+    /** Cuántas palabras se piden (el servidor lo limita). */
+    val count: Int = 10,
+    /** Palabras ya jugadas que no deben repetirse. */
+    val avoid: List<String> = emptyList(),
+)
+
+/** Una palabra del juego: texto en minúsculas, emoji de pista y categoría ya traducida. */
+@Serializable
+data class GameWord(val text: String, val emoji: String, val category: String)
+
+@Serializable
+data class WordsResponse(val words: List<GameWord> = emptyList())
