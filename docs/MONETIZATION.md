@@ -108,10 +108,28 @@ Pasos:
 
 1. **Volumen**: contar líneas `chat` y `words` por día en una ventana de pruebas (p. ej., 2 semanas). Calcular la distribución de `turns` e `iterations` (media, p50, p95).
 2. **Coste por petición (calibración)**: dividir lo facturado por cada proveedor en su panel para esa misma ventana entre el número de peticiones de ese `brain` en los logs. Resultado: `c_chat` y `c_words` medios reales, sin suponer precios.
-3. **Mejor aún (recomendado, Fase 0)**: añadir al log las cifras de uso que devuelven las respuestas de los SDK (tokens de entrada, de caché y de salida) para obtener `T_in`, `T_cache`, `T_out` por petición y modelar cómo crecen con `turns`.
+3. **Tokens por petición (hecho, Fase 0)**: ver 3.5. Con `T_in`, `T_cache` y `T_out` reales se modela cómo crecen con `turns` y se calcula `c_tipo` con los precios oficiales del día.
 4. **Niños activos**: hoy no hay identificador por instalación (el rate limit va por IP), así que `R_tipo` por niño **no se puede medir**. Con la autenticación por instalación de la Fase 0 se podrá contar instalaciones activas con un identificador seudónimo y rotado (revisar con Legal).
 5. **Capacidad de hosting**: con la ley de Little, concurrencia ≈ peticiones por segundo en hora punta × `latencyMs` medio / 1000; sirve para dimensionar instancias y conexiones de streaming.
 6. **Cupo gratis**: fijar el límite diario gratuito para que `Coste_IA_niño_mes` del tramo gratis quede por debajo del presupuesto de adquisición que defina Finanzas.
+
+### 3.5 Medición de tokens en el servidor
+
+Cada petición al proveedor deja una línea (nunca contenido, palabras, prompts ni el nombre del niño):
+
+```
+usage brain=<b> model=<m> kind=<chat|words|warmup> outcome=<o> calls=<k> inTokens=<n> cacheReadTokens=<n> cacheWriteTokens=<n> outTokens=<n> reasoningTokens=<n> latencyMs=<ms>
+```
+
+- `calls` = llamadas al modelo de la petición (iteraciones de herramientas); los tokens ya vienen sumados.
+- `na` = el proveedor no informó ese dato (p. ej., `cacheWriteTokens` en OpenAI o un servidor local que no devuelve uso).
+- `warmup` solo existe con el cerebro `local` (los proveedores en la nube no se precalientan).
+- Correspondencia con la fórmula de 3.3: `T_in = inTokens` (entrada a precio normal, ya sin la caché), `T_cache = cacheReadTokens`, `T_out = outTokens` (incluye `reasoningTokens`, que no se suma aparte). En Claude, `cacheWriteTokens` se factura con su propio precio de escritura en caché: sumar `cacheWriteTokens × p_cache_escritura` dentro de `c_tipo`.
+- Origen de cada cifra: OpenAI (Chat Completions) `usage.prompt_tokens − prompt_tokens_details.cached_tokens`, `cached_tokens`, `completion_tokens`, `completion_tokens_details.reasoning_tokens` (en streaming se pide con `stream_options.include_usage` y llega en el último fragmento). Claude (Messages) `usage.input_tokens`, `cache_read_input_tokens`, `cache_creation_input_tokens`, `output_tokens` (en streaming, `message_start` más `message_delta`, combinados por `MessageAccumulator`).
+
+Agregado diario en memoria (UTC, últimos 7 días, se pierde al reiniciar): `GET /v1/usage` con `Authorization: Bearer <APP_TOKEN>` devuelve, por día, cerebro, modelo y tipo, `requests`, `failed`, `calls`, `unknownUsage` y la suma de cada tipo de token; sin datos por usuario ni IP. Para series largas, usar los logs.
+
+Cálculo: `c_tipo = Σ(inTokens × p_in + cacheReadTokens × p_cache + outTokens × p_out) / peticiones`, por `brain` y `model`, con los precios oficiales del día (validados por Finanzas). `f_respaldo` sale de las líneas `Cerebro ... falló` o de las peticiones con `outcome` distinto de `ok`.
 
 ## 4. Análisis de brechas respecto a hoy
 

@@ -216,6 +216,8 @@ object WordFilter {
 class OpenAiWordSource(
     private val model: String,
     private val reasoningEffort: String?,
+    private val brainName: String = ServerConfig.BRAIN_OPENAI,
+    private val usageMeter: UsageMeter = UsageMeter.shared,
     clientProvider: () -> OpenAIClient = { OpenAIOkHttpClient.fromEnv() },
 ) : WordSource {
     private val client: OpenAIClient by lazy(clientProvider)
@@ -228,7 +230,11 @@ class OpenAiWordSource(
             .addSystemMessage(WordPrompt.system(language))
             .addUserMessage(WordPrompt.user(count, avoid))
             .build()
-        return client.chat().completions().create(params).choices().firstOrNull()?.message()?.content()?.getOrNull()
+        return metered(usageMeter, brainName, model) {
+            val completion = client.chat().completions().create(params)
+            TokenUsage.fromOpenAi(completion.usage().getOrNull()) to
+                completion.choices().firstOrNull()?.message()?.content()?.getOrNull()
+        }
     }
 
     private companion object { const val MAX_TOKENS = 1500L }
@@ -237,6 +243,7 @@ class OpenAiWordSource(
 /** Palabras con Claude (Messages API, sin streaming). */
 class ClaudeWordSource(
     private val model: String,
+    private val usageMeter: UsageMeter = UsageMeter.shared,
     clientProvider: () -> AnthropicClient = { AnthropicOkHttpClient.fromEnv() },
 ) : WordSource {
     private val client: AnthropicClient by lazy(clientProvider)
@@ -248,8 +255,34 @@ class ClaudeWordSource(
             .system(WordPrompt.system(language))
             .addUserMessage(WordPrompt.user(count, avoid))
             .build()
-        return client.messages().create(params).content().mapNotNull { it.text().getOrNull()?.text() }.joinToString("")
+        return metered(usageMeter, ServerConfig.BRAIN_CLAUDE, model) {
+            val message = client.messages().create(params)
+            TokenUsage.fromClaude(message.usage()) to message.content().mapNotNull { it.text().getOrNull()?.text() }.joinToString("")
+        }
     }
 
     private companion object { const val MAX_TOKENS = 1500L }
+}
+
+/**
+ * Ejecuta una llamada de palabras y registra su consumo (kind=words). El resultado de negocio
+ * (palabras propuestas y aceptadas) lo registra [WordService] en su propia línea, sin las palabras.
+ */
+internal inline fun metered(
+    meter: UsageMeter,
+    brain: String,
+    model: String,
+    call: () -> Pair<TokenUsage, String?>,
+): String? {
+    val started = System.nanoTime()
+    var usage = TokenUsage.NONE
+    var outcome = "error"
+    try {
+        val (u, text) = call()
+        usage = u
+        outcome = "ok"
+        return text
+    } finally {
+        meter.record(brain, model, UsageMeter.KIND_WORDS, outcome, (System.nanoTime() - started) / 1_000_000, usage)
+    }
 }

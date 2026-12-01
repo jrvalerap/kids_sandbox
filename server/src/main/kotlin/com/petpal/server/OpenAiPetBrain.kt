@@ -13,6 +13,7 @@ import com.openai.models.ReasoningEffort
 import com.openai.models.chat.completions.ChatCompletion
 import com.openai.models.chat.completions.ChatCompletionCreateParams
 import com.openai.models.chat.completions.ChatCompletionFunctionTool
+import com.openai.models.chat.completions.ChatCompletionStreamOptions
 import com.openai.models.chat.completions.ChatCompletionToolMessageParam
 import com.petpal.protocol.ChatEvent
 import com.petpal.protocol.ChatRequest
@@ -47,6 +48,8 @@ class OpenAiPetBrain(
     private val smallModelTweaks: Boolean = false,
     /** Idioma con el que se precalienta la persona (debe coincidir con el de los usuarios para aprovechar la caché). */
     private val warmUpLocale: String = "es-ES",
+    /** Medidor de tokens (log `usage` y agregado de `/v1/usage`). */
+    private val usageMeter: UsageMeter = UsageMeter.shared,
     clientProvider: () -> OpenAIClient = { OpenAIOkHttpClient.fromEnv() },
 ) : PetBrainService {
 
@@ -58,8 +61,11 @@ class OpenAiPetBrain(
         val texts = ServerTexts.forLocale(request.locale)
         var iterations = 0
         var outcome = "ok"
+        var usage = TokenUsage.NONE
         try {
+            // include_usage: el último fragmento del stream trae el consumo de tokens (sin opciones, no llega).
             val params = buildParams(request).toBuilder()
+                .streamOptions(ChatCompletionStreamOptions.builder().includeUsage(true).build())
             var usedTool = false
             while (true) {
                 iterations++
@@ -67,6 +73,7 @@ class OpenAiPetBrain(
                 client.chat().completions().createStreaming(params.build()).use { stream ->
                     for (chunk in stream.stream().iterator()) {
                         accumulator.accumulate(chunk)
+                        chunk.usage().getOrNull()?.let { usage += TokenUsage.fromOpenAi(it) }
                         for (choice in chunk.choices()) {
                             val text = choice.delta().content().getOrNull()
                             val clean = if (smallModelTweaks) text?.replace(QUOTES, "") else text
@@ -134,6 +141,7 @@ class OpenAiPetBrain(
             // Solo metadatos: nunca contenido de la conversación.
             val ms = (System.nanoTime() - started) / 1_000_000
             log.info("chat brain={} turns={} iterations={} outcome={} latencyMs={}", brainName, request.history.size, iterations, outcome, ms)
+            usageMeter.record(brainName, model, UsageMeter.KIND_CHAT, outcome, ms, usage, calls = iterations)
         }
     }.flowOn(Dispatchers.IO)
 
@@ -150,12 +158,19 @@ class OpenAiPetBrain(
         // continúa exactamente el anterior).
         if (System.currentTimeMillis() - lastUseMillis < WARM_UP_IDLE_MILLIS) return
         val started = System.nanoTime()
-        withContext(Dispatchers.IO) {
-            // SOLO la persona (sin mensaje de usuario): cualquier primera pregunta real la continúa
-            // y reutiliza la caché. Medido: lectura del prompt 8–9 s → 0,8 s.
-            val params = buildParams(ChatRequest(history = emptyList(), locale = warmUpLocale))
-                .toBuilder().maxCompletionTokens(1L).build()
-            client.chat().completions().create(params)
+        var usage = TokenUsage.NONE
+        var outcome = "error"
+        try {
+            usage = withContext(Dispatchers.IO) {
+                // SOLO la persona (sin mensaje de usuario): cualquier primera pregunta real la continúa
+                // y reutiliza la caché. Medido: lectura del prompt 8–9 s → 0,8 s.
+                val params = buildParams(ChatRequest(history = emptyList(), locale = warmUpLocale))
+                    .toBuilder().maxCompletionTokens(1L).build()
+                TokenUsage.fromOpenAi(client.chat().completions().create(params).usage().getOrNull())
+            }
+            outcome = "ok"
+        } finally {
+            usageMeter.record(brainName, model, UsageMeter.KIND_WARMUP, outcome, (System.nanoTime() - started) / 1_000_000, usage)
         }
         log.info("brain={} precalentado en {} ms", brainName, (System.nanoTime() - started) / 1_000_000)
     }
