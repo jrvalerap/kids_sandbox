@@ -46,3 +46,18 @@ fun scoreOutcome(score: Int, goal: Int): GameOutcome = if (score >= goal) GameOu
 
 /** Efecto visual de un acierto (explosión, confeti) en la posición del campo donde ocurrió. */
 data class HitFx(val x: Float, val y: Float, val colorIndex: Int, val atMs: Long)
+
+/**
+ * Nivel de dificultad que elige el niño antes de jugar. FÁCIL es el ritmo original (4–5 años);
+ * NORMAL y DIFÍCIL aceleran, encogen los objetivos, suben la meta y añaden trampas o restas.
+ * [wireName] viaja en el evento a la IA (` level=<n>`) para que la mascota lo comente.
+ */
+enum class ArcadeLevel(val wireName: String) {
+    EASY("easy"),
+    NORMAL("normal"),
+    HARD("hard");
+
+    companion object {
+        fun fromName(name: String?): ArcadeLevel? = entries.firstOrNull { it.name == name }
+    }
+}

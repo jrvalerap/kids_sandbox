@@ -50,6 +50,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.petpal.app.resources.Res
+import com.petpal.app.resources.arcade_change_level
+import com.petpal.app.resources.arcade_hurry
+import com.petpal.app.resources.arcade_last_seconds
 import com.petpal.app.resources.arcade_score_description
 import com.petpal.app.resources.arcade_time_description
 import com.petpal.app.resources.game_exit
@@ -110,7 +113,7 @@ fun ArcadeHud(
     phase: PetPhase,
     emotion: Emotion,
     message: String,
-    chip: HudChip,
+    chip: HudChip?,
     onExit: (() -> Unit)?,
     timeLeft: (() -> Float)?,
     modifier: Modifier = Modifier,
@@ -127,11 +130,12 @@ fun ArcadeHud(
                 ) { Text("← " + stringResource(Res.string.game_exit), color = c.ink, style = MaterialTheme.typography.labelMedium) }
             }
             Text(
-                title, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 1,
+                // Hasta 2 líneas: «Explotar globos» no cabía en una junto a «Salir» y el chip.
+                title, style = MaterialTheme.typography.titleMedium, color = c.ink, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
             )
-            ScoreChip(chip)
+            if (chip != null) ScoreChip(chip)
         }
         if (timeLeft != null) TimeBar(timeLeft)
         Row(
@@ -212,6 +216,8 @@ fun ArcadeResult(
     onPlayAgain: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Si no es null, botón «Cambiar nivel» (vuelve a elegir dificultad). */
+    onChangeLevel: (() -> Unit)? = null,
 ) {
     val c = PetColors
     val pop = remember { Animatable(0.6f) }
@@ -232,6 +238,14 @@ fun ArcadeResult(
             shape = RoundedCornerShape(32.dp),
             colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),
         ) { Text("↻  " + stringResource(Res.string.ttt_play_again), style = MaterialTheme.typography.labelLarge) }
+        if (onChangeLevel != null) {
+            OutlinedButton(
+                onClick = onChangeLevel,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                shape = RoundedCornerShape(28.dp),
+                border = BorderStroke(1.5.dp, c.outline),
+            ) { Text("⭐  " + stringResource(Res.string.arcade_change_level), color = c.ink, style = MaterialTheme.typography.labelLarge) }
+        }
         OutlinedButton(
             onClick = onBack,
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -350,3 +364,7 @@ fun DrawScope.drawConfetti(progress: Float, colors: List<Color>, pieces: Int = 3
         }
     }
 }
+
+/** Frase de los últimos segundos: «¡Ya casi!» si va cerca de la meta (≥ 60 %), si no «¡Rápido!». */
+fun lastSecondsText(score: Int, goal: Int): org.jetbrains.compose.resources.StringResource =
+    if (score * 10 >= goal * 6) Res.string.arcade_last_seconds else Res.string.arcade_hurry

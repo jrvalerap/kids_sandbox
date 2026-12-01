@@ -15,7 +15,7 @@ data class Balloon(
     val sway: Float,
 )
 
-/** Reglas de la partida de globos. Por defecto: 45 s, meta de 15 globos. */
+/** Reglas de la partida de globos. Por defecto (nivel fácil): 45 s, meta de 15 globos. */
 data class BalloonRules(
     val durationMs: Long = 45_000,
     val goal: Int = 15,
@@ -26,7 +26,22 @@ data class BalloonRules(
     val speedEnd: Float = 0.27f,
     val radius: Float = 0.11f,
     val colors: Int = 5,
-)
+) {
+    companion object {
+        /** Más globos, más rápidos y más pequeños en cada nivel; la meta sube con ellos. */
+        fun forLevel(level: ArcadeLevel): BalloonRules = when (level) {
+            ArcadeLevel.EASY -> BalloonRules()
+            ArcadeLevel.NORMAL -> BalloonRules(
+                goal = 22, maxBalloons = 8, spawnStartMs = 800, spawnEndMs = 450,
+                speedStart = 0.22f, speedEnd = 0.37f, radius = 0.095f,
+            )
+            ArcadeLevel.HARD -> BalloonRules(
+                goal = 30, maxBalloons = 9, spawnStartMs = 650, spawnEndMs = 330,
+                speedStart = 0.30f, speedEnd = 0.50f, radius = 0.08f, colors = 6,
+            )
+        }
+    }
+}
 
 data class BalloonPopState(
     val rules: BalloonRules = BalloonRules(),

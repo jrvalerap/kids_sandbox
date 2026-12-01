@@ -34,7 +34,6 @@ import com.petpal.app.resources.Res
 import com.petpal.app.resources.arcade_cheer_1
 import com.petpal.app.resources.arcade_cheer_2
 import com.petpal.app.resources.arcade_cheer_3
-import com.petpal.app.resources.arcade_last_seconds
 import com.petpal.app.resources.balloons_end_try
 import com.petpal.app.resources.balloons_end_won
 import com.petpal.app.resources.balloons_field
@@ -46,6 +45,7 @@ import com.petpal.shared.domain.GameOutcome
 import com.petpal.shared.domain.GameSound
 import com.petpal.shared.domain.PetPhase
 import com.petpal.shared.domain.VoiceStyle
+import com.petpal.shared.games.arcade.ArcadeLevel
 import com.petpal.shared.games.arcade.BalloonPop
 import com.petpal.shared.games.arcade.BalloonPopState
 import com.petpal.shared.games.arcade.BalloonRules
@@ -62,26 +62,31 @@ import kotlin.math.sin
 @Composable
 fun BalloonGame(
     skin: PetSkin?,
+    level: ArcadeLevel,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var matchKey by remember { mutableIntStateOf(0) }
+    val rules = remember(level) { BalloonRules.forLevel(level) }
     key(matchKey) {
-        BalloonMatch(skin, phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, modifier)
+        BalloonMatch(skin, rules, phase, say, playSound, onFinished, onPlayAgain = { matchKey++ }, onChangeLevel, modifier)
     }
 }
 
 @Composable
 private fun BalloonMatch(
     skin: PetSkin?,
+    rules: BalloonRules,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
     playSound: (GameSound) -> Unit,
     onFinished: (GameOutcome, Int?) -> Unit,
     onPlayAgain: () -> Unit,
+    onChangeLevel: () -> Unit,
     modifier: Modifier,
 ) {
     val c = PetColors
@@ -115,7 +120,8 @@ private fun BalloonMatch(
     }
     LaunchedEffect(lastSeconds) {
         if (lastSeconds) {
-            val text = getString(Res.string.arcade_last_seconds)
+            // «¡Ya casi!» solo si de verdad va cerca de la meta; si no, «¡Rápido!».
+            val text = getString(lastSecondsText(score, rules.goal))
             message = text
             currentSay(text, VoiceStyle.NORMAL)
         }
@@ -151,7 +157,7 @@ private fun BalloonMatch(
             phase = phase,
             emotion = emotion,
             message = message,
-            chip = scoreChip(score, BalloonRules().goal),
+            chip = scoreChip(score, rules.goal),
             onExit = if (over) null else ({ onFinished(GameOutcome.ABANDONED, null) }),
             timeLeft = { game?.timeLeftFraction ?: 1f },
         )
@@ -163,7 +169,7 @@ private fun BalloonMatch(
                     .border(1.5.dp, c.outline.copy(alpha = 0.4f), RoundedCornerShape(28.dp))
                     .semantics { contentDescription = fieldDescription }
                     .onSizeChanged { size ->
-                        if (game == null && size.width > 0) game = BalloonPop.newGame(size.height.toFloat() / size.width)
+                        if (game == null && size.width > 0) game = BalloonPop.newGame(size.height.toFloat() / size.width, rules)
                     }
                     .pointerInput(Unit) {
                         // Cada dedo que toca cuenta (varios niños o varios dedos a la vez).
@@ -209,6 +215,7 @@ private fun BalloonMatch(
                     message = message,
                     petName = petName,
                     onPlayAgain = onPlayAgain,
+                    onChangeLevel = onChangeLevel,
                     onBack = { onFinished(g?.outcome ?: GameOutcome.DRAW, g?.score) },
                     modifier = Modifier.align(Alignment.Center).padding(12.dp),
                 )

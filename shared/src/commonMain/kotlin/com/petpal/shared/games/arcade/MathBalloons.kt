@@ -3,9 +3,9 @@ package com.petpal.shared.games.arcade
 import com.petpal.shared.domain.GameOutcome
 import kotlin.random.Random
 
-/** Suma pequeña «a + b». */
-data class SumQuestion(val a: Int, val b: Int) {
-    val answer: Int get() = a + b
+/** Cuenta pequeña «a + b» o, si [minus], «a − b» (nunca negativa). */
+data class SumQuestion(val a: Int, val b: Int, val minus: Boolean = false) {
+    val answer: Int get() = if (minus) a - b else a + b
 }
 
 /** Una ronda: la pregunta, las respuestas en globos y los globos ya tocados por error. */
@@ -16,6 +16,7 @@ data class MathRound(
     val solved: Boolean = false,
 )
 
+/** Reglas de «Mates en globos». Por defecto (nivel fácil): 5 sumas hasta 10 con 3 globos. */
 data class MathRules(
     val rounds: Int = 5,
     /** Las primeras rondas usan sumandos de 1 a [easyMax]; las siguientes, sumas hasta [maxSum]. */
@@ -23,7 +24,20 @@ data class MathRules(
     val easyMax: Int = 3,
     val maxSum: Int = 10,
     val options: Int = 3,
-)
+    /** Probabilidad de que una ronda (fuera de las fáciles) sea una resta. */
+    val minusChance: Float = 0f,
+    /** Se dibujan puntitos para contar solo en números hasta este valor (0 = nunca). */
+    val dotsUpTo: Int = 10,
+) {
+    companion object {
+        /** Normal: sumas hasta 15 y alguna resta, 4 globos. Difícil: sumas y restas hasta 20, sin puntitos. */
+        fun forLevel(level: ArcadeLevel): MathRules = when (level) {
+            ArcadeLevel.EASY -> MathRules()
+            ArcadeLevel.NORMAL -> MathRules(rounds = 6, easyRounds = 1, easyMax = 5, maxSum = 15, options = 4, minusChance = 0.35f)
+            ArcadeLevel.HARD -> MathRules(rounds = 8, easyRounds = 0, maxSum = 20, options = 4, minusChance = 0.5f, dotsUpTo = 0)
+        }
+    }
+}
 
 enum class AnswerResult { CORRECT, WRONG, IGNORED }
 
@@ -74,6 +88,10 @@ object MathBalloons {
         do {
             question = if (index < rules.easyRounds) {
                 SumQuestion(random.nextInt(1, rules.easyMax + 1), random.nextInt(1, rules.easyMax + 1))
+            } else if (rules.minusChance > 0f && random.nextFloat() < rules.minusChance) {
+                // Resta: a entre 3 y maxSum, b entre 1 y a - 1 (el resultado nunca es 0 ni negativo).
+                val a = random.nextInt(3, rules.maxSum + 1)
+                SumQuestion(a, random.nextInt(1, a), minus = true)
             } else {
                 val a = random.nextInt(1, rules.maxSum)
                 SumQuestion(a, random.nextInt(1, rules.maxSum - a + 1))

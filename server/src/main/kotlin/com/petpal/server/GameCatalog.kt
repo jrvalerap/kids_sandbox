@@ -44,14 +44,16 @@ object GameCatalog {
             title = "pop the balloons",
             aliases = listOf("globos", "explotar globos", "reventar globos", "balloons", "pop the balloons"),
             howToPlay = "balloons float up for 45 seconds and the child taps them to pop them; pop 15 to reach the goal. " +
+                "First the child picks a level (easy, normal, hard): harder levels have faster, smaller balloons and a higher goal. " +
                 "You cheer from the top of the screen.",
             requestKeywords = listOf("explotar globos", "reventar globos", "pop the balloons", "balloon pop"),
         )
         GameId.MATH_BALLOONS -> GameInfo(
             title = "math balloons",
             aliases = listOf("mates", "matematicas", "matemáticas", "sumas", "juego de sumas", "math", "math game", "sums"),
-            howToPlay = "5 rounds of small additions shown at the bottom (with dots to count); the answers float in balloons " +
-                "and the child taps the right one. A wrong tap is fine: they just try again.",
+            howToPlay = "rounds of small additions shown at the bottom (with dots to count); the answers float in balloons " +
+                "and the child taps the right one. A wrong tap is fine: they just try again. The child picks a level: " +
+                "easy = 5 sums up to 10, normal = sums up to 15 and some subtractions, hard = sums and subtractions up to 20.",
             requestKeywords = listOf("mates", "matematicas", "sumas", "math", "sums"),
         )
         GameId.CRITTER_HUNT -> GameInfo(
@@ -59,7 +61,8 @@ object GameCatalog {
             aliases = listOf("atrapa bichitos", "atrapar bichitos", "cazar", "cazar ratoncitos", "catch the critters", "whack"),
             howToPlay = "for 40 seconds little critters peek out of holes and hide again; the child taps them to catch them. " +
                 "What appears depends on the pet's family (a cat catches mice and fish, a dog bones and balls). " +
-                "Caught critters get a heart and go home: it is a gentle game of tag, never hurting anyone.",
+                "Caught critters get a heart and go home: it is a gentle game of tag, never hurting anyone. " +
+                "The child picks a level; on normal and hard a cactus sometimes peeks out and touching it takes a point.",
             requestKeywords = listOf("bichitos", "cazar", "critter"),
         )
         GameId.LETTER_CAKE -> GameInfo(
