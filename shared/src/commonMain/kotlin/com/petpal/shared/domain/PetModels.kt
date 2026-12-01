@@ -25,6 +25,12 @@ data class PetConfig(
     val locale: String = "en-US",
     /** Turnos que se envían al backend. Limita coste, latencia y exposición de datos. */
     val maxHistoryTurns: Int = 20,
+    /**
+     * Largo máximo de una respuesta de la mascota guardada en el historial (cuentos, letras de
+     * canciones). Coincide con el límite por turno del servidor: uno antiguo rechaza la petición
+     * entera si un turno lo supera.
+     */
+    val maxPetTurnChars: Int = 1000,
 )
 
 /** Resultado de una partida, que la app comunica a la mascota para que comente. */

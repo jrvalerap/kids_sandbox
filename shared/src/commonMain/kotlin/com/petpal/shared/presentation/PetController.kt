@@ -235,7 +235,7 @@ class PetController(
         } finally {
             // También si el niño interrumpe («Me toca»): lo ya dicho o cantado queda en el historial.
             // Si no, la IA vería su petición sin respuesta (p. ej. «cántame algo») y la repetiría.
-            val replyText = reply.toString().trim()
+            val replyText = reply.toString().trim().take(config.maxPetTurnChars)
             val newHistory = when {
                 replyText.isNotEmpty() -> trimHistory(history + ChatTurn(Role.PET, replyText))
                 // Turno fallido o interrumpido antes de decir nada: se descarta el intercambio incompleto.

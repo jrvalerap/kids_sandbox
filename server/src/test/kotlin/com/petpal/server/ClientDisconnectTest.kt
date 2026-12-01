@@ -36,6 +36,11 @@ class ClientDisconnectTest {
                 delay(20)
                 out(ChatEvent.TextDelta("un dragón "))
             }
+            // Sigue escribiendo hasta que el corte se note (el test lo cancela al parar el servidor).
+            repeat(1000) {
+                delay(20)
+                out(ChatEvent.TextDelta("y colorín "))
+            }
             out(ChatEvent.Done)
         }
     }
@@ -68,8 +73,13 @@ class ClientDisconnectTest {
                 }
                 assertTrue(seen.contains("200"), "La respuesta debía empezar con 200: $seen")
             }
-            // Da tiempo a que el servidor intente seguir escribiendo y note el corte.
-            Thread.sleep(1500)
+            // Da tiempo a que el servidor intente seguir escribiendo y note el corte (hasta 10 s:
+            // en una máquina ocupada, p. ej. compilando a la vez, tarda más).
+            val deadline = System.currentTimeMillis() + 10_000
+            while (System.currentTimeMillis() < deadline && logs.list.none { it.formattedMessage.contains("cerró la conexión") }) {
+                Thread.sleep(100)
+            }
+            Thread.sleep(300) // por si el ERROR llega justo después
             val errors = logs.list.filter { it.level == Level.ERROR }
             assertTrue(errors.isEmpty(), "No debe haber ERROR al cortar la app: ${errors.map { it.formattedMessage }}")
             assertTrue(

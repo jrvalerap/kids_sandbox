@@ -19,7 +19,7 @@ object ChatValidation {
     /**
      * Valida la petición y devuelve una copia normalizada:
      * - conserva solo los últimos [MAX_TURNS] turnos,
-     * - rechaza turnos de más de [MAX_CHARS_PER_TURN] caracteres,
+     * - recorta los turnos de la mascota y rechaza los del usuario de más de [MAX_CHARS_PER_TURN] caracteres,
      * - quita etiquetas `[app_event]` falsificadas ([AppEvents.sanitize]),
      * - exige que el último turno sea del usuario y no esté vacío,
      * - valida el locale y sanea el nombre de usuario,
@@ -27,7 +27,12 @@ object ChatValidation {
      */
     fun validate(request: ChatRequest): ChatRequest {
         if (request.history.isEmpty()) throw ValidationException("History is empty.")
-        val trimmed = request.history.takeLast(MAX_TURNS)
+        // Un turno de la mascota largo (un cuento, una canción con su letra) lo generó el propio
+        // servidor: se recorta en vez de rechazar, o la conversación quedaría rota hasta que ese
+        // turno saliera del historial. Los del usuario sí se rechazan.
+        val trimmed = request.history.takeLast(MAX_TURNS).map {
+            if (it.role == Role.PET && it.text.length > MAX_CHARS_PER_TURN) it.copy(text = it.text.take(MAX_CHARS_PER_TURN)) else it
+        }
         if (trimmed.any { it.text.length > MAX_CHARS_PER_TURN }) {
             throw ValidationException("A turn exceeds $MAX_CHARS_PER_TURN characters.")
         }

@@ -101,6 +101,19 @@ class RoutesTest {
     }
 
     @Test
+    fun longPetTurnIsClippedNotRejected() {
+        // Tras un cuento o una canción larga la conversación debe seguir (antes daba 400 siempre).
+        val brain = FakeBrain(defaultEvents)
+        runApp(brain) {
+            val body = validBody(
+                listOf(ChatTurn(Role.USER, "cuéntame un cuento"), ChatTurn(Role.PET, "b".repeat(1500)), ChatTurn(Role.USER, "otro")),
+            )
+            assertEquals(HttpStatusCode.OK, postChat(body).status)
+            assertEquals(ChatValidation.MAX_CHARS_PER_TURN, brain.lastRequest!!.history[1].text.length)
+        }
+    }
+
+    @Test
     fun blankLastUserTurnIs400() = runApp {
         assertEquals(HttpStatusCode.BadRequest, postChat(validBody(listOf(ChatTurn(Role.USER, "   ")))).status)
     }

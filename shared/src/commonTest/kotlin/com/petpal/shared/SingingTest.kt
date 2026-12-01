@@ -103,6 +103,21 @@ class SingingTest {
     }
 
     @Test
+    fun longReplyIsClippedInHistory() = runTest {
+        // Un cuento largo no debe dejar en el historial un turno que el servidor rechace (límite 1000).
+        val story = "Había una vez un dragón muy amable. ".repeat(60)
+        val brain = PetBrain { flow { emit(ChatEvent.TextDelta(story)); emit(ChatEvent.Done) } }
+        val controller = PetController(brain, noStt, RecordingTts(), MelodicSongPerformer(RecordingTts(), FakeMusic()), PetTexts { it.name }, this)
+
+        controller.onTextSubmitted("cuéntame un cuento largo")
+        advanceUntilIdle()
+
+        val last = controller.state.value.history.last()
+        assertEquals(Role.PET, last.role)
+        assertEquals(1000, last.text.length)
+    }
+
+    @Test
     fun interruptedBeforeAnyReplyDropsTheUnansweredRequest() = runTest {
         val controller = PetController(PetBrain { flow { awaitCancellation() } }, noStt, RecordingTts(), MelodicSongPerformer(RecordingTts(), FakeMusic()), PetTexts { it.name }, this)
 
