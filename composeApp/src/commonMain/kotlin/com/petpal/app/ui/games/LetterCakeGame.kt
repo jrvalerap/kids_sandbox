@@ -97,7 +97,8 @@ import com.petpal.shared.domain.VoiceStyle
 import com.petpal.shared.games.lettercake.CakeWord
 import com.petpal.shared.games.lettercake.GuessResult
 import com.petpal.shared.games.lettercake.LetterCake
-import com.petpal.shared.games.lettercake.LetterCakeWords
+import com.petpal.shared.games.lettercake.LetterCakeState
+import com.petpal.shared.games.lettercake.LetterCakeWordBank
 import com.petpal.shared.skins.PetSkin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -113,8 +114,13 @@ import kotlin.math.sin
  * Gana el niño si descubre la palabra antes de que se acabe el pastel. Lógica en :shared
  * ([LetterCake]); las palabras salen de composeResources/files/words/<idioma>.txt.
  */
+/** Lee la lista local de palabras de un idioma (respaldo cuando el servidor no da palabras nuevas). */
+suspend fun readLocalWords(language: String): String = Res.readBytes("files/words/$language.txt").decodeToString()
+
 @Composable
 fun LetterCakeGame(
+    /** Banco de palabras (nuevas del servidor primero, lista local de respaldo). */
+    words: LetterCakeWordBank,
     skin: PetSkin?,
     phase: PetPhase,
     say: suspend (String, VoiceStyle) -> Unit,
@@ -124,17 +130,29 @@ fun LetterCakeGame(
 ) {
     // Idioma de la interfaz: el mismo que decide los textos (es → lista española y teclado con ñ).
     val language = if (Locale.current.language == "es") "es" else "en"
-    val words by produceState<List<CakeWord>?>(null, language) {
-        value = LetterCakeWords.parse(Res.readBytes("files/words/$language.txt").decodeToString())
+    // Pedir palabras nuevas no debe cortarse al cambiar de partida: ámbito de toda la pantalla.
+    val screenScope = rememberCoroutineScope()
+    val firstWord by produceState<CakeWord?>(null, language) {
+        value = words.next(language)
+        screenScope.launch { words.refill(language) }
     }
-    val list = words
-    if (list.isNullOrEmpty()) {
+    val first = firstWord
+    if (first == null) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(stringResource(Res.string.lc_loading), style = MaterialTheme.typography.titleLarge, color = PetColors.ink)
         }
         return
     }
-    LetterCakeBoard(list, LetterCake.alphabet(language), skin, phase, say, playSound, onFinished, modifier)
+    LetterCakeBoard(
+        firstWord = first,
+        nextWord = {
+            val next = words.next(language)
+            screenScope.launch { words.refill(language) }
+            next
+        },
+        alphabet = LetterCake.alphabet(language),
+        skin = skin, phase = phase, say = say, playSound = playSound, onFinished = onFinished, modifier = modifier,
+    )
 }
 
 /** Último mensaje de la partida (el resultado final se deriva del estado). */
@@ -146,7 +164,8 @@ private sealed interface CakeMessage {
 
 @Composable
 private fun LetterCakeBoard(
-    words: List<CakeWord>,
+    firstWord: CakeWord,
+    nextWord: suspend () -> CakeWord,
     alphabet: List<Char>,
     skin: PetSkin?,
     phase: PetPhase,
@@ -162,14 +181,8 @@ private fun LetterCakeBoard(
     val scope = rememberCoroutineScope()
 
     var matchKey by remember { mutableIntStateOf(0) }
-    /** Últimas palabras jugadas, para no repetirlas enseguida. */
-    val recent = remember { ArrayDeque<String>() }
-    var game by remember(matchKey) {
-        val g = LetterCake.newGame(words, avoid = recent)
-        recent.addLast(g.word.text)
-        if (recent.size > 10) recent.removeFirst()
-        mutableStateOf(g)
-    }
+    var word by remember { mutableStateOf(firstWord) }
+    var game by remember(matchKey) { mutableStateOf(LetterCakeState(word)) }
     var message by remember(matchKey) { mutableStateOf<CakeMessage>(CakeMessage.Start) }
     var hintShown by remember(matchKey) { mutableStateOf(false) }
     var emotion by remember(matchKey) { mutableStateOf(Emotion.HAPPY) }
@@ -352,7 +365,7 @@ private fun LetterCakeBoard(
 
         if (outcome != null) {
             Button(
-                onClick = { matchKey++ },
+                onClick = { scope.launch { word = nextWord(); matchKey++ } },
                 modifier = Modifier.fillMaxWidth().height(64.dp),
                 shape = RoundedCornerShape(32.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.primary, contentColor = c.onPrimary),

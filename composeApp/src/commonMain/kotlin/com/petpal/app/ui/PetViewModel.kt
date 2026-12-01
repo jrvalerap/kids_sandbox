@@ -6,6 +6,8 @@ import com.petpal.protocol.GameId
 import com.petpal.shared.domain.GameOutcome
 import com.petpal.shared.domain.GameSound
 import com.petpal.shared.domain.GameSounds
+import com.petpal.app.ui.games.readLocalWords
+import com.petpal.shared.games.lettercake.LetterCakeWordBank
 import com.petpal.shared.domain.PetBrain
 import com.petpal.shared.domain.PetConfig
 import com.petpal.shared.domain.PetTexts
@@ -43,6 +45,8 @@ class PetViewModel(
     texts: PetTexts = ResourcePetTexts,
     private val gameSounds: GameSounds = GameSounds.None,
     private val themeStore: ThemeStore = ThemeStore.InMemory,
+    /** Palabras de «Pastel de letras»: nuevas del servidor si las hay, si no la lista local. */
+    val letterCakeWords: LetterCakeWordBank = LetterCakeWordBank(::readLocalWords),
 ) : ViewModel() {
 
     private val controller = PetController(brain, stt, tts, singer, texts, viewModelScope, config)

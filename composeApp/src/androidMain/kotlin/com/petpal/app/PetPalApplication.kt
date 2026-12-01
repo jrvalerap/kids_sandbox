@@ -15,6 +15,9 @@ import com.petpal.shared.data.BackendEndpoint
 import com.petpal.shared.data.BackendSettings
 import com.petpal.shared.data.InMemoryBackendSettings
 import com.petpal.shared.data.RemotePetBrain
+import com.petpal.shared.data.RemoteWordsClient
+import com.petpal.shared.games.lettercake.LetterCakeWordBank
+import com.petpal.app.ui.games.readLocalWords
 import com.petpal.shared.data.createHttpClient
 import com.petpal.shared.domain.PetBrain
 import com.petpal.shared.domain.SpeechToText
@@ -53,4 +56,8 @@ class AppContainer(app: Application) {
     val songPerformer: SongPerformer by lazy { MelodicSongPerformer(textToSpeech, SynthBackgroundMusic()) }
     // Efectos de sonido de los juegos, sintetizados (sin archivos de audio).
     val gameSounds: GameSounds by lazy { SynthGameSounds() }
+    // «Pastel de letras»: palabras nuevas del servidor (generadas por la IA y filtradas) con la lista local de respaldo.
+    val letterCakeWords: LetterCakeWordBank by lazy {
+        LetterCakeWordBank(::readLocalWords, RemoteWordsClient(httpClient, endpoint = { backendSettings.current }))
+    }
 }

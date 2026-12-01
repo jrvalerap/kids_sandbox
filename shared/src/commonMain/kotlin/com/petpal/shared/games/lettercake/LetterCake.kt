@@ -102,6 +102,15 @@ object LetterCakeWords {
     const val MAX_LENGTH = 8
     const val MIN_WORDS = 20
 
+    /** Una palabra cumple las reglas del juego en ese idioma (se usa con las que llegan del servidor). */
+    fun isValid(word: CakeWord, languageTag: String): Boolean {
+        val alphabet = LetterCake.alphabet(languageTag).toSet()
+        val text = word.text
+        return text.length in MIN_LENGTH..MAX_LENGTH && text == text.lowercase() &&
+            text.all { LetterCake.normalize(it) in alphabet } &&
+            word.emoji.isNotBlank() && word.category.isNotBlank()
+    }
+
     fun parse(text: String): List<CakeWord> = text.lineSequence()
         .map { it.trim() }
         .filter { it.isNotEmpty() && !it.startsWith("#") }
