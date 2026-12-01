@@ -46,7 +46,7 @@
     {
       "id": "classic_mochi",
       "personality": "sweet",
-      "name": {"es": "Mochi", "en": "Mochi"},
+      "name": {"es": "Pecas", "en": "Freckles"},
       "desc": {"es": "Bolita de mochi con orejitas puntiagudas y pecas.", "en": "A mochi ball with pointy little ears and freckles."},
       "tag": {"es": "Dulce", "en": "Sweet"},
       "outline": false, "faceDy": 6,
