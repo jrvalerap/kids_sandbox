@@ -90,6 +90,9 @@ const val RESPONSE_WRITE_TIMEOUT_SECONDS = 300
 /** Tamaño máximo del cuerpo de una petición de palabras (locale, número y lista corta de palabras a evitar). */
 const val WORDS_MAX_BODY_BYTES = 4_096L
 
+/** Consumo agregado de tokens por día, cerebro, modelo y tipo (solo con el token de la app). */
+const val USAGE_PATH = "/v1/usage"
+
 /** Excepciones HTTP propias con mensaje seguro. */
 class HttpError(val status: HttpStatusCode, val code: String, val safeMessage: String) : RuntimeException(code)
 
@@ -99,6 +102,8 @@ fun Application.module(
     rateLimiter: RateLimiter = RateLimiter(config.rateLimitPerMinute),
     /** Palabras generadas por la IA para «Pastel de letras»; null = la ruta responde una lista vacía. */
     words: WordService? = null,
+    /** Agregado diario de tokens que expone `GET /v1/usage`. */
+    usage: UsageMeter = UsageMeter.shared,
 ) {
     install(ContentNegotiation) { json(PetJson) }
     install(CallLogging) {
@@ -129,6 +134,27 @@ fun Application.module(
             val brains = (brain as? BrainRouter)?.enabledBrains.orEmpty()
             call.respondText(
                 PetJson.encodeToString(HealthBody.serializer(), HealthBody("ok", brains)),
+                ContentType.Application.Json,
+            )
+        }
+
+        // Consumo de tokens del día (y de los anteriores que sigan en memoria) para calcular costes.
+        // Requiere el token de la app; no contiene datos por usuario, IP ni contenido.
+        get(USAGE_PATH) {
+            val clientKey = ClientIp.resolve(
+                remoteHost = call.request.origin.remoteHost,
+                cfConnectingIp = call.request.headers[ClientIp.CF_CONNECTING_IP],
+                forwardedFor = call.request.headers[HttpHeaders.XForwardedFor],
+                trustProxy = config.trustProxy,
+            )
+            if (!rateLimiter.tryAcquire(clientKey)) {
+                throw HttpError(HttpStatusCode.TooManyRequests, "rate_limited", "Too many requests. Please wait a moment.")
+            }
+            if (!call.hasValidToken(config.appToken)) {
+                throw HttpError(HttpStatusCode.Unauthorized, "unauthorized", "Unauthorized.")
+            }
+            call.respondText(
+                PetJson.encodeToString(UsageReport.serializer(), usage.snapshot()),
                 ContentType.Application.Json,
             )
         }

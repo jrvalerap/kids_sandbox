@@ -109,11 +109,34 @@ Prioridades: **P0** = antes de cualquier prueba con familias fuera del equipo o 
 | PC-15 | **Accesibilidad** de la zona de padres y de los avisos (TalkBack, tamaño de letra, contraste, «reducir movimiento») y de la puerta parental (alternativa accesible que siga siendo de adulto). | Los controles deben ser usables por todos los adultos; Apple pide aviso por voz para niños que no leen. | P1 | 2 | PC-01 | Pendiente |
 | PC-16 🏪 ⚖️ | **Aviso de privacidad y transparencia de IA** dentro de la zona de padres y política de privacidad pública: qué se envía (texto de la conversación al proveedor de IA, audio al servicio de voz del sistema según el teléfono), qué no se guarda, quién lo procesa. Pantalla de primer uso para el adulto. | Requisito de ambas tiendas (política de privacidad) y de Apple 5.1.2(i) para IA de terceros. | P0 | 2 | PC-01 | Pendiente |
 | PC-17 🏪 ⚖️ | **Consentimiento parental verificable**, si Legal concluye que aplica (por ejemplo, porque el texto del niño llega a un tercero): flujo de consentimiento antes de la primera conversación con IA; mientras tanto, modo sin IA (juegos locales). | Apple aclara que la puerta parental no es consentimiento; la decisión es legal, no técnica. | P0 | Por definir tras revisión legal | PC-16 | Pendiente |
-| PC-18 🏪 | **Auditoría de SDK y analítica**: confirmar que no hay SDK de anuncios, analítica ni identificadores publicitarios; añadir una comprobación en la compilación que falle si aparece uno no aprobado. | Requisito de Google Families y Apple Kids. | P0 | 0,5 | — | Pendiente |
+| PC-18 🏪 | **Auditoría de SDK y analítica**: confirmar que no hay SDK de anuncios, analítica ni identificadores publicitarios; añadir una comprobación en la compilación que falle si aparece uno no aprobado. | Requisito de Google Families y Apple Kids. | P0 | 0,5 | — | Hecho: tarea `:composeApp:auditSdks` (ver «Auditoría de SDK (PC-18)») |
 | PC-19 | **Compras y enlaces externos** (si algún día existen): solo detrás de PC-01/PC-02 y sin que la mascota los mencione o empuje. | Apple Kids y buenas prácticas; evita presión comercial a niños. | P1 (cuando haya monetización) | 2 | PC-01, PC-02 | Pendiente |
 
 **Total: 19 mejoras** (P0: 7, P1: 9, P2: 3). La suma de estimaciones conocidas es de unos 45
 días-persona, sin PC-17 ni la revisión legal.
+
+### Auditoría de SDK (PC-18)
+
+La tarea Gradle `:composeApp:auditSdks` se ejecuta antes de cada compilación de la app (`preBuild`) y
+con `check`. Recorre el grafo resuelto de `debugRuntimeClasspath` y `releaseRuntimeClasspath` (los
+módulos del repositorio se omiten) y falla si encuentra:
+
+- **Un SDK prohibido** (siempre, aunque se apruebe por error): anuncios (`play-services-ads`,
+  `com.google.ads`, AppLovin, ironSource, Unity Ads, Vungle, Chartboost, InMobi, MoPub), analítica y
+  medición (`firebase-analytics`, `play-services-measurement`/`-analytics`/`-appset`, Mixpanel,
+  Amplitude, Segment, Flurry, Yandex), atribución (AppsFlyer, Adjust, Branch, Kochava), Facebook/Meta,
+  OneSignal y, por ahora, informes de errores y rendimiento que envían datos de uso a terceros
+  (Crashlytics, Firebase Performance, Sentry, Bugsnag, New Relic, Datadog, Instabug). Si algún día se
+  necesitan informes de fallos, decidir con Legal y configurarlos sin identificadores.
+- **Un grupo no aprobado** (lista de permitidos): hoy solo `androidx.*`, `org.jetbrains.*`, Material,
+  las utilidades de compilación de Google (`guava`, `errorprone`, `findbugs`, `j2objc`),
+  `checkerframework`, `jspecify`, el cliente HTTP con el servidor de PetPal (`io.ktor`, OkHttp, Okio)
+  y `org.slf4j` (fachada de logs, no envía nada). Cualquier dependencia nueva de otro grupo rompe la compilación
+  hasta que alguien la revise (¿envía datos?, ¿usa identificadores publicitarios?, ¿está certificada
+  para Families?) y la añada a `allowed` en `composeApp/build.gradle.kts`.
+
+El informe queda en `composeApp/build/reports/sdk-audit.txt`. La auditoría no cubre llamadas de red
+hechas a mano: eso sigue en revisión de código (la app solo habla con el servidor de PetPal).
 
 ### Lista P0
 

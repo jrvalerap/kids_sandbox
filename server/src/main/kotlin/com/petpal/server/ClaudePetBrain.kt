@@ -37,6 +37,8 @@ import kotlin.jvm.optionals.getOrNull
  */
 class ClaudePetBrain(
     private val config: ServerConfig,
+    /** Medidor de tokens (log `usage` y agregado de `/v1/usage`). */
+    private val usageMeter: UsageMeter = UsageMeter.shared,
     clientProvider: () -> AnthropicClient = { AnthropicOkHttpClient.fromEnv() },
 ) : PetBrainService {
 
@@ -47,6 +49,7 @@ class ClaudePetBrain(
         val texts = ServerTexts.forLocale(request.locale)
         var iterations = 0
         var outcome = "ok"
+        var usage = TokenUsage.NONE
         try {
             var params = buildParams(request)
             while (true) {
@@ -60,6 +63,8 @@ class ClaudePetBrain(
                     }
                 }
                 val message = accumulator.message()
+                // El acumulador combina el uso de message_start (entrada y caché) con el de message_delta (salida).
+                usage += TokenUsage.fromClaude(message.usage())
                 val stopReason = message.stopReason().getOrNull()
 
                 if (stopReason == StopReason.REFUSAL) {
@@ -113,6 +118,7 @@ class ClaudePetBrain(
             // Solo metadatos: nunca contenido de la conversación.
             val ms = (System.nanoTime() - started) / 1_000_000
             log.info("chat turns={} iterations={} outcome={} latencyMs={}", request.history.size, iterations, outcome, ms)
+            usageMeter.record(ServerConfig.BRAIN_CLAUDE, config.model, UsageMeter.KIND_CHAT, outcome, ms, usage, calls = iterations)
         }
     }.flowOn(Dispatchers.IO)
 
