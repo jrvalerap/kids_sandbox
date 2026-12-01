@@ -1,5 +1,6 @@
 package com.petpal.shared
 
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.ChatEvent
 import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.GameId
@@ -22,6 +23,7 @@ import com.petpal.shared.parental.GateResult
 import com.petpal.shared.parental.GateState
 import com.petpal.shared.parental.ParentalGateChallenge
 import com.petpal.shared.parental.ParentalPolicy
+import com.petpal.shared.parental.ParentalStore
 import com.petpal.shared.parental.ScreenTime
 import com.petpal.shared.parental.UsageStore
 import com.petpal.shared.presentation.PetController
@@ -245,6 +247,39 @@ class ParentalControlsTest {
         c.onTextSubmitted("hola")
         advanceUntilIdle()
         assertEquals(emptyList(), brain.requests.single().disabledFeatures)
+    }
+
+    // ---------- PC-09: contenido por edad ----------
+
+    @Test
+    fun ageBandDefaultsToStrictestAndIsSentInEveryRequest() = runTest {
+        assertEquals(AgeBand.STRICTEST, ParentalPolicy().ageBand)
+        assertEquals(AgeBand.AGES_4_6, AgeBand.STRICTEST)
+
+        val brain = RecordingBrain(ChatEvent.Done)
+        val c = controller(brain)
+        c.onTextSubmitted("hola")
+        advanceUntilIdle()
+        assertEquals("4-6", brain.requests.last().ageBand, "Sin ajuste de los padres → la franja más estricta")
+
+        c.setParentalPolicy(ParentalPolicy(ageBand = AgeBand.AGES_10_12))
+        c.onTextSubmitted("¿qué es una guerra?")
+        advanceUntilIdle()
+        assertEquals("10-12", brain.requests.last().ageBand)
+        // Solo el valor de la lista cerrada: nada más del niño (sin nombre).
+        assertNull(brain.requests.last().userName)
+    }
+
+    @Test
+    fun ageBandRoundTripsThroughTheStoreAndWireNames() {
+        val store = ParentalStore.InMemory()
+        store.save(store.load().copy(ageBand = AgeBand.AGES_7_9))
+        assertEquals(AgeBand.AGES_7_9, store.load().ageBand)
+        AgeBand.entries.forEach { assertEquals(it, AgeBand.fromWire(it.wireName)) }
+        assertEquals(AgeBand.STRICTEST, AgeBand.fromWireOrStrictest(null))
+        assertEquals(AgeBand.STRICTEST, AgeBand.fromWireOrStrictest("13-99"))
+        assertTrue(AgeBand.AGES_4_6.isAtLeastAsStrictAs(AgeBand.AGES_7_9))
+        assertFalse(AgeBand.AGES_10_12.isAtLeastAsStrictAs(AgeBand.AGES_7_9))
     }
 
     // ---------- PC-08: el micrófono solo escucha tras una acción explícita ----------

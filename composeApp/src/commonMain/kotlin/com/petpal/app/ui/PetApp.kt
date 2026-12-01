@@ -213,6 +213,7 @@ fun PetApp(
                     onUnlockToday = viewModel::unlockToday,
                     onGameEnabled = viewModel::setGameEnabled,
                     onSingingEnabled = viewModel::setSingingEnabled,
+                    onAgeBand = viewModel::setAgeBand,
                     onClose = viewModel::closeArea,
                 )
             }

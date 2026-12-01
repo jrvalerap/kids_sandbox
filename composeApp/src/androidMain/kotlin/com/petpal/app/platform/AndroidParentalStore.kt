@@ -1,6 +1,7 @@
 package com.petpal.app.platform
 
 import android.content.Context
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.GameId
 import com.petpal.shared.parental.Clock
 import com.petpal.shared.parental.DailyUsage
@@ -21,6 +22,8 @@ class AndroidParentalStore(context: Context) : ParentalStore {
         // Un id desconocido (juego quitado en otra versión) se ignora.
         disabledGames = prefs.getStringSet(KEY_DISABLED_GAMES, emptySet()).orEmpty().mapNotNullTo(mutableSetOf()) { GameId.fromWire(it) },
         singingEnabled = prefs.getBoolean(KEY_SINGING, true),
+        // Sin valor guardado (instalaciones anteriores) o desconocido → la franja más estricta.
+        ageBand = AgeBand.fromWireOrStrictest(prefs.getString(KEY_AGE_BAND, null)),
     )
 
     override fun save(policy: ParentalPolicy) {
@@ -28,6 +31,7 @@ class AndroidParentalStore(context: Context) : ParentalStore {
             .putInt(KEY_LIMIT, policy.dailyLimitMinutes)
             .putStringSet(KEY_DISABLED_GAMES, policy.disabledGames.mapTo(mutableSetOf()) { it.wireName })
             .putBoolean(KEY_SINGING, policy.singingEnabled)
+            .putString(KEY_AGE_BAND, policy.ageBand.wireName)
             .apply()
     }
 
@@ -57,6 +61,7 @@ class AndroidParentalStore(context: Context) : ParentalStore {
         const val KEY_LIMIT = "daily_limit_minutes"
         const val KEY_DISABLED_GAMES = "disabled_games"
         const val KEY_SINGING = "singing_enabled"
+        const val KEY_AGE_BAND = "age_band"
         const val KEY_USAGE_DAY = "usage_day"
         const val KEY_USAGE_MS = "usage_ms"
         const val KEY_EXTRA_MS = "usage_extra_ms"

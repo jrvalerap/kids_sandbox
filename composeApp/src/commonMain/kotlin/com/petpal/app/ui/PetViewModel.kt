@@ -2,6 +2,7 @@ package com.petpal.app.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.GameId
 import com.petpal.shared.domain.GameOutcome
 import com.petpal.shared.domain.GameSound
@@ -211,6 +212,9 @@ class PetViewModel(
         updatePolicy { it.copy(disabledGames = if (enabled) it.disabledGames - game else it.disabledGames + game) }
 
     fun setSingingEnabled(enabled: Boolean) = updatePolicy { it.copy(singingEnabled = enabled) }
+
+    /** Franja de edad para el contenido (PC-09); solo valores de la lista cerrada [AgeBand]. */
+    fun setAgeBand(band: AgeBand) = updatePolicy { it.copy(ageBand = band) }
 
     /** Un adulto da tiempo extra hoy. */
     fun grantExtraTime(minutes: Int) {

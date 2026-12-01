@@ -240,8 +240,9 @@ class PetController(
             try {
                 val request = ChatRequest(
                     history = history, locale = locale, personality = personality?.wireName,
-                    // Solo la lista cerrada de lo desactivado por los padres; nada del niño.
+                    // Solo listas cerradas: lo desactivado por los padres y la franja de edad; nada más del niño.
                     disabledFeatures = policy.disabledFeatures,
+                    ageBand = policy.ageBand.wireName,
                 )
                 brain.chat(request).collect { event ->
                     when (event) {

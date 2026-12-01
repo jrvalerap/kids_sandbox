@@ -251,7 +251,7 @@
     <string name="number_8">ocho</string>
     <string name="number_9">nueve</string>
     <string name="parents_title">Para padres</string>
-    <string name="parents_privacy">Estos ajustes se guardan solo en este teléfono. No se envía nada sobre tu hijo o hija.</string>
+    <string name="parents_privacy">Estos ajustes se guardan solo en este teléfono. Solo se envía la franja de edad que elijas, para ajustar de qué habla la mascota; nada más sobre tu hijo o hija.</string>
     <string name="parents_daily_limit">Tiempo diario</string>
     <string name="parents_limit_off">Sin límite</string>
     <string name="parents_limit_minutes">%1$d min</string>
@@ -262,6 +262,12 @@
     <string name="parents_games">Juegos</string>
     <string name="parents_singing">Canto</string>
     <string name="parents_singing_hint">La mascota puede cantar canciones que inventa</string>
+    <!-- Contenido por edad (PC-09) -->
+    <string name="parents_age_band">Contenido por edad</string>
+    <string name="parents_age_band_hint">Los cuentos, temas y bromas se ajustan a esta edad. Las reglas básicas de seguridad se aplican siempre.</string>
+    <string name="parents_age_4_6">De 4 a 6 años (la más estricta)</string>
+    <string name="parents_age_7_9">De 7 a 9 años</string>
+    <string name="parents_age_10_12">De 10 a 12 años</string>
     <string name="time_up_banner">😴 Se acabó el tiempo de hoy. Un adulto puede dar más tiempo en «Para padres».</string>
     <string name="resting">😴 Descansando</string>
 </resources>

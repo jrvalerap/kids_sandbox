@@ -1,11 +1,13 @@
 package com.petpal.shared.parental
 
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.GameId
 import com.petpal.protocol.PetFeatures
 
 /**
  * Ajustes de la «Zona para padres». Viven solo en el teléfono (privacidad desde el diseño): al
- * servidor solo viaja la lista cerrada [disabledFeatures], nunca datos del niño ni texto libre.
+ * servidor solo viajan la lista cerrada [disabledFeatures] y la franja de edad [ageBand] (valor de una
+ * lista cerrada), nunca otros datos del niño ni texto libre.
  */
 data class ParentalPolicy(
     /** Minutos de uso al día; 0 = sin límite. Solo valores de [DAILY_LIMIT_OPTIONS]. */
@@ -14,6 +16,11 @@ data class ParentalPolicy(
     val disabledGames: Set<GameId> = emptySet(),
     /** Si la mascota puede cantar. */
     val singingEnabled: Boolean = true,
+    /**
+     * Franja de edad para el contenido (PC-09). Por defecto la más estricta hasta que un adulto la
+     * cambie; las franjas solo añaden restricciones sobre la base de seguridad del servidor.
+     */
+    val ageBand: AgeBand = AgeBand.STRICTEST,
 ) {
     fun isGameEnabled(game: GameId): Boolean = game !in disabledGames
 

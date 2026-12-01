@@ -57,6 +57,11 @@ import com.petpal.app.resources.number_6
 import com.petpal.app.resources.number_7
 import com.petpal.app.resources.number_8
 import com.petpal.app.resources.number_9
+import com.petpal.app.resources.parents_age_10_12
+import com.petpal.app.resources.parents_age_4_6
+import com.petpal.app.resources.parents_age_7_9
+import com.petpal.app.resources.parents_age_band
+import com.petpal.app.resources.parents_age_band_hint
 import com.petpal.app.resources.parents_daily_limit
 import com.petpal.app.resources.parents_extra_15
 import com.petpal.app.resources.parents_games
@@ -69,6 +74,7 @@ import com.petpal.app.resources.parents_time_up_now
 import com.petpal.app.resources.parents_title
 import com.petpal.app.resources.parents_unlimited_today
 import com.petpal.app.resources.parents_used_today
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.GameId
 import com.petpal.shared.parental.ParentalPolicy
 import org.jetbrains.compose.resources.StringResource
@@ -150,7 +156,7 @@ private fun numberWord(n: Int): String = stringResource(
 )
 
 /**
- * Zona para padres (tras la puerta): límite diario, tiempo extra hoy, juegos y canto.
+ * Zona para padres (tras la puerta): límite diario, tiempo extra hoy, contenido por edad, juegos y canto.
  * Sin estado propio: todo sale de [ParentalUiState] y cada cambio va al ViewModel (UDF).
  */
 @Composable
@@ -161,6 +167,7 @@ fun ParentsDialog(
     onUnlockToday: () -> Unit,
     onGameEnabled: (GameId, Boolean) -> Unit,
     onSingingEnabled: (Boolean) -> Unit,
+    onAgeBand: (AgeBand) -> Unit,
     onClose: () -> Unit,
 ) {
     val policy = state.policy
@@ -206,6 +213,12 @@ fun ParentsDialog(
                     }
                 }
 
+                SectionTitle(Res.string.parents_age_band)
+                Text(stringResource(Res.string.parents_age_band_hint), style = MaterialTheme.typography.bodySmall, color = PetColors.inkSoft)
+                AgeBand.entries.forEach { band ->
+                    RadioRow(stringResource(ageBandName(band)), policy.ageBand == band) { onAgeBand(band) }
+                }
+
                 SectionTitle(Res.string.parents_games)
                 GameId.entries.forEach { game ->
                     ToggleRow(stringResource(gameName(game)), null, policy.isGameEnabled(game)) { onGameEnabled(game, it) }
@@ -217,6 +230,24 @@ fun ParentsDialog(
         confirmButton = { TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(Res.string.close)) } },
         containerColor = PetColors.surface,
     )
+}
+
+private fun ageBandName(band: AgeBand): StringResource = when (band) {
+    AgeBand.AGES_4_6 -> Res.string.parents_age_4_6
+    AgeBand.AGES_7_9 -> Res.string.parents_age_7_9
+    AgeBand.AGES_10_12 -> Res.string.parents_age_10_12
+}
+
+@Composable
+private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = PetColors.ink, modifier = Modifier.padding(start = 12.dp))
+    }
 }
 
 @Composable
