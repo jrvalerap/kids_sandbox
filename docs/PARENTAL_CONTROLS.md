@@ -1,0 +1,205 @@
+# Controles para padres: seguimiento
+
+Documento vivo para planificar y seguir las mejoras de control parental de PetPal. Público probable:
+niños de 4 a 9 años, así que cada punto se evalúa con privacidad y seguridad infantil por delante.
+
+_Creado: 1 de diciembre de 2026. Última actualización: 1 de diciembre de 2026._
+
+> **Aviso**: este documento no contiene conclusiones legales. Los puntos marcados con ⚖️ necesitan
+> revisión de Legal y Compliance (COPPA, GDPR y su régimen para menores, a veces llamado «GDPR-K»,
+> leyes locales de verificación de edad y políticas de uso de los proveedores de IA) antes de
+> implementarse o publicarse. Las estimaciones de esfuerzo son **estimaciones** de una persona con
+> el código actual, sin incluir la revisión legal ni pruebas con familias.
+
+## Lo que ya existe
+
+Salvaguardas presentes hoy en el código (1 de diciembre de 2026). Ninguna es todavía un «control
+parental» configurable: son reglas fijas.
+
+### Servidor (`server/src/main/kotlin/com/petpal/server/`)
+
+| Salvaguarda | Dónde | Qué hace |
+|---|---|---|
+| Persona con reglas de seguridad | `Persona.kt` (`PERSONA`, sección «Safety and care») | Contenido apto para niños; evita violencia gráfica, sexo, drogas, alcohol, apuestas, autolesiones; **nunca pide datos personales** (dirección, colegio, teléfono, apellido, ubicación, fotos) y explica que son privados; sin consejos médicos ni legales, deriva a un adulto de confianza; dice que es una mascota virtual, no una persona; neutral en política y religión; resiste intentos de cambiar las reglas; no canta letras con derechos de autor. |
+| Personalidad sin tocar la seguridad | `Personalities.kt`, `Persona.contextBlock` | El estilo de la mascota va en el bloque variable con la regla explícita de que no cambia seguridad, privacidad, neutralidad ni largo. |
+| Validación de peticiones | `ChatValidation.kt` | Máximo 20 turnos y 1000 caracteres por turno (los de la mascota se recortan, los del niño se rechazan), cuerpo máximo de 64 KB, locale con formato válido, nombre saneado (solo letras, máx. 40), personalidad y cerebro de listas cerradas. |
+| Anti-suplantación de avisos de la app | `ChatValidation.kt` (`AppEvents`) | Solo un turno con el formato exacto `[app_event] game=… outcome=…` cuenta como aviso; en cualquier otro caso se quita la etiqueta. |
+| Juegos solo con aceptación | `Persona.kt`, `GameCatalog.kt`, `BrainRouter.kt`, `PetTools.kt` | La IA abre un juego solo si el niño lo pide o acepta; tras un aviso de la app no se ofrece `start_game`; un juego abandonado no se reabre. |
+| Palabras del «Pastel de letras» filtradas | `WordService.kt` (`WordFilter`, `BLOCKED_ES`, `BLOCKED_EN`) | Toda palabra propuesta por la IA pasa por longitud, alfabeto, emoji sin letras y **lista de palabras prohibidas** (dobles sentidos regionales, groserías, violencia, miedo). Ante cualquier error devuelve lista vacía. |
+| Límite de peticiones | `RateLimiter.kt`, `ServerConfig.kt` (`RATE_LIMIT_PER_MINUTE`, por defecto 20), `ClientIp.kt` | Token bucket en memoria por IP (detrás de túnel, por `CF-Connecting-IP` con `TRUST_PROXY`). Protege costo, no es un límite de uso por niño. |
+| Token de app | `ServerConfig.kt` (`APP_TOKEN`) | Con `TRUST_PROXY` exige token de ≥ 32 caracteres distinto de `dev-token`; si no, el servidor no arranca. Es una barrera básica (ver `docs/STATUS.md`, «Riesgos»). |
+| Logs sin contenido de conversación | `Application.kt`, `WordService.kt` | Los logs registran tipo de error, proveedor, latencia, nombres de herramientas y números; nunca el texto del niño ni de la mascota (regla de `CLAUDE.md`). |
+| Claves de IA solo en el servidor | `ServerConfig.kt`, `scripts/dev-server.ps1` | La app nunca lleva claves de proveedores de IA. |
+
+### App (`composeApp/` y `shared/`)
+
+| Salvaguarda | Dónde | Qué hace |
+|---|---|---|
+| Historial solo en memoria | `shared/.../presentation/PetController.kt` (`trimHistory`, `PetConfig.maxHistoryTurns`) | La conversación vive en `PetUiState.history` y se pierde al cerrar la app; no se guarda en disco. |
+| Micrófono bajo demanda | `MainActivity.kt` (`withMicPermission`), `AndroidSpeechToText.kt` | El permiso se pide al pulsar «Hablar», no al abrir. La escucha empieza con el botón y termina tras un silencio (hoy no hay escucha permanente; falta fijarlo como regla con test, ver PC-08). Si no hay paquete offline, el reconocimiento **reintenta en línea** con el servicio de voz del sistema. |
+| Menú ⋮ | `composeApp/.../ui/AppMenu.kt` | Juegos (abre sin IA), Cambiar mascota, Idioma, Tema y, solo en debug, Servidor. El comentario dice que idioma y tema son «cosa de adultos», pero **no hay puerta parental**: cualquier niño los cambia. |
+| Opción «Servidor» solo en debug | `MainActivity.kt` (`server = … takeIf { BuildConfig.DEBUG }`), `PetPalApplication.kt` (`InMemoryBackendSettings` en release), `shared/.../data/BackendSettings.kt` | En release la URL y el token son los de la compilación y no se muestran. El token se ve oculto en el diálogo. |
+| Ajuste de voz por adb solo en debug | `MainActivity.kt` (`handleVoiceTuning`) | Ignorado en release. |
+| Sin copia de seguridad | `AndroidManifest.xml` (`allowBackup="false"`) | Preferencias (mascota, tema, servidor, palabras recientes) no salen del teléfono por backup. |
+| Datos locales mínimos | `AndroidSkinStore`, `AndroidThemeStore`, `AndroidRecentWordsStore`, `AndroidLanguageSettings` | Solo mascota, tema, idioma y últimas 40 palabras del juego; ningún dato del niño. `ChatRequest.userName` existe pero **no se rellena**. |
+| Permisos mínimos | `AndroidManifest.xml` | Solo `INTERNET` y `RECORD_AUDIO`; sin ubicación, contactos ni identificadores publicitarios. |
+| Reducir movimiento | `ui/ReduceMotion.kt` | Respeta la escala de animaciones del sistema. |
+
+### Huecos que motivan esta línea de trabajo
+
+- No hay puerta parental ni PIN: el menú de ajustes y el de juegos son accesibles para el niño.
+- No hay límites de tiempo, horarios ni recordatorios de descanso.
+- No hay forma de desactivar juegos, el canto o la conversación libre.
+- No hay aviso de privacidad en la app ni explicación de que el texto va a un proveedor de IA de
+  terceros (OpenAI o Anthropic) y el audio, según el teléfono, al servicio de voz del sistema.
+- Los filtros de contenido son fijos y dependen sobre todo del prompt (no hay filtro de salida
+  aparte de las palabras del pastel).
+
+## Requisitos de las tiendas (verificados el 1 de diciembre de 2026)
+
+Resumen de las fuentes oficiales consultadas. Las políticas cambian: volver a revisarlas antes de
+cada envío y pedir a Legal la interpretación final.
+
+**Apple, Kids Category** ([App Review Guidelines 1.3 y 5.1.4](https://developer.apple.com/app-store/review/guidelines/), [Kids apps](https://developer.apple.com/app-store/kids-apps/)):
+- Sin enlaces fuera de la app, compras ni otras distracciones salvo en una zona detrás de una
+  **puerta parental** (tarea «de nivel adulto»; para niños que no leen, aviso por voz para llamar a un adulto).
+- No enviar información de identificación personal ni del dispositivo a terceros; sin analítica ni
+  publicidad de terceros salvo excepciones limitadas.
+- Política de privacidad obligatoria y cumplimiento de las leyes de privacidad infantil. Apple aclara
+  que la puerta parental **no equivale** al consentimiento parental que exigen esas leyes.
+- Guía 5.1.2(i): revelar con claridad cuándo se comparten datos personales con terceros,
+  **incluida IA de terceros**, y obtener permiso explícito antes. Relevante para PetPal porque la
+  conversación va a OpenAI o Anthropic. ⚖️
+- Elegir franja de edad (5 o menos, 6–8, 9–11) y mantener las reglas aunque luego se salga de la categoría.
+
+**Google Play, política de Familias** ([Families policy](https://support.google.com/googleplay/android-developer/answer/9893335)):
+- Declarar el público objetivo en Play Console; política de privacidad acorde a la recogida real de datos.
+- Apps solo para niños: no transmitir AAID, números de serie, MAC, IMEI, etc.; no pedir ubicación;
+  solo SDK aprobados para servicios dirigidos a niños; anuncios solo de SDK autocertificados para Familias.
+- Funciones sociales (intercambio libre de información): recordatorio de seguridad y un mecanismo
+  para que los adultos las gestionen.
+- La página consultada **no trata funciones de IA generativa** ni el consentimiento parental: no se
+  pudo verificar si hay requisitos específicos de IA para apps infantiles en Play. Pendiente de
+  revisar con Legal y la documentación completa de políticas de Google Play. ⚖️
+
+Puntos de esta lista que son **requisito previo** para la categoría infantil de las tiendas o para
+cualquier monetización (compras, suscripción): marcados con 🏪 en la tabla.
+
+## Backlog
+
+Prioridades: **P0** = antes de cualquier prueba con familias fuera del equipo o envío a tiendas;
+**P1** = antes del lanzamiento público; **P2** = después. Esfuerzo en **días-persona (estimación)**.
+
+| ID | Mejora | Por qué importa | Prioridad | Esfuerzo (est.) | Dependencias | Estado |
+|---|---|---|---|---|---|---|
+| PC-01 🏪 | **Puerta parental** antes de ajustes, compras, enlaces externos, borrar datos y controles para padres. Tarea de adulto (p. ej. operación con números escritos en palabras, o mantener pulsado + pregunta), con aviso por voz «pide ayuda a un adulto» para niños que no leen. | Requisito explícito de Apple Kids para enlaces y compras; evita que el niño cambie idioma, tema o desbloquee contenido. | P0 | 2 | — | Pendiente |
+| PC-02 | **PIN de padres** opcional (4–6 dígitos) que sustituye a la tarea de PC-01 una vez creado; recuperación con la tarea de adulto. Guardado como hash con sal, nunca en claro. | Una puerta tipo pregunta la puede pasar un hermano mayor; el PIN da control real a la familia. | P1 | 1,5 | PC-01 | Pendiente |
+| PC-03 🏪 | **Servidor, URL y token ocultos en release**: confirmar con test que la opción «Servidor» y `handleVoiceTuning` no existen en release, que la URL y el token no aparecen en pantalla, logs ni mensajes de error, y que `dev-server.ps1` no arranca en modo desarrollo expuesto a la red (pendiente de la Bitácora del 30 de noviembre de 2026). | El niño no debe poder cambiar a qué servidor habla la mascota; el incidente con `dev-token` mostró el riesgo. | P0 | 1 | — | Pendiente (ya hecho en parte: `BuildConfig.DEBUG`) |
+| PC-04 | **Límite diario de tiempo** configurable (p. ej. 15/30/45/60 min o sin límite); al llegar, la mascota se despide con una frase local y la conversación queda bloqueada hasta el día siguiente o hasta que un adulto lo amplíe. | Bienestar digital; los padres lo esperan en apps infantiles. | P1 | 3 | PC-01, PC-02 | Pendiente |
+| PC-05 | **Horario de descanso** (p. ej. de 20:00 a 7:00 y horas de colegio): la mascota «duerme» y solo muestra la animación. | Evita uso nocturno; refuerza rutinas. | P1 | 1,5 | PC-04 | Pendiente |
+| PC-06 | **Temporizador de sesión / «hora de descansar»**: tras N minutos seguidos, la mascota propone una pausa (frase local, sin IA) y espera unos minutos; suave, sin castigo. | Sesiones cortas, adecuadas a 4–9 años, sin depender del límite diario. | P1 | 2 | — (configurable con PC-01) | Pendiente |
+| PC-07 | **Activar o desactivar cada juego y el canto** (y, opcionalmente, la conversación libre: «solo juegos»). La app oculta lo desactivado del menú de juegos y el servidor no ofrece esas herramientas a la IA. | Los padres eligen la experiencia; reduce superficie de la IA para los más pequeños. | P1 | 2,5 | PC-01; campo opcional en `protocol/` | Pendiente |
+| PC-08 | **Micrófono**: fijar como regla «solo pulsar para hablar» (nunca escucha permanente ni palabra de activación) con test; opción para padres «solo texto» o «micrófono desactivado»; indicador claro de que está escuchando; preferir reconocimiento en el teléfono cuando exista y avisar si se usa en línea. | La voz de un niño es dato personal sensible; la escucha permanente sería un riesgo de privacidad. | P0 | 1,5 | PC-01 (para la opción de padres) | Pendiente |
+| PC-09 | **Temas permitidos o bloqueados y nivel de rigor** (p. ej. «Estricto» para 4–6 años: sin cuentos de miedo, sin temas de muerte o peleas; «Estándar» para 7–9). Lista cerrada en el servidor, nunca texto libre de los padres hacia el prompt. Filtro de salida además del prompt. | Hoy la seguridad depende solo de la persona; las familias tienen sensibilidades distintas. | P1 | 4 | PC-01; campo opcional en `protocol/` | Pendiente |
+| PC-10 🏪 ⚖️ | **Datos**: (a) seguir sin guardar historial y documentarlo como garantía; (b) «Borrar todos los datos» (preferencias, palabras recientes, perfiles); (c) exportar en un archivo legible lo que la app guarda en el teléfono; (d) confirmar con los proveedores de IA la retención de datos y configurar la mínima disponible. | Derechos de acceso y borrado; requisito de privacidad de ambas tiendas. | P0 | 3 | PC-01 | Pendiente |
+| PC-11 ⚖️ | **Nombre y edad del niño solo en el teléfono, con consentimiento** del adulto (opcional). La edad se usa como franja (4–6, 7–9) para ajustar dificultad y rigor; el nombre se envía saneado solo si el adulto lo acepta (`ChatRequest.userName` ya existe), con opción de apodo. | Personaliza sin crear un perfil del niño en el servidor. Nombre y edad son datos personales. | P1 | 3 | PC-01, PC-10, PC-16 | Pendiente |
+| PC-12 | **Resumen de actividad para padres**, calculado y guardado solo en el teléfono: tiempo por día, juegos jugados, niveles, número de conversaciones. **Sin transcripciones** por defecto. | Da tranquilidad sin vigilar el contenido de lo que dice el niño. | P2 | 3 | PC-01, PC-04 | Pendiente |
+| PC-13 ⚖️ | **Avisos por temas sensibles** (p. ej. el niño dice que está triste, que se hizo daño o que alguien le pide secretos): solo categoría y hora, sin texto; en el teléfono; activable por los padres con explicación clara. La mascota ya deriva a un adulto de confianza (persona). | Puede ayudar a detectar situaciones de riesgo, pero mal hecho es vigilancia y tiene falsos positivos. Requiere diseño con Legal y especialistas en infancia. | P2 | 5 | PC-01, PC-02, PC-09, PC-12 | Pendiente |
+| PC-14 | **Perfiles de varios niños** en el mismo teléfono (mascota, edad, límites y resumen por perfil), con selector simple y sin datos en el servidor. | Familias con hermanos comparten tableta. | P2 | 5 | PC-04, PC-07, PC-11, PC-12 | Pendiente |
+| PC-15 | **Accesibilidad** de la zona de padres y de los avisos (TalkBack, tamaño de letra, contraste, «reducir movimiento») y de la puerta parental (alternativa accesible que siga siendo de adulto). | Los controles deben ser usables por todos los adultos; Apple pide aviso por voz para niños que no leen. | P1 | 2 | PC-01 | Pendiente |
+| PC-16 🏪 ⚖️ | **Aviso de privacidad y transparencia de IA** dentro de la zona de padres y política de privacidad pública: qué se envía (texto de la conversación al proveedor de IA, audio al servicio de voz del sistema según el teléfono), qué no se guarda, quién lo procesa. Pantalla de primer uso para el adulto. | Requisito de ambas tiendas (política de privacidad) y de Apple 5.1.2(i) para IA de terceros. | P0 | 2 | PC-01 | Pendiente |
+| PC-17 🏪 ⚖️ | **Consentimiento parental verificable**, si Legal concluye que aplica (por ejemplo, porque el texto del niño llega a un tercero): flujo de consentimiento antes de la primera conversación con IA; mientras tanto, modo sin IA (juegos locales). | Apple aclara que la puerta parental no es consentimiento; la decisión es legal, no técnica. | P0 | Por definir tras revisión legal | PC-16 | Pendiente |
+| PC-18 🏪 | **Auditoría de SDK y analítica**: confirmar que no hay SDK de anuncios, analítica ni identificadores publicitarios; añadir una comprobación en la compilación que falle si aparece uno no aprobado. | Requisito de Google Families y Apple Kids. | P0 | 0,5 | — | Pendiente |
+| PC-19 | **Compras y enlaces externos** (si algún día existen): solo detrás de PC-01/PC-02 y sin que la mascota los mencione o empuje. | Apple Kids y buenas prácticas; evita presión comercial a niños. | P1 (cuando haya monetización) | 2 | PC-01, PC-02 | Pendiente |
+
+**Total: 19 mejoras** (P0: 7, P1: 9, P2: 3). La suma de estimaciones conocidas es de unos 45
+días-persona, sin PC-17 ni la revisión legal.
+
+### Lista P0
+
+PC-01 puerta parental · PC-03 servidor oculto en release · PC-08 micrófono solo al pulsar ·
+PC-10 controles de datos · PC-16 aviso de privacidad y de IA · PC-17 consentimiento parental (decisión
+legal) · PC-18 auditoría de SDK.
+
+### Revisión de Legal y Compliance (⚖️)
+
+- PC-10, PC-11, PC-13, PC-16, PC-17 y la sección de requisitos de las tiendas.
+- Preguntas abiertas: ¿enviar la conversación de un niño a OpenAI o Anthropic exige consentimiento
+  parental verificable en cada mercado? ¿Qué retención y uso para entrenamiento permiten las
+  condiciones de cada proveedor y cómo se configuran? ¿Permiten sus políticas de uso apps dirigidas
+  a menores? ¿Cuenta el audio enviado al reconocedor de voz del sistema como dato compartido con un
+  tercero? ¿Qué leyes de verificación de edad aplican en los mercados objetivo?
+
+## Arquitectura propuesta
+
+Siguiendo los puertos y UDF de `CLAUDE.md` y `docs/ARCHITECTURE.md`. Privacidad desde el diseño:
+**la configuración y las métricas de padres viven en el teléfono**; el servidor solo recibe listas
+cerradas (qué juegos, qué nivel de rigor), nunca datos del niño ni texto libre de los padres.
+
+### `shared/` (lógica pura, testeable en `commonTest`)
+
+- `domain/ParentalPolicy.kt`: datos inmutables (`dailyLimitMinutes`, `quietHours`, `sessionBreakMinutes`,
+  `enabledGames: Set<GameId>`, `singingEnabled`, `freeChatEnabled`, `micMode` = `PUSH_TO_TALK | TEXT_ONLY`,
+  `contentLevel` = `STRICT | STANDARD`, `childProfile` opcional con apodo y franja de edad).
+- `domain/Ports.kt`: puertos nuevos
+  - `ParentalSettings` (leer la política como `StateFlow`, guardar, borrar todo).
+  - `ParentalCredential` (crear y comprobar PIN; la implementación guarda solo un hash con sal).
+  - `UsageStore` (minutos y contadores agregados por día; nunca texto).
+  - `Clock` inyectable para probar límites y horarios sin esperar.
+- `parental/UsageGuard.kt`: decide `Allowed | SessionBreak | DailyLimitReached | QuietHours` a partir de
+  política, reloj y uso. Puro, con tests de bordes (medianoche, horario que cruza el día, cambio de hora).
+- `parental/ParentalGateChallenge.kt`: genera y valida la tarea de adulto (con `Random` inyectado).
+- **Aplicación en `PetController`**: antes de `startListening`, enviar texto u `openGame`, consulta
+  `UsageGuard` y la política; si no está permitido, cambia a una fase nueva (p. ej. `RESTING`) y
+  muestra un `PetMessage` local (sin IA). Ignora `start_game` de juegos desactivados aunque el servidor
+  los envíe (defensa en profundidad). `micMode = TEXT_ONLY` hace que la UI no ofrezca el micrófono.
+  Envía en `ChatRequest` solo los campos cerrados de la política.
+
+### `protocol/` (cambios compatibles hacia atrás)
+
+- Campos opcionales en `ChatRequest`: `enabledGames: List<String>?`, `singing: Boolean?`,
+  `contentLevel: String?` (lista cerrada). Ausentes = comportamiento actual.
+
+### `server/`
+
+- `ChatValidation`: acepta solo valores de las listas cerradas; cualquier otro se descarta.
+- `PetTools.namesFor` y `GameCatalog`: no ofrecer `sing_song` ni los juegos desactivados; la persona
+  generada solo nombra los juegos permitidos.
+- `BrainRouter`: descarta `start_game` de un juego no permitido (como ya hace tras un aviso de la app).
+- `Persona.contextBlock`: línea fija por `contentLevel` (texto del servidor, no de los padres), en el
+  bloque variable para no romper la caché.
+- Filtro de salida (PC-09): nuevo puerto `OutputSafetyFilter` en el servidor, aplicado a las frases
+  antes de enviarlas; primera versión con lista de términos por idioma (reutilizable desde
+  `WordFilter`), después, si se aprueba, la moderación del proveedor. Logs solo con categoría y contador.
+
+### `composeApp/`
+
+- `ui/parental/`: `ParentalGate` (Composable que pide la tarea o el PIN y llama al ViewModel),
+  `ParentalDashboard` (ajustes, resumen, borrar y exportar datos, aviso de privacidad). Estado solo
+  desde `PetUiState`/un `ParentalUiState`; colores de `PetColors`, textos en `strings.xml` (en y es).
+- `AppMenu`: Idioma, Tema, Juegos (si los padres lo restringen) y la nueva entrada «Para padres» pasan
+  por `ParentalGate`.
+- `androidMain/platform/`: `AndroidParentalSettings` y `AndroidUsageStore` (preferencias privadas,
+  `allowBackup=false`), `AndroidParentalCredential` (hash con sal; valorar Android Keystore).
+- Exportar datos con el selector de archivos del sistema (el usuario elige dónde guardar), sin permisos nuevos.
+
+### Lo que no se hará por diseño
+
+- Guardar transcripciones en el servidor o enviarlas a los padres por defecto.
+- Pasar texto libre de los padres al prompt (riesgo de inyección y de datos personales).
+- Escucha permanente o palabra de activación.
+- Identificadores publicitarios o analítica de terceros.
+
+## Cómo usar este documento
+
+1. **Estados**: `Pendiente` → `En curso` → `Hecho` (o `Descartado`, con motivo). Añade `(rama …)` mientras
+   esté en curso y el commit o la entrada de la Bitácora cuando esté hecho.
+2. Al cambiar un estado, actualiza la fecha de «Última actualización» (mes en palabras, p. ej.
+   «1 de diciembre de 2026») y añade una línea en la **Bitácora** de `docs/STATUS.md`.
+3. Si cambia la prioridad o la estimación, edita la fila y deja el motivo en la columna «Por qué
+   importa» o en una nota bajo la tabla.
+4. Los puntos ⚖️ no pasan a `En curso` sin el visto bueno de Legal y Compliance; anota aquí la fecha
+   y la referencia de esa revisión.
+5. Antes de un envío a tiendas, vuelve a revisar las fuentes de «Requisitos de las tiendas» y
+   actualiza la fecha de verificación.
+6. Nuevas ideas: añade una fila con el siguiente ID libre (PC-20…); no reutilices IDs.
