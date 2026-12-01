@@ -9,6 +9,8 @@ import com.petpal.app.resources.no_stt
 import com.petpal.app.resources.not_authorized
 import com.petpal.app.resources.offline
 import com.petpal.app.resources.too_many_requests
+import com.petpal.app.resources.time_up
+import com.petpal.app.resources.ask_grown_up
 import com.petpal.shared.domain.PetMessage
 import com.petpal.shared.domain.PetTexts
 import org.jetbrains.compose.resources.StringResource
@@ -29,4 +31,6 @@ val PetMessage.resource: StringResource
         PetMessage.TOO_MANY_REQUESTS -> Res.string.too_many_requests
         PetMessage.NOT_AUTHORIZED -> Res.string.not_authorized
         PetMessage.GENERIC_ERROR -> Res.string.generic_error
+        PetMessage.TIME_UP -> Res.string.time_up
+        PetMessage.ASK_GROWN_UP -> Res.string.ask_grown_up
     }

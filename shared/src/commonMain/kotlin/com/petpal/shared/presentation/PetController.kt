@@ -23,6 +23,7 @@ import com.petpal.shared.domain.Song
 import com.petpal.shared.domain.SongPerformer
 import com.petpal.shared.domain.TextToSpeech
 import com.petpal.shared.domain.VoiceStyle
+import com.petpal.shared.parental.ParentalPolicy
 import com.petpal.shared.speech.SentenceChunker
 import com.petpal.shared.speech.SpeechText
 import kotlinx.coroutines.CancellationException
@@ -78,8 +79,45 @@ class PetController(
         voice = PersonalityTraits.of(value).voice
     }
 
-    /** Botón principal: escuchar, terminar de escuchar o interrumpir a la mascota. */
+    /** Ajustes de padres: juegos y canto permitidos (se aplican también a lo que pida la IA). */
+    private var policy: ParentalPolicy = ParentalPolicy()
+
+    fun setParentalPolicy(value: ParentalPolicy) {
+        policy = value
+        // Un juego abierto que los padres acaban de desactivar se cierra.
+        _state.value.activeGame?.let { game -> if (!value.isGameEnabled(game)) _state.update { it.copy(activeGame = null) } }
+    }
+
+    /**
+     * Límite diario (PC-04). Al llegar, la mascota corta lo que esté haciendo, cierra el juego y se
+     * despide con una frase local (sin IA); hasta que vuelva a haber tiempo no escucha, no envía
+     * nada al servidor ni abre juegos.
+     */
+    fun setTimeUp(timeUp: Boolean) {
+        if (timeUp == _state.value.timeUp) return
+        if (!timeUp) {
+            _state.update { it.copy(timeUp = false, bubbleText = "", emotion = Emotion.HAPPY) }
+            return
+        }
+        interrupt()
+        _state.update { it.copy(timeUp = true, activeGame = null, partialTranscript = "") }
+        launchExclusive {
+            val goodbye = texts.get(PetMessage.TIME_UP)
+            _state.update { it.copy(bubbleText = goodbye, emotion = Emotion.SLEEPY, phase = PetPhase.SPEAKING) }
+            try {
+                tts.speak(SpeechText.sanitize(goodbye), locale, voice)
+            } finally {
+                _state.update { it.copy(phase = PetPhase.IDLE) }
+            }
+        }
+    }
+
+    /**
+     * Botón principal: escuchar, terminar de escuchar o interrumpir a la mascota. Es la ÚNICA forma
+     * de empezar a escuchar (PC-08): nunca al abrir la app ni al terminar una respuesta.
+     */
     fun onTalkPressed() {
+        if (_state.value.timeUp) return
         when (_state.value.phase) {
             PetPhase.IDLE -> startListening()
             PetPhase.LISTENING -> stt.stopListening()
@@ -90,12 +128,13 @@ class PetController(
     /** Entrada por texto (accesibilidad, entornos ruidosos, emulador sin micrófono). */
     fun onTextSubmitted(text: String) {
         val clean = text.trim()
-        if (clean.isEmpty()) return
+        if (clean.isEmpty() || _state.value.timeUp) return
         launchExclusive { runTurn(clean) }
     }
 
     fun onGameFinished(game: GameId, outcome: GameOutcome, score: Int? = null, level: String? = null) {
         _state.update { it.copy(activeGame = null) }
+        if (_state.value.timeUp) return // sin tiempo: nada se envía a la IA
         // Aviso de la app en formato neutro (independiente del idioma); el backend lo valida
         // y el system prompt indica a la mascota que no son palabras del usuario.
         launchExclusive { runTurn(AppEvent.gameFinished(game, outcome, score, level)) }
@@ -105,6 +144,7 @@ class PetController(
 
     /** Abre un juego desde el menú de juegos (sin pasar por la IA); corta lo que la mascota esté diciendo. */
     fun openGame(game: GameId) {
+        if (_state.value.timeUp || !policy.isGameEnabled(game)) return
         interrupt()
         _state.update { it.copy(activeGame = game) }
     }
@@ -198,7 +238,12 @@ class PetController(
         var finished = false
         try {
             try {
-                brain.chat(ChatRequest(history = history, locale = locale, personality = personality?.wireName)).collect { event ->
+                val request = ChatRequest(
+                    history = history, locale = locale, personality = personality?.wireName,
+                    // Solo la lista cerrada de lo desactivado por los padres; nada del niño.
+                    disabledFeatures = policy.disabledFeatures,
+                )
+                brain.chat(request).collect { event ->
                     when (event) {
                         is ChatEvent.TextDelta -> {
                             reply.append(event.text)
@@ -207,8 +252,10 @@ class PetController(
                         }
                         is ChatEvent.EmotionChanged -> _state.update { it.copy(emotion = event.emotion) }
                         // Un aviso automático de la app (p. ej. "juego cerrado") nunca abre un juego: solo el usuario.
-                        is ChatEvent.StartGame -> if (!userText.startsWith(AppEvent.TAG)) pendingGame = event.game
-                        is ChatEvent.Sing -> {
+                        // Defensa en profundidad: un juego desactivado por los padres no se abre aunque llegue.
+                        is ChatEvent.StartGame ->
+                            if (!userText.startsWith(AppEvent.TAG) && policy.isGameEnabled(event.game)) pendingGame = event.game
+                        is ChatEvent.Sing -> if (policy.singingEnabled) {
                             // Lo dicho antes ("¡Allá va mi canción!") suena primero; luego la canción.
                             chunker.flush()?.let { say(it) }
                             val song = Song(event.title, event.lines)
@@ -244,7 +291,10 @@ class PetController(
             }
             _state.update {
                 when {
-                    finished -> it.copy(phase = PetPhase.IDLE, history = newHistory, activeGame = pendingGame ?: it.activeGame)
+                    finished -> it.copy(
+                        phase = PetPhase.IDLE, history = newHistory,
+                        activeGame = if (it.timeUp) null else pendingGame ?: it.activeGame,
+                    )
                     // Interrumpido: el turno nuevo ya controla la fase; solo se corrige el historial si nadie lo cambió.
                     it.history == history -> it.copy(history = newHistory)
                     else -> it

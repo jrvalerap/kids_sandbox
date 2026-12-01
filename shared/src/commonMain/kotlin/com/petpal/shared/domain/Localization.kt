@@ -15,6 +15,10 @@ enum class PetMessage {
     TOO_MANY_REQUESTS,
     NOT_AUTHORIZED,
     GENERIC_ERROR,
+    /** Despedida local al llegar al límite diario (sin IA). */
+    TIME_UP,
+    /** Aviso hablado de la puerta parental: «pide ayuda a un adulto» (para niños que no leen). */
+    ASK_GROWN_UP,
 }
 
 /** Puerto de localización: resuelve una clave al texto en el idioma activo. */

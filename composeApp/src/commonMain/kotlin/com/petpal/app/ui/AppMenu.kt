@@ -49,6 +49,7 @@ import com.petpal.app.resources.close
 import com.petpal.app.resources.language
 import com.petpal.app.resources.language_system
 import com.petpal.app.resources.menu
+import com.petpal.app.resources.parents_area
 import com.petpal.app.resources.theme
 import com.petpal.app.resources.theme_classic
 import com.petpal.app.resources.theme_sky
@@ -73,7 +74,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Menú de la pantalla principal: cambiar mascota, idioma y tema (estos dos, cosa de adultos). */
+/**
+ * Menú de la pantalla principal: juegos y cambiar mascota (de los niños) e idioma, tema, servidor y
+ * «Para padres» (de adultos: pasan antes por la puerta parental, PC-01). Qué área de adultos está
+ * abierta lo decide el ViewModel ([openArea]); aquí solo se piden y se muestran.
+ */
 @Composable
 fun AppMenu(
     onChangePet: () -> Unit,
@@ -85,11 +90,18 @@ fun AppMenu(
     server: BackendSettings? = null,
     /** Abre un juego elegido en el menú de juegos (sin pasar por la IA); null oculta la opción. */
     onOpenGame: ((GameId) -> Unit)? = null,
+    /** Juegos que los padres dejaron activos (el menú de juegos solo muestra estos). */
+    games: List<GameId> = GameId.entries,
+    /** Área de adultos abierta tras pasar la puerta parental; null = ninguna. */
+    openArea: ParentalArea? = null,
+    /** Pide abrir un área de adultos (el ViewModel muestra antes la puerta parental). */
+    onRequestArea: (ParentalArea) -> Unit = {},
+    onCloseArea: () -> Unit = {},
 ) {
     var open by remember { mutableStateOf(false) }
-    var choosingLanguage by remember { mutableStateOf(false) }
-    var choosingTheme by remember { mutableStateOf(false) }
-    var editingServer by remember { mutableStateOf(false) }
+    val choosingLanguage = openArea == ParentalArea.LANGUAGE
+    val choosingTheme = openArea == ParentalArea.THEME
+    val editingServer = openArea == ParentalArea.SERVER
     var choosingGame by remember { mutableStateOf(false) }
     val menuLabel = stringResource(Res.string.menu)
 
@@ -98,7 +110,7 @@ fun AppMenu(
             Text("⋮", fontSize = 28.sp, color = PetColors.ink)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (onOpenGame != null) {
+            if (onOpenGame != null && games.isNotEmpty()) {
                 DropdownMenuItem(
                     text = { Text("🎲  " + stringResource(Res.string.games), style = MaterialTheme.typography.titleSmall) },
                     onClick = { open = false; choosingGame = true },
@@ -113,21 +125,26 @@ fun AppMenu(
             )
             DropdownMenuItem(
                 text = { Text("🌐  " + stringResource(Res.string.language), style = MaterialTheme.typography.titleSmall) },
-                onClick = { open = false; choosingLanguage = true },
+                onClick = { open = false; onRequestArea(ParentalArea.LANGUAGE) },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
             DropdownMenuItem(
                 text = { Text("🖌️  " + stringResource(Res.string.theme), style = MaterialTheme.typography.titleSmall) },
-                onClick = { open = false; choosingTheme = true },
+                onClick = { open = false; onRequestArea(ParentalArea.THEME) },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
             if (server != null) {
                 DropdownMenuItem(
                     text = { Text("🛰️  " + stringResource(Res.string.server), style = MaterialTheme.typography.titleSmall) },
-                    onClick = { open = false; editingServer = true },
+                    onClick = { open = false; onRequestArea(ParentalArea.SERVER) },
                     modifier = Modifier.heightIn(min = 52.dp),
                 )
             }
+            DropdownMenuItem(
+                text = { Text("🔒  " + stringResource(Res.string.parents_area), style = MaterialTheme.typography.titleSmall) },
+                onClick = { open = false; onRequestArea(ParentalArea.PARENTS) },
+                modifier = Modifier.heightIn(min = 52.dp),
+            )
         }
     }
 
@@ -136,7 +153,7 @@ fun AppMenu(
             title = stringResource(Res.string.games_choose),
             onDismiss = { choosingGame = false },
         ) {
-            GameId.entries.forEach { game ->
+            games.forEach { game ->
                 OutlinedButton(
                     onClick = { choosingGame = false; onOpenGame(game) },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 56.dp),
@@ -147,14 +164,14 @@ fun AppMenu(
     }
 
     if (editingServer && server != null) {
-        ServerDialog(server, onDismiss = { editingServer = false })
+        ServerDialog(server, onDismiss = onCloseArea)
     }
 
     if (choosingLanguage) {
         val current = language.current
         ChoiceDialog(
             title = stringResource(Res.string.language),
-            onDismiss = { choosingLanguage = false },
+            onDismiss = onCloseArea,
         ) {
             LANGUAGE_OPTIONS.forEach { option ->
                 val selected = option.tag == current
@@ -162,7 +179,7 @@ fun AppMenu(
                     selected = selected,
                     label = option.nativeName ?: stringResource(Res.string.language_system),
                     onClick = {
-                        choosingLanguage = false
+                        onCloseArea()
                         if (!selected) language.set(option.tag) // recarga la pantalla en el nuevo idioma
                     },
                 )
@@ -173,13 +190,13 @@ fun AppMenu(
     if (choosingTheme) {
         ChoiceDialog(
             title = stringResource(Res.string.theme),
-            onDismiss = { choosingTheme = false },
+            onDismiss = onCloseArea,
         ) {
             AppTheme.entries.forEach { option ->
                 ChoiceRow(
                     selected = option == theme,
                     label = stringResource(themeName(option)),
-                    onClick = { choosingTheme = false; onThemeSelected(option) },
+                    onClick = { onCloseArea(); onThemeSelected(option) },
                     trailing = { ThemeSwatch(option) },
                 )
             }
@@ -188,7 +205,7 @@ fun AppMenu(
 }
 
 /** Nombre de cada juego en el menú de juegos (el `when` exhaustivo avisa si falta uno). */
-private fun gameName(game: GameId): StringResource = when (game) {
+internal fun gameName(game: GameId): StringResource = when (game) {
     GameId.TIC_TAC_TOE -> Res.string.game_tic_tac_toe
     GameId.VAQUERITO -> Res.string.vaq_title
     GameId.BALLOONS -> Res.string.balloons_title

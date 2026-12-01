@@ -14,6 +14,10 @@ import com.petpal.shared.domain.GameSounds
 import com.petpal.app.platform.AndroidBackendSettings
 import com.petpal.shared.data.BackendEndpoint
 import com.petpal.shared.data.BackendSettings
+import com.petpal.shared.data.DevOptions
+import com.petpal.app.platform.AndroidClock
+import com.petpal.app.platform.AndroidParentalStore
+import com.petpal.shared.parental.Clock
 import com.petpal.shared.data.InMemoryBackendSettings
 import com.petpal.shared.data.RemotePetBrain
 import com.petpal.shared.data.RemoteWordsClient
@@ -42,11 +46,16 @@ class PetPalApplication : Application() {
 
 class AppContainer(app: Application) {
     private val httpClient by lazy { createHttpClient() }
+    /** Funciones solo de desarrollo (PC-03): se decide una sola vez, aquí, con la marca de compilación de desarrollo. */
+    val devOptions = DevOptions(BuildConfig.DEBUG)
     /** Servidor: el de la compilación, o el guardado en el teléfono desde el menú (solo en debug). */
     val backendSettings: BackendSettings by lazy {
         val default = BackendEndpoint(BuildConfig.BACKEND_URL, BuildConfig.APP_TOKEN)
-        if (BuildConfig.DEBUG) AndroidBackendSettings(app, default) else InMemoryBackendSettings(default)
+        if (devOptions.persistentServer) AndroidBackendSettings(app, default) else InMemoryBackendSettings(default)
     }
+    /** Zona para padres: ajustes y uso del día, solo en el teléfono. */
+    val parentalStore: AndroidParentalStore by lazy { AndroidParentalStore(app) }
+    val clock: Clock = AndroidClock
     val brain: PetBrain by lazy { RemotePetBrain(httpClient) { backendSettings.current } }
     val speechToText: SpeechToText by lazy { AndroidSpeechToText(app) }
     val nativeTts: AndroidTextToSpeech by lazy { AndroidTextToSpeech(app) }
