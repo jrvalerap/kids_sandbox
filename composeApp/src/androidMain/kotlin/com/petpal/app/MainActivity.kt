@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.remember
 import android.provider.Settings
 import com.petpal.app.ui.LocalReduceMotion
@@ -68,6 +71,9 @@ class MainActivity : ComponentActivity() {
                     skinStore = container.skinStore,
                     themeStore = container.themeStore,
                     letterCakeWords = container.letterCakeWords,
+                    parentalStore = container.parentalStore,
+                    usageStore = container.parentalStore.usage,
+                    clock = container.clock,
                     catalogLoader = { loadPetCatalog { android.util.Log.w("PetPal", it) } },
                     // Idioma del dispositivo (o el elegido para la app en Ajustes, Android 13+).
                     config = PetConfig(locale = activeLocale),
@@ -75,6 +81,18 @@ class MainActivity : ComponentActivity() {
             }
             // El ViewModel sobrevive al cambio de idioma: se le pasa el idioma activo en cada creación.
             LaunchedEffect(activeLocale) { vm.setLocale(activeLocale) }
+            // Límite diario (PC-04): solo cuenta el tiempo con la app en primer plano.
+            DisposableEffect(vm) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_START -> vm.onForeground()
+                        Lifecycle.Event.ON_STOP -> vm.onBackground()
+                        else -> Unit
+                    }
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
             // «Reducir movimiento»: animaciones desactivadas en el sistema (escala 0).
             val reduceMotion = remember {
                 Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -85,7 +103,7 @@ class MainActivity : ComponentActivity() {
                     requestMicPermission = ::withMicPermission,
                     language = languageSettings,
                     // Opción «Servidor» del menú: solo en compilaciones de desarrollo.
-                    server = container.backendSettings.takeIf { container.buildConfig.isDebug },
+                    server = container.devOptions.serverSettingsForMenu(container.backendSettings),
                 )
             }
         }
@@ -104,12 +122,12 @@ class MainActivity : ComponentActivity() {
      * Guarda la elección en el dispositivo y Pipo saluda con ella.
      */
     private fun handleVoiceTuning(intent: Intent?) {
-        if (!(application as PetPalApplication).container.buildConfig.isDebug || intent == null) return
+        val container = (application as PetPalApplication).container
+        if (!container.devOptions.voiceTuning || intent == null) return
         val voice = intent.getStringExtra(EXTRA_VOICE)
         val pitch = intent.getFloatExtra(EXTRA_PITCH, Float.NaN).takeUnless { it.isNaN() }
         val engine = intent.getStringExtra(EXTRA_ENGINE)
         if (voice == null && pitch == null && engine == null) return
-        val container = (application as PetPalApplication).container
         container.nativeTts.setPreferences(voice, pitch, engine)
         lifecycleScope.launch {
             container.nativeTts.speak(ResourcePetTexts.get(PetMessage.GREETING), activeLocale)

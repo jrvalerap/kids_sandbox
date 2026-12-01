@@ -2,6 +2,12 @@ package com.petpal.shared.data
 
 /** Dónde está el backend de PetPal y con qué token de app se llama (nunca una clave de IA). */
 data class BackendEndpoint(val baseUrl: String, val appToken: String) {
+    /**
+     * Nunca muestra la URL ni el token (PC-03): el `toString` de una data class los imprimiría si
+     * alguien registra el objeto en un log o lo mete en un mensaje de error.
+     */
+    override fun toString(): String = "BackendEndpoint(baseUrl=<oculta>, appToken=<oculto>)"
+
     companion object {
         private val URL = Regex("^https?://[^\\s/?#]+(/\\S*)?$")
 

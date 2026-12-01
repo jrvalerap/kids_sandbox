@@ -18,6 +18,11 @@ data class PetUiState(
     val history: List<ChatTurn> = emptyList(),
     /** Aviso no bloqueante (p. ej. falta permiso de micrófono); la UI lo traduce. */
     val notice: PetMessage? = null,
+    /**
+     * Se acabó el tiempo diario que fijaron los padres: la mascota descansa, sin conversación ni
+     * juegos hasta mañana o hasta que un adulto lo amplíe en la zona de padres.
+     */
+    val timeUp: Boolean = false,
 )
 
 data class PetConfig(

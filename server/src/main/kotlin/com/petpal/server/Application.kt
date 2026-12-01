@@ -43,6 +43,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filter
 import org.slf4j.LoggerFactory
 import org.slf4j.event.Level
 import java.security.MessageDigest
@@ -215,7 +216,10 @@ fun Application.module(
 
             call.respondBytesWriter(ContentType.parse(NDJSON_CONTENT_TYPE)) {
                 try {
+                    // Juegos y canto desactivados por los padres no llegan a la app, sea cual sea el cerebro.
+                    val features = FeatureSet.of(request)
                     brain.reply(request)
+                        .filter { features.allows(it) }
                         .catch { e ->
                             if (e is CancellationException || e is DownstreamClosed) throw e
                             log.error("Fallo en el cerebro: {}", e.javaClass.simpleName)

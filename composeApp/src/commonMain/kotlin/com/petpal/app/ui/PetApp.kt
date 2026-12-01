@@ -83,6 +83,8 @@ import com.petpal.app.resources.phase_thinking
 import com.petpal.app.resources.show_keyboard
 import com.petpal.app.resources.talk
 import com.petpal.app.resources.thinking
+import com.petpal.app.resources.resting
+import com.petpal.app.resources.time_up_banner
 import com.petpal.app.resources.type_placeholder
 import com.petpal.app.ui.games.LetterCakeGame
 import com.petpal.app.ui.games.TicTacToeGame
@@ -108,6 +110,7 @@ fun PetApp(
     val state by viewModel.state.collectAsState()
     val skins by viewModel.skins.collectAsState()
     val theme by viewModel.theme.collectAsState()
+    val parental by viewModel.parental.collectAsState()
     var picking by remember { mutableStateOf(false) }
     PetTheme(theme) {
         Surface(Modifier.fillMaxSize(), color = PetColors.background) {
@@ -173,10 +176,17 @@ fun PetApp(
                                 theme = theme,
                                 onThemeSelected = viewModel::selectTheme,
                                 server = server,
-                                onOpenGame = viewModel::openGame,
+                                // Sin tiempo (límite diario) no hay juegos; solo los que los padres dejaron activos.
+                                onOpenGame = viewModel::openGame.takeUnless { state.timeUp },
+                                games = parental.policy.enabledGames,
+                                openArea = parental.openArea,
+                                onRequestArea = viewModel::requestArea,
+                                onCloseArea = viewModel::closeArea,
                             )
                         },
                         onTalk = {
+                            // Sin tiempo no se escucha (ni se pide el permiso del micrófono).
+                            if (state.timeUp) return@PetHome
                             // Solo pedimos permiso si vamos a empezar a escuchar.
                             if (state.phase == PetPhase.IDLE) requestMicPermission(viewModel::onTalkPressed)
                             else viewModel.onTalkPressed()
@@ -185,6 +195,26 @@ fun PetApp(
                         onDismissNotice = viewModel::dismissNotice,
                     )
                 }
+            }
+            // Puerta parental y zona para padres (encima de cualquier pantalla).
+            parental.gate?.let { gate ->
+                ParentalGateDialog(
+                    gate = gate,
+                    onSubmit = viewModel::submitGateAnswer,
+                    onNewQuestion = viewModel::newGateQuestion,
+                    onCancel = viewModel::cancelGate,
+                )
+            }
+            if (parental.openArea == ParentalArea.PARENTS) {
+                ParentsDialog(
+                    state = parental,
+                    onDailyLimit = viewModel::setDailyLimit,
+                    onExtraTime = viewModel::grantExtraTime,
+                    onUnlockToday = viewModel::unlockToday,
+                    onGameEnabled = viewModel::setGameEnabled,
+                    onSingingEnabled = viewModel::setSingingEnabled,
+                    onClose = viewModel::closeArea,
+                )
             }
         }
     }
@@ -238,6 +268,17 @@ private fun PetHome(
                 ) { Text("🎨 " + stringResource(Res.string.look_button), style = MaterialTheme.typography.labelMedium, color = PetColors.ink) }
             }
             menu()
+        }
+
+        if (state.timeUp) {
+            Text(
+                stringResource(Res.string.time_up_banner),
+                style = MaterialTheme.typography.bodyMedium, color = PetColors.onTertiaryContainer,
+                modifier = Modifier.padding(top = 8.dp).fillMaxWidth()
+                    .background(PetColors.tertiaryContainer, RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
 
         state.notice?.let { notice ->
@@ -325,7 +366,7 @@ private fun PetHome(
                     style = MaterialTheme.typography.labelMedium, color = PetColors.ink, textAlign = TextAlign.Center,
                 )
             }
-            TalkButton(phase = state.phase, onClick = onTalk, modifier = Modifier.weight(1f))
+            TalkButton(phase = state.phase, resting = state.timeUp, onClick = onTalk, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -417,28 +458,51 @@ private val HaloCenter = Color.White.copy(alpha = 0.6f)
  * (interrumpe y vuelve a escuchar, "barge-in").
  */
 @Composable
-private fun TalkButton(phase: PetPhase, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TalkButton(phase: PetPhase, onClick: () -> Unit, modifier: Modifier = Modifier, resting: Boolean = false) {
     val c = PetColors
-    val busy = phase == PetPhase.THINKING || phase == PetPhase.SPEAKING || phase == PetPhase.SINGING
-    val label = when (phase) {
-        PetPhase.IDLE -> stringResource(Res.string.talk)
-        PetPhase.LISTENING -> stringResource(Res.string.done_talking)
-        else -> stringResource(Res.string.my_turn)
+    val busy = !resting && (phase == PetPhase.THINKING || phase == PetPhase.SPEAKING || phase == PetPhase.SINGING)
+    val label = when {
+        // Límite diario alcanzado: la mascota descansa (el botón no hace nada).
+        resting -> stringResource(Res.string.resting)
+        else -> phaseLabel(phase)
     }
     val description = if (busy) stringResource(Res.string.my_turn_description) else label
     val container by animateColorAsState(
-        when (phase) {
-            PetPhase.IDLE -> c.primary
-            PetPhase.LISTENING -> c.success
+        when {
+            resting -> c.disabled
+            phase == PetPhase.IDLE -> c.primary
+            phase == PetPhase.LISTENING -> c.success
             else -> c.secondaryContainer
         },
         label = "talkColor",
     )
-    val content = when (phase) {
-        PetPhase.IDLE -> c.onPrimary
-        PetPhase.LISTENING -> c.onSuccess
+    val content = when {
+        resting -> c.onDisabled
+        phase == PetPhase.IDLE -> c.onPrimary
+        phase == PetPhase.LISTENING -> c.onSuccess
         else -> c.onSecondaryContainer
     }
+    TalkButtonBox(label, description, container, content, busy, onClick, modifier)
+}
+
+@Composable
+private fun phaseLabel(phase: PetPhase): String = when (phase) {
+    PetPhase.IDLE -> stringResource(Res.string.talk)
+    PetPhase.LISTENING -> stringResource(Res.string.done_talking)
+    else -> stringResource(Res.string.my_turn)
+}
+
+@Composable
+private fun TalkButtonBox(
+    label: String,
+    description: String,
+    container: Color,
+    content: Color,
+    busy: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+) {
+    val c = PetColors
     Box(
         modifier
             .height(72.dp)

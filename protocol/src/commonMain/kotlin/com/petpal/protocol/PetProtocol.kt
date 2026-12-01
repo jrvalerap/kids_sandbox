@@ -46,7 +46,29 @@ data class ChatRequest(
      * libre del cliente). Cambia el estilo al hablar, nunca las reglas de seguridad de la persona.
      */
     val personality: String? = null,
+    /**
+     * Funciones que los padres desactivaron en el teléfono ([PetFeatures]: ids de juego y "singing").
+     * Opcional (vacío = todo activo, como antes). El servidor solo acepta valores de la lista cerrada,
+     * descarta cualquier otro y nunca pasa este texto al prompt: deja de ofrecer esas herramientas.
+     */
+    val disabledFeatures: List<String> = emptyList(),
 )
+
+/**
+ * Lista cerrada de funciones que los padres pueden desactivar (control parental PC-07): cada juego
+ * por su [GameId.wireName] y el canto ([SINGING]).
+ */
+object PetFeatures {
+    const val SINGING = "singing"
+
+    val ALL: Set<String> get() = GameId.entries.mapTo(linkedSetOf()) { it.wireName } + SINGING
+
+    /** Deja solo valores conocidos, sin repetir y en orden estable; cualquier otro texto se descarta. */
+    fun sanitize(values: List<String>?): List<String> {
+        val known = ALL
+        return values.orEmpty().map { it.trim().lowercase() }.filter { it in known }.distinct().sorted()
+    }
+}
 
 /**
  * Personalidades de las mascotas (lista cerrada). Viaja como texto ([wireName]) en
