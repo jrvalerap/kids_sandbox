@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
                     requestMicPermission = ::withMicPermission,
                     language = languageSettings,
                     // Opción «Servidor» del menú: solo en compilaciones de desarrollo.
-                    server = container.backendSettings.takeIf { BuildConfig.DEBUG },
+                    server = container.backendSettings.takeIf { container.buildConfig.isDebug },
                 )
             }
         }
@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
      * Guarda la elección en el dispositivo y Pipo saluda con ella.
      */
     private fun handleVoiceTuning(intent: Intent?) {
-        if (!BuildConfig.DEBUG || intent == null) return
+        if (!(application as PetPalApplication).container.buildConfig.isDebug || intent == null) return
         val voice = intent.getStringExtra(EXTRA_VOICE)
         val pitch = intent.getFloatExtra(EXTRA_PITCH, Float.NaN).takeUnless { it.isNaN() }
         val engine = intent.getStringExtra(EXTRA_ENGINE)

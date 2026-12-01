@@ -1,62 +1,22 @@
-package com.petpal.app.platform
+package com.petpal.shared.audio
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import com.petpal.shared.domain.GameSound
-import com.petpal.shared.domain.GameSounds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Efectos de sonido sintetizados en el momento (sin archivos de audio, todo original):
- * palmada, «clic-clac» de recarga, «¡pum!» de corcho, «ting» de escudo, «boing» de rebote,
- * choque de balas, arpegio de victoria, «wah-wah» de derrota y, en los minijuegos visuales,
- * globo que explota, «ding» de acierto y «boop» amable de fallo.
+ * Síntesis de los efectos de sonido (sin archivos de audio, todo original): palmada, «clic-clac» de
+ * recarga, «¡pum!» de corcho, «ting» de escudo, «boing» de rebote, choque de balas, arpegio de victoria,
+ * «wah-wah» de derrota y, en los minijuegos visuales, globo que explota, «ding» de acierto, «boop» amable
+ * de fallo y «ñam» de mordisco. Código puro: genera muestras PCM, no reproduce nada.
+ *
+ * [random] alimenta el ruido; los tests pasan uno con semilla para que el resultado sea determinista.
  */
-class SynthGameSounds : GameSounds {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val cache = mutableMapOf<GameSound, ShortArray>()
+class GameSoundSynth(private val random: Random = Random.Default) {
 
-    override fun play(sound: GameSound) {
-        scope.launch {
-            val pcm = synchronized(cache) { cache.getOrPut(sound) { render(sound) } }
-            val track = AudioTrack.Builder()
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                )
-                .setAudioFormat(
-                    AudioFormat.Builder()
-                        .setSampleRate(SAMPLE_RATE)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .build(),
-                )
-                .setBufferSizeInBytes(pcm.size * 2)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-            try {
-                track.write(pcm, 0, pcm.size)
-                track.setVolume(VOLUME)
-                track.play()
-                delay(pcm.size * 1000L / SAMPLE_RATE + 80)
-            } finally {
-                track.release()
-            }
-        }
-    }
-
-    private fun render(sound: GameSound): ShortArray = when (sound) {
+    fun render(sound: GameSound): ShortArray = when (sound) {
         GameSound.CLAP -> mix(seconds = 0.09) { t -> noise() * exp(-t * 60) }
         GameSound.RELOAD -> mix(seconds = 0.26) { t ->
             click(t, 0.0, 1900.0) + click(t, 0.13, 1250.0)
@@ -127,14 +87,7 @@ class SynthGameSounds : GameSounds {
             } / 1.6
         }
 
-    /** Fase acumulada (en ciclos) de un barrido lineal de [from] a [to] Hz durante [duration] s. */
-    private fun sweep(t: Double, from: Double, to: Double, duration: Double): Double {
-        val clamped = minOf(t, duration)
-        val k = (to - from) / duration
-        return from * clamped + k * clamped * clamped / 2 + (t - clamped) * to
-    }
-
-    private fun noise(): Double = Random.nextDouble(-1.0, 1.0)
+    private fun noise(): Double = random.nextDouble(-1.0, 1.0)
 
     private fun mix(seconds: Double, wave: (Double) -> Double): ShortArray {
         val n = (SAMPLE_RATE * seconds).toInt()
@@ -142,14 +95,21 @@ class SynthGameSounds : GameSounds {
             val t = i.toDouble() / SAMPLE_RATE
             // Pequeño fundido al final para evitar chasquidos.
             val fade = minOf(1.0, (n - i).toDouble() / (SAMPLE_RATE * 0.01))
-            (wave(t) * fade * 0.6 * Short.MAX_VALUE).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            toPcm16(wave(t) * fade * 0.6)
         }
     }
 
-    private companion object {
+    companion object {
         const val SAMPLE_RATE = 22_050
         const val VOLUME = 0.7f
-        const val G4 = 392.00; const val FS4 = 369.99; const val F4 = 349.23
-        const val C5 = 523.25; const val E5 = 659.25; const val G5 = 783.99; const val C6 = 1046.50
+        private const val G4 = 392.00; private const val FS4 = 369.99; private const val F4 = 349.23
+        private const val C5 = 523.25; private const val E5 = 659.25; private const val G5 = 783.99; private const val C6 = 1046.50
+
+        /** Fase acumulada (en ciclos) de un barrido lineal de [from] a [to] Hz durante [duration] s. */
+        internal fun sweep(t: Double, from: Double, to: Double, duration: Double): Double {
+            val clamped = minOf(t, duration)
+            val k = (to - from) / duration
+            return from * clamped + k * clamped * clamped / 2 + (t - clamped) * to
+        }
     }
 }
