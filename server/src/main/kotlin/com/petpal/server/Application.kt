@@ -24,7 +24,10 @@ import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.receive
 import io.ktor.server.response.respondText
-import io.ktor.server.response.respondTextWriter
+import io.ktor.server.response.respondBytesWriter
+import io.ktor.util.cio.ChannelWriteException
+import io.ktor.utils.io.ClosedWriteChannelException
+import io.ktor.utils.io.writeStringUtf8
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -141,22 +144,37 @@ fun Application.module(
 
             val request = ChatValidation.validate(call.receive<ChatRequest>())
 
-            call.respondTextWriter(ContentType.parse(NDJSON_CONTENT_TYPE)) {
-                brain.reply(request)
-                    .catch { e ->
-                        if (e is CancellationException) throw e
-                        log.error("Fallo en el cerebro: {}", e.javaClass.simpleName)
-                        emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
-                    }
-                    .collect { event ->
-                        write(PetJson.encodeToString(ChatEvent.serializer(), event))
-                        write("\n")
-                        flush()
-                    }
+            call.respondBytesWriter(ContentType.parse(NDJSON_CONTENT_TYPE)) {
+                try {
+                    brain.reply(request)
+                        .catch { e ->
+                            if (e is CancellationException || e is DownstreamClosed) throw e
+                            log.error("Fallo en el cerebro: {}", e.javaClass.simpleName)
+                            emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
+                        }
+                        .collect { event ->
+                            writeStringUtf8(PetJson.encodeToString(ChatEvent.serializer(), event) + "\n")
+                            flush()
+                        }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // La app cortó la respuesta (p. ej. el niño interrumpe con «Me toca»): es normal,
+                    // no un fallo del servidor. Se registra sin traza y se termina sin error.
+                    if (!e.isClientGone()) throw e
+                    log.info("El cliente cerró la conexión antes de terminar la respuesta")
+                }
             }
         }
     }
 }
+
+/** Fallo por haberse ido la app a mitad de respuesta (en la propia excepción o en su causa). */
+private fun Throwable.isClientGone(): Boolean =
+    generateSequence(this) { it.cause }.take(8).any {
+        it is DownstreamClosed || it is ClosedByteChannelException || it is ClosedWriteChannelException ||
+            it is ChannelWriteException
+    }
 
 private fun ApplicationCall.hasValidToken(expected: String): Boolean {
     val header = request.headers[HttpHeaders.Authorization] ?: return false
