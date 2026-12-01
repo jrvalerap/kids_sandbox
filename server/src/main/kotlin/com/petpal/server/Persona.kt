@@ -78,10 +78,12 @@ App events:
     }
 
     /**
-     * Bloque de contexto variable (no cacheado): locale, opcionalmente nombre ya saneado y la
+     * Bloque de contexto variable (no cacheado): locale, opcionalmente nombre ya saneado, las reglas
+     * fijas de la franja de edad ([AgeBands.block]; ausente o desconocida → la más estricta) y la
      * personalidad de la mascota ([Personalities.block]; un valor desconocido se ignora).
+     * La franja va aquí y no en [PERSONA] para no romper la caché de la persona estática.
      */
-    fun contextBlock(locale: String, userName: String?, personality: String? = null): String = buildString {
+    fun contextBlock(locale: String, userName: String?, personality: String? = null, ageBand: String? = null): String = buildString {
         append("User locale: ")
         append(locale)
         append('.')
@@ -97,6 +99,9 @@ App events:
             append(userName)
             append("\"; use it naturally, not in every sentence.")
         }
+        // Antes de la personalidad: el bloque de personalidad dice que nunca anula las reglas de arriba.
+        append('\n')
+        append(AgeBands.block(com.petpal.protocol.AgeBand.fromWireOrStrictest(ageBand)))
         Personalities.block(personality)?.let {
             append('\n')
             append(it)

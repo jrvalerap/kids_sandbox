@@ -1,5 +1,6 @@
 package com.petpal.server
 
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.ChatRequest
 import com.petpal.protocol.ChatTurn
 import com.petpal.protocol.PetFeatures
@@ -27,7 +28,9 @@ object ChatValidation {
      * - exige que el último turno sea del usuario y no esté vacío,
      * - valida el locale y sanea el nombre de usuario,
      * - deja la personalidad solo si es de la lista cerrada [PetPersonality],
-     * - deja las funciones desactivadas solo si son de la lista cerrada [PetFeatures].
+     * - deja las funciones desactivadas solo si son de la lista cerrada [PetFeatures],
+     * - fija la franja de edad a un valor de la lista cerrada [AgeBand]; ausente o desconocida → la
+     *   más estricta ([AgeBand.STRICTEST]), para que una app antigua nunca reciba contenido más libre.
      */
     fun validate(request: ChatRequest): ChatRequest {
         if (request.history.isEmpty()) throw ValidationException("History is empty.")
@@ -54,9 +57,11 @@ object ChatValidation {
         val personality = PetPersonality.fromWire(request.personality)?.wireName
         // Funciones desactivadas por los padres: solo ids de la lista cerrada (el resto se descarta).
         val disabled = PetFeatures.sanitize(request.disabledFeatures.take(MAX_DISABLED_FEATURES))
+        // Franja de edad (PC-09): siempre un valor de la lista cerrada, por defecto la más estricta.
+        val ageBand = AgeBand.fromWireOrStrictest(request.ageBand).wireName
         return request.copy(
             history = sanitized, userName = sanitizeUserName(request.userName), brain = brain, personality = personality,
-            disabledFeatures = disabled,
+            disabledFeatures = disabled, ageBand = ageBand,
         )
     }
 

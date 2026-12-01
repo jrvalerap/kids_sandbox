@@ -134,7 +134,7 @@ class ClaudePetBrain(
                         .cacheControl(CacheControlEphemeral.builder().build())
                         .build(),
                     TextBlockParam.builder()
-                        .text(Persona.contextBlock(request.locale, request.userName, request.personality))
+                        .text(Persona.contextBlock(request.locale, request.userName, request.personality, request.ageBand))
                         .build(),
                 ),
             )

@@ -1,5 +1,6 @@
 package com.petpal.server
 
+import com.petpal.protocol.AgeBand
 import com.petpal.protocol.CHAT_PATH
 import com.petpal.protocol.ChatEvent
 import com.petpal.protocol.ChatRequest
@@ -105,6 +106,8 @@ fun Application.module(
     words: WordService? = null,
     /** Agregado diario de tokens que expone `GET /v1/usage`. */
     usage: UsageMeter = UsageMeter.shared,
+    /** Filtro de salida (PC-09): revisa cada frase antes de enviarla a la app. */
+    safetyFilter: OutputSafetyFilter = TermListSafetyFilter(),
 ) {
     install(ContentNegotiation) { json(PetJson) }
     install(CallLogging) {
@@ -218,6 +221,8 @@ fun Application.module(
                 try {
                     // Juegos y canto desactivados por los padres no llegan a la app, sea cual sea el cerebro.
                     val features = FeatureSet.of(request)
+                    // Franja de edad ya validada (ausente o desconocida → la más estricta).
+                    val band = AgeBand.fromWireOrStrictest(request.ageBand)
                     brain.reply(request)
                         .filter { features.allows(it) }
                         .catch { e ->
@@ -225,6 +230,8 @@ fun Application.module(
                             log.error("Fallo en el cerebro: {}", e.javaClass.simpleName)
                             emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
                         }
+                        // Filtro de salida sea cual sea el cerebro: cada frase se revisa antes de salir.
+                        .applyOutputSafety(safetyFilter, band, request.locale)
                         .collect { event ->
                             writeStringUtf8(PetJson.encodeToString(ChatEvent.serializer(), event) + "\n")
                             flush()

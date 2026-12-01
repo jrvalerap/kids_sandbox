@@ -52,7 +52,42 @@ data class ChatRequest(
      * descarta cualquier otro y nunca pasa este texto al prompt: deja de ofrecer esas herramientas.
      */
     val disabledFeatures: List<String> = emptyList(),
+    /**
+     * Franja de edad elegida por los padres ([AgeBand.wireName]: "4-6", "7-9" o "10-12"). Opcional y
+     * compatible hacia atrás: si falta (apps antiguas) o no es de la lista cerrada, el servidor aplica
+     * la franja más estricta ([AgeBand.STRICTEST]). Es el único dato del niño que sale del teléfono,
+     * y solo como valor de esta lista cerrada (nunca la edad exacta ni la fecha de nacimiento).
+     */
+    val ageBand: String? = null,
 )
+
+/**
+ * Franjas de edad para el control de contenido (PC-09, docs/PARENTAL_CONTROLS.md). Viaja como texto
+ * ([wireName]) para que servidores y apps de otras versiones toleren valores desconocidos. Están
+ * ordenadas de la más estricta a la menos estricta: las franjas solo añaden restricciones sobre la
+ * base de seguridad común, nunca la relajan.
+ */
+enum class AgeBand(val wireName: String) {
+    AGES_4_6("4-6"),
+    AGES_7_9("7-9"),
+    AGES_10_12("10-12");
+
+    /** true si esta franja es al menos tan estricta como [other]. */
+    fun isAtLeastAsStrictAs(other: AgeBand): Boolean = ordinal <= other.ordinal
+
+    companion object {
+        /** La más estricta: valor por defecto en la app y en el servidor cuando falta o es desconocida. */
+        val STRICTEST: AgeBand = AGES_4_6
+
+        fun fromWire(value: String?): AgeBand? {
+            val clean = value?.trim() ?: return null
+            return entries.firstOrNull { it.wireName == clean }
+        }
+
+        /** Valor del cable → franja; ausente o desconocido → [STRICTEST]. */
+        fun fromWireOrStrictest(value: String?): AgeBand = fromWire(value) ?: STRICTEST
+    }
+}
 
 /**
  * Lista cerrada de funciones que los padres pueden desactivar (control parental PC-07): cada juego
