@@ -3,6 +3,7 @@ package com.petpal.app
 import android.app.Application
 import com.petpal.app.platform.AndroidSpeechToText
 import com.petpal.app.platform.AndroidSkinStore
+import com.petpal.app.platform.AndroidRecentWordsStore
 import com.petpal.app.platform.AndroidThemeStore
 import com.petpal.app.ui.ThemeStore
 import com.petpal.shared.skins.SkinStore
@@ -58,6 +59,11 @@ class AppContainer(app: Application) {
     val gameSounds: GameSounds by lazy { SynthGameSounds() }
     // «Pastel de letras»: palabras nuevas del servidor (generadas por la IA y filtradas) con la lista local de respaldo.
     val letterCakeWords: LetterCakeWordBank by lazy {
-        LetterCakeWordBank(::readLocalWords, RemoteWordsClient(httpClient, endpoint = { backendSettings.current }))
+        LetterCakeWordBank(
+            ::readLocalWords,
+            RemoteWordsClient(httpClient, endpoint = { backendSettings.current }),
+            // Las recientes se guardan para no repetirlas al volver a abrir la app.
+            recent = AndroidRecentWordsStore(app),
+        )
     }
 }

@@ -49,8 +49,53 @@ class LetterCakeWordBankTest {
         bank.refill("es")
         assertTrue(first.text in asked.orEmpty(), "Pide evitar lo ya jugado")
         assertEquals(2, bank.freshCount("es"))
-        assertEquals(listOf("globo", "cometa"), listOf(bank.next("es").text, bank.next("es").text))
+        assertEquals(setOf("globo", "cometa"), setOf(bank.next("es").text, bank.next("es").text))
         assertTrue(bank.next("es").text in setOf("gato", "perro", "oso"), "Agotadas las nuevas, vuelve a la lista local")
+    }
+
+    @Test
+    fun serverIsAskedToAvoidTheLocalListAndRepeatsAreDropped() = runTest {
+        // La IA tiende a proponer las palabras más comunes, que ya están en la lista local.
+        var asked: List<String> = emptyList()
+        val remote = RemoteWords { _, _, avoid ->
+            asked = avoid
+            listOf(word("gato"), word("tortuga"), word("perro"), word("uvas"))
+        }
+        val bank = LetterCakeWordBank({ localText }, remote, Random(1))
+        bank.refill("es")
+        assertTrue(asked.containsAll(listOf("gato", "perro", "oso")), "Pide evitar toda la lista local")
+        assertEquals(setOf("tortuga", "uvas"), setOf(bank.next("es").text, bank.next("es").text))
+    }
+
+    @Test
+    fun recentWordsSurviveRestartSoLocalOnesDoNotRepeat() = runTest {
+        // Al volver a abrir la app no deben salir las mismas palabras locales.
+        val saved = mutableListOf<String>()
+        val store = object : com.petpal.shared.games.lettercake.RecentWordsStore {
+            override fun load(): List<String> = saved.toList()
+            override fun save(words: List<String>) { saved.clear(); saved.addAll(words) }
+        }
+        val first = LetterCakeWordBank({ localText }, RemoteWords.None, Random(3), store)
+        val a = first.next("es").text
+        val b = first.next("es").text
+        // «Reinicio»: otro banco con el mismo almacén.
+        val second = LetterCakeWordBank({ localText }, RemoteWords.None, Random(3), store)
+        val c = second.next("es").text
+        assertEquals(setOf("gato", "perro", "oso"), setOf(a, b, c), "La tercera es la que no se jugó")
+    }
+
+    @Test
+    fun serverWordsArePlayedInRandomOrder() = runTest {
+        val sent = listOf("globo", "cometa", "tortuga", "uvas", "nube", "abeja", "fresa", "pelota")
+        val remote = RemoteWords { _, _, _ -> sent.map(::word) }
+        val orders = (1..5).map { seed ->
+            val bank = LetterCakeWordBank({ localText }, remote, Random(seed))
+            bank.refill("es")
+            List(sent.size) { bank.next("es").text }
+        }
+        orders.forEach { assertEquals(sent.toSet(), it.toSet(), "Juega todas las recibidas") }
+        assertTrue(orders.any { it != sent }, "No siempre en el orden en que llegan")
+        assertTrue(orders.toSet().size > 1, "Distintas partidas, distinto orden")
     }
 
     @Test

@@ -17,6 +17,23 @@ fun interface RemoteWords {
 }
 
 /**
+ * Puerto: palabras jugadas hace poco, guardadas en el dispositivo para que no se repitan al volver a
+ * abrir la app. Solo las palabras del juego, ningún dato del niño.
+ */
+interface RecentWordsStore {
+    fun load(): List<String>
+    fun save(words: List<String>)
+
+    companion object {
+        /** Sin guardar (tests, vistas previas): se olvidan al cerrar la app. */
+        val None = object : RecentWordsStore {
+            override fun load(): List<String> = emptyList()
+            override fun save(words: List<String>) = Unit
+        }
+    }
+}
+
+/**
  * Banco de palabras de «Pastel de letras»: primero las palabras nuevas que trae el servidor; si no
  * hay (sin conexión, error, servidor antiguo), la lista local de los recursos de la app. No repite
  * palabras recientes y vuelve a pedir cuando quedan pocas. Las palabras del servidor se validan otra
@@ -27,13 +44,16 @@ class LetterCakeWordBank(
     private val loadLocal: suspend (language: String) -> String,
     private val remote: RemoteWords = RemoteWords.None,
     private val random: Random = Random,
+    private val recent: RecentWordsStore = RecentWordsStore.None,
 ) {
     private val mutex = Mutex()
     private val local = HashMap<String, List<CakeWord>>()
     private val fresh = HashMap<String, ArrayDeque<CakeWord>>()
     private val refilling = HashSet<String>()
     /** Palabras ya jugadas en esta sesión (las más recientes), de cualquier origen. */
-    private val played = ArrayDeque<String>()
+    private val played: ArrayDeque<String> by lazy {
+        ArrayDeque(runCatching { recent.load() }.getOrDefault(emptyList()).takeLast(MAX_PLAYED))
+    }
 
     /** Siguiente palabra para [language]: una nueva del servidor si hay, si no una de la lista local. */
     suspend fun next(language: String): CakeWord = mutex.withLock {
@@ -51,7 +71,11 @@ class LetterCakeWordBank(
         val avoid = mutex.withLock {
             val queued = fresh[language].orEmpty()
             if (queued.size >= LOW_WATER || !refilling.add(language)) return
-            (played + queued.map { it.text }).distinct()
+            // También la lista local: si no, la IA propone casi siempre las palabras más comunes
+            // (gato, flor, fresa…), que ya están en ella, y no aporta variedad. Lo local va primero
+            // por si el servidor recorta la lista.
+            val localTexts = local.getOrPut(language) { LetterCakeWords.parse(loadLocal(language)) }.map { it.text }
+            (localTexts + played + queued.map { it.text }).distinct()
         }
         try {
             val received = try {
@@ -65,6 +89,8 @@ class LetterCakeWordBank(
                 .map { it.copy(text = it.text.trim().lowercase()) }
                 .filter { LetterCakeWords.isValid(it, language) && it.text !in avoid }
                 .distinctBy { it.text }
+                // Orden aleatorio: no depender del orden en que las propone el modelo o el servidor.
+                .shuffled(random)
             mutex.withLock { fresh.getOrPut(language) { ArrayDeque() }.addAll(valid) }
         } finally {
             mutex.withLock { refilling.remove(language) }
@@ -77,6 +103,7 @@ class LetterCakeWordBank(
     private fun markPlayed(word: CakeWord): CakeWord {
         played.addLast(word.text)
         if (played.size > MAX_PLAYED) played.removeFirst()
+        runCatching { recent.save(played.toList()) }
         return word
     }
 

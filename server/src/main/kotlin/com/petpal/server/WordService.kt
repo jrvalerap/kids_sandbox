@@ -73,7 +73,7 @@ class WordService(
     companion object {
         private val log = LoggerFactory.getLogger(WordService::class.java)
         const val MAX_COUNT = 20
-        const val MAX_AVOID = 60
+        const val MAX_AVOID = 120
         /** Palabras que se piden al modelo por tanda (se filtran y se reparten entre peticiones). */
         const val BATCH = 24
         const val CACHE_MILLIS = 15 * 60 * 1000L
