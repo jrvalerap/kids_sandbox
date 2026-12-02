@@ -10,3 +10,5 @@ captures/
 *.keystore
 .claude/settings.local.json
 *.stackdump
+# Resultados de evaluaciones (contienen texto del modelo): nunca al repositorio
+evals/runs/
