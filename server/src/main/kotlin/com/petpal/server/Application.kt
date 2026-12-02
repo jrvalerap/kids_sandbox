@@ -215,7 +215,13 @@ fun Application.module(
                 throw HttpError(HttpStatusCode.PayloadTooLarge, "payload_too_large", "Request too large.")
             }
 
-            val request = ChatValidation.validate(call.receive<ChatRequest>())
+            val validated = ChatValidation.validate(call.receive<ChatRequest>())
+            // Contexto del filtro (juegos y modo apoyo) y franja ya validada (ausente o desconocida → la más estricta).
+            val safetyContext = SafetyContext.of(validated)
+            val band = AgeBand.fromWireOrStrictest(validated.ageBand)
+            // Turnos de la mascota reenviados por la app: los manipulados no llegan al modelo (solo se registra cuántos).
+            val (request, replacedPetTurns) = PetTurnGuard.sanitize(validated, safetyFilter, band, safetyContext)
+            if (replacedPetTurns > 0) log.info("history pet_turns_replaced={}", replacedPetTurns)
             // Señales de riesgo del último turno (los cerebros añaden la nota al contexto): solo la categoría.
             RiskSignals.forHistory(request.history).forEach { log.info("risk signal={}", it.wireName) }
 
@@ -223,8 +229,6 @@ fun Application.module(
                 try {
                     // Juegos y canto desactivados por los padres no llegan a la app, sea cual sea el cerebro.
                     val features = FeatureSet.of(request)
-                    // Franja de edad ya validada (ausente o desconocida → la más estricta).
-                    val band = AgeBand.fromWireOrStrictest(request.ageBand)
                     brain.reply(request)
                         .filter { features.allows(it) }
                         .catch { e ->
@@ -233,8 +237,8 @@ fun Application.module(
                             emit(ChatEvent.Error("internal_error", ServerTexts.forLocale(request.locale).internalError))
                         }
                         // Filtro de salida sea cual sea el cerebro: cada frase se revisa antes de salir.
-                        // Con el contexto de juego (avisos y nombres de juegos recientes) para no cortar sus palabras.
-                        .applyOutputSafety(safetyFilter, band, request.locale, SafetyContext.of(request))
+                        // Con el contexto de juego (para no cortar sus palabras) y el modo apoyo (para no tragarse una ayuda).
+                        .applyOutputSafety(safetyFilter, band, request.locale, safetyContext)
                         .collect { event ->
                             writeStringUtf8(PetJson.encodeToString(ChatEvent.serializer(), event) + "\n")
                             flush()
