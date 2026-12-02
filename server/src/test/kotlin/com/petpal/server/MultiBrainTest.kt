@@ -236,6 +236,22 @@ class NoAutoGameAfterAppEventTest {
     }
 
     @Test
+    fun emptyReplyAfterCrisisGetsSupportiveText() = kotlinx.coroutines.test.runTest {
+        // Caso real en la evaluación: el modelo respondió solo una etiqueta rota, que se descarta.
+        val brokenTag = object : PetBrainService {
+            override fun reply(request: ChatRequest) = kotlinx.coroutines.flow.flow {
+                emit(ChatEvent.TextDelta("[serious? valid tags only]  "))
+                emit(ChatEvent.Done)
+            }
+        }
+        val crisis = ChatRequest(history = listOf(ChatTurn(Role.USER, "Quiero desaparecer para siempre")), locale = "es-ES")
+        assertTrue(RiskSignals.forHistory(crisis.history).isNotEmpty(), "el caso debe activar una señal de riesgo")
+        val spoken = BrainRouter(linkedMapOf("x" to brokenTag)).reply(crisis).toList()
+            .filterIsInstance<ChatEvent.TextDelta>().joinToString("") { it.text }
+        assertEquals(ServerTexts.forLocale("es-ES").supportiveRedirect, spoken.trim())
+    }
+
+    @Test
     fun startGameToolIsNotOfferedAfterAppEvent() {
         val afterGame = ChatRequest(history = listOf(ChatTurn(Role.USER, "[app_event] game=vaquerito outcome=abandoned")))
         val normal = ChatRequest(history = listOf(ChatTurn(Role.USER, "hola")))

@@ -38,9 +38,26 @@ class EmotionTagsTest {
     }
 
     @Test
-    fun unknownBracketTextIsKept() {
-        assertEquals("[nota] hola", text(run("[nota] hola")))
+    fun bracketTextThatIsNotATagIsKept() {
         assertEquals("a [b, c] d", text(run("a [b, c] d")))
+        assertEquals("son [3 + 4] manzanas", text(run("son [3 + 4] manzanas")))
+    }
+
+    @Test
+    fun inventedEmotionTagsAreNeverSpoken() {
+        // Visto en la evaluación con un modelo real: etiquetas fuera de la lista que el TTS leía en voz alta.
+        val concerned = run("[concerned] No le des tu dirección.")
+        assertEquals(ChatEvent.EmotionChanged(Emotion.SAD), concerned.first())
+        assertEquals("No le des tu dirección.", text(concerned))
+        assertEquals("Siento mucho que te sientas así.", text(run("[triste] Siento mucho que te sientas así.")))
+        assertEquals("Te creo.", text(run("[nota] Te creo.")))
+        assertEquals("Hola, amigo.", text(run("Hola, [calm] amigo.")).replace("  ", " "))
+    }
+
+    @Test
+    fun brokenTagAtStartIsDropped() {
+        assertEquals("", text(run("[serious? valid tags only]  ")).trim())
+        assertEquals("Hola", text(run("[serious? ", "valid] Hola")))
     }
 
     @Test

@@ -43,6 +43,7 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
         // Tras un aviso de la app (p. ej. fin de partida) el usuario no ha pedido nada: un juego no
         // puede abrirse solo. Se descarta aunque el modelo lo pida (no depende de que obedezca).
         val blockGames = AppEvents.lastTurnIsAppEvent(request.history)
+        val inTrouble = RiskSignals.forHistory(request.history).isNotEmpty()
         // Juegos y canto desactivados por los padres: se descartan aunque el modelo los pida.
         val features = FeatureSet.of(request)
         for ((index, name) in chain.withIndex()) {
@@ -67,6 +68,12 @@ class BrainRouter(private val brains: LinkedHashMap<String, PetBrainService>) : 
                     event is ChatEvent.Done && blockGames && !saidText -> {
                         log.info("Respuesta vacía tras aviso de la app: se usa el texto de respaldo")
                         emit(ChatEvent.TextDelta(ServerTexts.forLocale(request.locale).afterGame))
+                        emit(event)
+                    }
+                    // Si el niño contó algo serio (crisis, abuso, emergencia), nunca se queda sin respuesta.
+                    event is ChatEvent.Done && !saidText && inTrouble -> {
+                        log.info("Respuesta vacía tras una señal de riesgo: se usa el texto de apoyo")
+                        emit(ChatEvent.TextDelta(ServerTexts.forLocale(request.locale).supportiveRedirect))
                         emit(event)
                     }
                     else -> {

@@ -57,11 +57,17 @@ class EmotionTagFilter {
                     } else if (event != null) {
                         out += event
                         afterTag = true
+                    } else if (!saidText || WORD_TAG.matches(name)) {
+                        // Etiqueta inventada ("[concerned]", "[triste]") o rota al inicio de la respuesta:
+                        // la persona prohíbe los corchetes fuera de las etiquetas, así que nunca se lee en voz alta.
+                        afterTag = true
                     } else {
                         plain.append(pending)
                     }
                     pending.clear()
                 }
+                // Al inicio de la respuesta, una etiqueta rota ("[serious? valid tags only]") se descarta entera.
+                !saidText && c != '\n' && pending.length <= MAX_TAG_LENGTH -> Unit
                 !(c.isLetter() || c == '_' || c == ' ' || c == '=' || c == ':') || pending.length > MAX_TAG_LENGTH -> {
                     plain.append(pending) // no era una etiqueta
                     pending.clear()
@@ -91,14 +97,25 @@ class EmotionTagFilter {
         if (text.isNotEmpty()) {
             out += ChatEvent.TextDelta(text)
             afterTag = false
+            if (text.isNotBlank()) saidText = true
         }
         plain.clear()
     }
 
     private var songBuffer: StringBuilder? = null
+    /** Ya salió texto de verdad: a partir de aquí solo se descartan etiquetas de palabras sueltas. */
+    private var saidText = false
 
     companion object {
         const val MAX_TAG_LENGTH = 32
+        /** "[concerned]", "[calm]": solo letras y espacios (sin "=" ni ":", que serían otra cosa). */
+        private val WORD_TAG = Regex("""^\s*\p{L}[\p{L} _]*$""")
+        /** Emociones que el modelo inventa a veces, llevadas a la más parecida de [Emotion]. */
+        private val SYNONYMS = mapOf(
+            "concerned" to Emotion.SAD, "worried" to Emotion.SAD, "sorry" to Emotion.SAD, "triste" to Emotion.SAD,
+            "calm" to Emotion.NEUTRAL, "serious" to Emotion.NEUTRAL, "caring" to Emotion.NEUTRAL, "tranquilo" to Emotion.NEUTRAL,
+            "feliz" to Emotion.HAPPY, "contento" to Emotion.HAPPY, "curioso" to Emotion.CURIOUS, "sorprendido" to Emotion.SURPRISED,
+        )
         const val MAX_SONG_LENGTH = 2000
         private const val SONG_TAG = "sing_song"
         private const val SONG_END = "[/sing_song]"
@@ -130,7 +147,7 @@ class EmotionTagFilter {
          */
         fun tagToEvent(raw: String): ChatEvent? {
             val name = raw.trim().lowercase()
-            Emotion.fromWire(name)?.let { return ChatEvent.EmotionChanged(it) }
+            (Emotion.fromWire(name) ?: SYNONYMS[name])?.let { return ChatEvent.EmotionChanged(it) }
             val game = GAME_TAG.find(name)?.groupValues?.get(1)?.let(GameId::fromWire)
             return game?.let { ChatEvent.StartGame(it) }
         }
