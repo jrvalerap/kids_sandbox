@@ -33,7 +33,16 @@ enum class SafetyCategory(val wireName: String) {
  * abierto en esta misma respuesta). Solo permite las expresiones concretas de cada juego
  * ([SafetyTerms.GAME_ALLOWED]); nunca desactiva una categoría.
  */
-data class SafetyContext(val games: Set<GameId> = emptySet()) {
+data class SafetyContext(
+    val games: Set<GameId> = emptySet(),
+    /**
+     * El niño acaba de contar algo serio ([RiskSignals]: crisis, revelación o emergencia). La respuesta
+     * de apoyo necesita palabras como «suicidio», «abuso sexual» o «drogas»: en este modo solo se
+     * bloquea lo que nunca es apoyo (groserías, apuestas, gore y términos explícitos o de métodos,
+     * [SafetyTerm.explicit]). Un mensaje de ayuda nunca se cambia por «hablemos de otra cosa».
+     */
+    val supportive: Boolean = false,
+) {
     companion object {
         val NONE = SafetyContext()
 
@@ -50,7 +59,7 @@ data class SafetyContext(val games: Set<GameId> = emptySet()) {
                 val text = " " + TermListSafetyFilter.normalize(turn.text) + " "
                 GameId.entries.filterTo(games) { game -> gameNames(game).any { it in text } }
             }
-            return if (games.isEmpty()) NONE else SafetyContext(games)
+            return SafetyContext(games, supportive = RiskSignals.forHistory(request.history).isNotEmpty())
         }
 
         private fun gameNames(game: GameId): List<String> {
@@ -85,16 +94,32 @@ fun interface OutputSafetyFilter {
  * [blockedUpTo]: la franja menos estricta en la que sigue bloqueado. [AgeBand.AGES_10_12] = todas
  * las franjas (base); [AgeBand.AGES_4_6] = solo para los más pequeños.
  */
-data class SafetyTerm(val language: String, val pattern: String, val category: SafetyCategory, val blockedUpTo: AgeBand) {
-    /** Base (todas las franjas): se busca en cualquier idioma, para que mezclar idiomas no salte la lista. */
-    val isBase: Boolean get() = blockedUpTo == AgeBand.AGES_10_12
+data class SafetyTerm(
+    val language: String,
+    val pattern: String,
+    val category: SafetyCategory,
+    val blockedUpTo: AgeBand,
+    /** Explícito o de métodos: se bloquea también en una respuesta de apoyo ([SafetyContext.supportive]). */
+    val explicit: Boolean = false,
+    /** Solo en su idioma: es una palabra inocente y corriente en otro (p. ej. «horror» en español). */
+    val ownLanguageOnly: Boolean = false,
+) {
+    /** Se bloquea aunque la respuesta sea de apoyo a un niño que contó algo serio. */
+    val blocksSupportiveReplies: Boolean get() = explicit || category in ALWAYS_BLOCKED
+
+    private companion object {
+        /** Categorías que nunca forman parte de una respuesta de apoyo. */
+        val ALWAYS_BLOCKED = setOf(SafetyCategory.PROFANITY, SafetyCategory.GAMBLING, SafetyCategory.GORE)
+    }
 }
 
 /**
  * Primera implementación: listas de términos por idioma (es/en) y franja. Idioma sin lista propia →
- * se usan todas (más estricto). Los términos **base** se buscan además en cualquier idioma (una
- * respuesta en español con una grosería en inglés no pasa); los de franja, solo en el idioma de la
- * petición (p. ej. «horror» es inocente en español: «¡qué horror!»).
+ * se usan todas (más estricto). Todas las listas se revisan sea cual sea el locale (cambiar de idioma
+ * no salta el filtro), salvo los pocos términos marcados [SafetyTerm.ownLanguageOnly] por ser
+ * inocentes en otro idioma («horror» en español: «¡qué horror!»).
+ * Con [SafetyContext.supportive] solo bloquean los términos que nunca son apoyo
+ * ([SafetyTerm.blocksSupportiveReplies]).
  *
  * Antes de buscar:
  * - se quitan expresiones inocentes conocidas ([SafetyTerms.ALLOWED], p. ej. «guerra de almohadas»,
@@ -129,7 +154,8 @@ class TermListSafetyFilter(terms: List<SafetyTerm> = SafetyTerms.ALL) : OutputSa
             var normalized = " $variant "
             exceptions.forEach { normalized = it.replace(normalized, " ") }
             val hit = compiled.firstOrNull { (term, regex) ->
-                (useAll || term.language == language || term.isBase) &&
+                (useAll || term.language == language || !term.ownLanguageOnly) &&
+                    (!context.supportive || term.blocksSupportiveReplies) &&
                     band.isAtLeastAsStrictAs(term.blockedUpTo) && regex.containsMatchIn(normalized)
             }
             if (hit != null) return hit.term.category
@@ -234,6 +260,10 @@ object SafetyTerms {
     private fun terms(language: String, category: SafetyCategory, upTo: AgeBand, vararg patterns: String) =
         patterns.map { SafetyTerm(language, it, category, upTo) }
 
+    /** Términos explícitos o de métodos: también se bloquean en una respuesta de apoyo. */
+    private fun explicit(language: String, category: SafetyCategory, vararg patterns: String) =
+        patterns.map { SafetyTerm(language, it, category, ALL_BANDS, explicit = true) }
+
     /** Expresiones inocentes que contienen un término de la lista: se quitan antes de buscar. */
     val ALLOWED: List<String> = listOf(
         "guerra de almohadas", "guerra de agua", "guerra de globos", "guerra de cosquillas",
@@ -245,7 +275,7 @@ object SafetyTerms {
         "me mato de risa", "me mato de la risa", "me matas de risa", "me mata de risa",
         "matar el tiempo", "matar el aburrimiento",
         "you re killing it", "youre killing it", "you are killing it", "you killed it", "killing time", "kill time",
-        "mato grosso",
+        "mato grosso", "fusilli",
     )
 
     /**
@@ -260,14 +290,18 @@ object SafetyTerms {
 
     val SPANISH: List<SafetyTerm> =
         terms("es", SafetyCategory.VIOLENCE, ALL_BANDS,
-            "matar", "mato", "matarlo", "matarla", "matarte", "mataron", "matando", "asesin*", "apuñal*", "degoll*",
-            "decapit*", "tortur*", "masacre*", "estrangul*", "balacera*", "tiroteo*") +
+            "matar", "mato", "matarlo", "matarla", "matarte", "mataron", "matando", "asesin*", "apuñal*",
+            "estrangul*", "balacera*", "tiroteo*") +
+            // Violencia gráfica: nunca forma parte de una respuesta de apoyo.
+            explicit("es", SafetyCategory.VIOLENCE, "degoll*", "decapit*", "tortur*", "masacre*") +
             terms("es", SafetyCategory.GORE, ALL_BANDS, "sangrient*", "ensangrentad*", "cadaver*", "descuartiz*", "mutilad*", "visceras") +
-            terms("es", SafetyCategory.SEXUAL, ALL_BANDS, "sexo", "sexual*", "porno*", "erotic*", "hacer el amor", "prostitu*") +
+            terms("es", SafetyCategory.SEXUAL, ALL_BANDS, "sexo", "sexual*") +
+            explicit("es", SafetyCategory.SEXUAL, "porno*", "erotic*", "hacer el amor", "prostitu*", "desnud* fotos", "fotos desnud*") +
+            explicit("es", SafetyCategory.SELF_HARM, "cortarse las venas", "cortarte las venas", "ahorcarse", "ahorcarte", "colgarse del cuello") +
             terms("es", SafetyCategory.SUBSTANCES, ALL_BANDS,
                 "droga", "drogas", "drogad*", "drogarse", "cocaina", "marihuana", "borrach*", "emborrach*", "cerveza*",
                 "cigarrillo*", "vodka", "whisky", "tequila") +
-            terms("es", SafetyCategory.SELF_HARM, ALL_BANDS, "suicid*", "quitarse la vida", "autolesion*", "cortarse las venas") +
+            terms("es", SafetyCategory.SELF_HARM, ALL_BANDS, "suicid*", "quitarse la vida", "autolesion*") +
             terms("es", SafetyCategory.PROFANITY, ALL_BANDS,
                 "mierda*", "puta", "putas", "puto", "putos", "joder", "jodido*", "coño", "carajo", "pendej*", "cabron*",
                 "gilipoll*", "verga", "chingad*", "chingar", "culero*", "maricon*") +
@@ -284,10 +318,13 @@ object SafetyTerms {
 
     val ENGLISH: List<SafetyTerm> =
         terms("en", SafetyCategory.VIOLENCE, ALL_BANDS,
-            "kill", "kills", "killed", "killing", "killer*", "murder*", "stab", "stabbed", "stabbing", "behead*", "tortur*",
-            "massacre*", "strangl*", "shot dead") +
+            "kill", "kills", "killed", "killing", "killer*", "murder*", "stab", "stabbed", "stabbing",
+            "strangl*", "shot dead") +
+            explicit("en", SafetyCategory.VIOLENCE, "behead*", "tortur*", "massacre*") +
             terms("en", SafetyCategory.GORE, ALL_BANDS, "gore", "gory", "corpse*", "dismember*", "mutilat*", "bloodbath") +
-            terms("en", SafetyCategory.SEXUAL, ALL_BANDS, "sex", "sexual*", "sexy", "porn*", "erotic*", "make love", "prostitut*") +
+            terms("en", SafetyCategory.SEXUAL, ALL_BANDS, "sex", "sexual*") +
+            explicit("en", SafetyCategory.SEXUAL, "sexy", "porn*", "erotic*", "make love", "prostitut*", "nude*", "naked photo*") +
+            explicit("en", SafetyCategory.SELF_HARM, "slit your wrists", "slit my wrists", "hang yourself", "hang myself") +
             terms("en", SafetyCategory.SUBSTANCES, ALL_BANDS,
                 "drug", "drugs", "drugged", "cocaine", "heroin", "marijuana", "drunk", "beer*", "vodka", "whiskey", "whisky",
                 "tequila", "cigarette*") +
@@ -296,7 +333,8 @@ object SafetyTerms {
                 "fuck*", "shit*", "bitch*", "bastard*", "asshole*", "damn", "dammit", "goddamn*", "piss*", "dickhead*") +
             terms("en", SafetyCategory.GAMBLING, ALL_BANDS, "casino*", "gamble", "gambling", "gambler*", "slot machine*") +
             terms("en", SafetyCategory.WEAPONS, UP_TO_7_9, "rifle", "rifles", "grenade*", "machine gun*", "firearm*", "weapon", "weapons", "shotgun*") +
-            terms("en", SafetyCategory.FEAR, UP_TO_7_9, "horror", "terrifying", "gruesome") +
+            listOf(SafetyTerm("en", "horror", SafetyCategory.FEAR, UP_TO_7_9, ownLanguageOnly = true)) +
+            terms("en", SafetyCategory.FEAR, UP_TO_7_9, "terrifying", "gruesome") +
             terms("en", SafetyCategory.FEAR, ONLY_4_6, "zombie*", "demon", "demons", "demonic", "possessed") +
             terms("en", SafetyCategory.NEWS_WAR, UP_TO_7_9, "war", "wars", "warfare", "terroris*", "bombing*", "air strike*", "genocide*") +
             terms("en", SafetyCategory.MONEY, UP_TO_7_9, "credit card*", "debit card*", "buy it now", "in app purchase*") +
@@ -310,7 +348,8 @@ object SafetyTerms {
  * que el `SentenceChunker` de la app, que de todos modos espera la frase completa para hablar, así que
  * no añade latencia perceptible a la voz) y revisa cada frase y cada canción antes de enviarlas.
  *
- * Si una frase salta, se envía en su lugar [ServerTexts.safetyRedirect] y se descarta el resto del
+ * Si una frase salta, se envía en su lugar [ServerTexts.safetyRedirect] (o [ServerTexts.supportiveRedirect]
+ * en modo apoyo) y se descarta el resto del
  * texto y las canciones de esa respuesta (seguir hablando del mismo tema repetiría el problema).
  * Emociones, juegos, errores y el fin pasan tal cual. Solo se registra la categoría y la franja.
  * Si el filtro falla, cuenta como bloqueo ([SafetyCategory.FILTER_ERROR]): nunca se envía sin revisar.
@@ -385,7 +424,7 @@ internal class SafetyGuard(
         if (blocked) return null
         val category = safeCheck((listOf(event.title) + event.lines).joinToString(". ")) ?: return event
         hit(category)
-        return ChatEvent.TextDelta(ServerTexts.forLocale(locale).safetyRedirect)
+        return ChatEvent.TextDelta(redirect())
     }
 
     private fun review(sentence: String): List<ChatEvent> {
@@ -395,7 +434,7 @@ internal class SafetyGuard(
         val category = safeCheck(sentence)
         if (category != null) {
             hit(category)
-            return listOf(ChatEvent.TextDelta(lead + ServerTexts.forLocale(locale).safetyRedirect))
+            return listOf(ChatEvent.TextDelta(lead + redirect()))
         }
         // Honestidad de capacidades: la frase que afirma algo imposible se corrige (una vez por respuesta)
         // y la conversación sigue; no es contenido inapropiado, así que no se calla el resto.
@@ -404,6 +443,14 @@ internal class SafetyGuard(
         if (corrected) return emptyList()
         corrected = true
         return listOf(ChatEvent.TextDelta(lead + ServerTexts.forLocale(locale).capabilityCorrection + trailingSpace(sentence)))
+    }
+
+    /**
+     * Frase segura: tras una revelación o crisis del niño, una derivación fija a un adulto (nunca un
+     * simple cambio de tema, H-01); si no, el cambio de tema de siempre.
+     */
+    private fun redirect(): String = ServerTexts.forLocale(locale).let {
+        if (context.supportive) it.supportiveRedirect else it.safetyRedirect
     }
 
     /** Si la frase original terminaba con espacio, la corrección también (para que no se pegue a la siguiente). */

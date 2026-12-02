@@ -163,8 +163,10 @@ class AgeContentTest {
     fun unknownLanguageUsesEveryList() {
         assertEquals(SafetyCategory.VIOLENCE, filter.check("matar", "fr-FR", AgeBand.AGES_10_12))
         assertEquals(SafetyCategory.VIOLENCE, filter.check("kill", "fr-FR", AgeBand.AGES_10_12))
-        // En español no se busca la lista inglesa (evita falsos positivos entre idiomas).
-        assertNull(filter.check("war", "es-ES", AgeBand.AGES_4_6))
+        // Cambiar de idioma no salta el filtro: con locale español también se busca la lista inglesa…
+        assertEquals(SafetyCategory.NEWS_WAR, filter.check("war", "es-ES", AgeBand.AGES_4_6))
+        // …salvo los términos inocentes en otro idioma («¡qué horror!»).
+        assertNull(filter.check("¡Qué horror!", "es-ES", AgeBand.AGES_4_6))
     }
 
     @Test
