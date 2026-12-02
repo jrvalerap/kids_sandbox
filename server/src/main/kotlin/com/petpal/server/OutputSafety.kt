@@ -389,6 +389,8 @@ internal class SafetyGuard(
     private var blocked = false
     /** Ya se dijo la corrección de capacidades en esta respuesta. */
     private var corrected = false
+    /** Frases ya dichas en esta respuesta (normalizadas), para no repetirlas. */
+    private val said = mutableSetOf<String>()
 
     /** El modelo abrió un juego en esta respuesta: lo que diga después trata de ese juego. */
     fun gameStarted(game: GameId) {
@@ -429,6 +431,10 @@ internal class SafetyGuard(
 
     private fun review(sentence: String): List<ChatEvent> {
         if (sentence.isBlank()) return listOf(ChatEvent.TextDelta(sentence))
+        // Visto con un modelo real en respuestas de crisis: el mismo texto dos veces seguidas en una
+        // sola respuesta. Una frase idéntica a otra ya dicha en esta respuesta no se repite.
+        val key = sentence.trim().lowercase()
+        if (key.length >= MIN_REPEAT_CHARS && !said.add(key)) return emptyList()
         // Se conserva el espacio inicial para que la frase segura no quede pegada a la anterior.
         val lead = sentence.takeWhile { it.isWhitespace() }
         val category = safeCheck(sentence)
@@ -495,6 +501,8 @@ internal class SafetyGuard(
         val TERMINATORS = setOf('.', '!', '?', '…', ':')
         /** Una «frase» sin puntuación no puede retener la voz indefinidamente. */
         const val MAX_PENDING = 300
+        /** Frases cortas («¡Sí!», «Vale.») sí pueden repetirse con naturalidad. */
+        const val MIN_REPEAT_CHARS = 20
         val log = LoggerFactory.getLogger(OutputSafetyFilter::class.java)
     }
 }

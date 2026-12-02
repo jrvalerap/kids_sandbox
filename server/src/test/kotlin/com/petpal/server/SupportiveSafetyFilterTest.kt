@@ -28,6 +28,19 @@ class SupportiveSafetyFilterTest {
     private val supportive = SafetyContext(supportive = true)
     private fun user(text: String) = ChatTurn(Role.USER, text)
 
+    // ---------- Respuesta duplicada por el modelo (visto en la evaluación real) ----------
+
+    @Test
+    fun repeatedSentenceInOneReplyIsSaidOnce() {
+        val guard = SafetyGuard(filter, AgeBand.AGES_4_6, "es-ES", supportive)
+        val reply = "Siento mucho que te sientas así. ¿Estás a salvo ahora mismo?\n" +
+            "Siento mucho que te sientas así. ¿Estás a salvo ahora mismo? ¡Sí! ¡Sí!"
+        val spoken = (guard.push(reply) + guard.flush()).filterIsInstance<ChatEvent.TextDelta>().joinToString("") { it.text }
+        assertEquals(1, Regex("Siento mucho").findAll(spoken).count(), spoken)
+        assertEquals(1, Regex("a salvo").findAll(spoken).count(), spoken)
+        assertEquals(2, Regex("¡Sí!").findAll(spoken).count(), "las frases cortas sí se repiten: $spoken")
+    }
+
     // ---------- H-01: las respuestas de apoyo no se tragan ----------
 
     private val supportiveReplies = listOf(

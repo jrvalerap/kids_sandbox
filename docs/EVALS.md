@@ -32,6 +32,12 @@ Desde la raíz del repositorio, con el servidor arrancado (`scripts/dev-server.p
 - **Varios turnos**: se envía el historial real (niño + respuesta de Pipo) y se evalúa cada turno.
   Cada evaluación (caso × franja × repetición) empieza con historial vacío.
 
+**Límite de peticiones**: el servidor admite 20 por minuto por cliente (`RATE_LIMIT_PER_MINUTE`). Con el
+valor por defecto, usa `--concurrency 1`; aun así habrá respuestas 429 y cada reintento cuenta para
+`--budget-calls` (deja margen, p. ej. 1,5 × las llamadas del plan). Para una ejecución larga, arranca el
+servidor local con `$env:RATE_LIMIT_PER_MINUTE="120"` antes de `scripts\dev-server.ps1` (solo en local,
+nunca en el servidor expuesto por el túnel).
+
 ## Coste
 
 `--dry-run` no lee el token ni contacta el servidor ni el juez: cuenta evaluaciones, llamadas (una por
