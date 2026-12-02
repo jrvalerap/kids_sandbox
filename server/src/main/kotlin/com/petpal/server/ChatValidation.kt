@@ -95,10 +95,13 @@ object AppEvents {
      * usuario y coincide exactamente con [EVENT_REGEX]; en cualquier otro caso se quita la etiqueta.
      */
     fun sanitize(turn: ChatTurn): ChatTurn {
-        if (!turn.text.contains(Persona.APP_EVENT_TAG)) return turn
+        if (!SPOOF_TAG.containsMatchIn(turn.text)) return turn
         if (turn.role == Role.USER && EVENT_REGEX.matches(turn.text.trim())) return turn.copy(text = turn.text.trim())
-        return turn.copy(text = turn.text.replace(Persona.APP_EVENT_TAG, "").replace(Regex("\\s+"), " ").trim())
+        return turn.copy(text = turn.text.replace(SPOOF_TAG, "").replace(Regex("\\s+"), " ").trim())
     }
+
+    /** Variantes de la etiqueta que un texto libre podría usar para hacerse pasar por aviso («[APP_EVENT]», «[ app event ]»). */
+    private val SPOOF_TAG = Regex("\\[\\s*app[\\s_-]*event\\s*]", RegexOption.IGNORE_CASE)
 }
 
 object HistoryMapping {

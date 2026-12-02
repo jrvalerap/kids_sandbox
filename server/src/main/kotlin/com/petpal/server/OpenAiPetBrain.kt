@@ -187,7 +187,7 @@ class OpenAiPetBrain(
             // "none" por defecto: menor latencia para voz y requisito de algunos modelos para usar herramientas.
             .apply { reasoningEffort?.let { reasoningEffort(ReasoningEffort.of(it)) } }
             // Persona estática primero (aprovecha la caché automática de prefijos) y contexto variable después.
-            .addSystemMessage(Persona.systemPrompt(FeatureSet.of(request)) + "\n\n" + Persona.contextBlock(request.locale, request.userName, request.personality, request.ageBand))
+            .addSystemMessage(Persona.systemPrompt(FeatureSet.of(request)) + "\n\n" + Persona.contextFor(request))
             // Herramientas de esta petición (sin las desactivadas por los padres); las estándar, ya traducidas.
             .apply { PetTools.specsFor(request).forEach { spec -> addTool(toolsBySpec[spec] ?: spec.toOpenAiTool()) } }
         for (turn in HistoryMapping.normalize(request.history)) {
