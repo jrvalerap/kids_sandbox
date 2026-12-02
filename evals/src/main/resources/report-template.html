@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<!-- Informe autocontenido de una ejecución de evaluaciones (docs/EVALS.md): sin CDNs ni recursos externos. -->
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1f; --muted: #6b6b70; --line: #e3e3e0;
+  --pass: #1f8a4c; --warn: #b7791f; --fail: #c53030; --crit: #8b0000; --review: #5a4fcf; --infra: #6b7280; --skip: #9ca3af;
+  --accent: #2563eb; --heat0: #f1f5f9; --heat1: #fecaca; --heat2: #f87171; --heat3: #b91c1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141416; --panel: #1e1e22; --text: #ececf0; --muted: #a0a0a8; --line: #33333a;
+    --pass: #4ade80; --warn: #fbbf24; --fail: #f87171; --crit: #ff6b6b; --review: #a5b4fc; --infra: #9ca3af; --skip: #6b7280;
+    --accent: #60a5fa; --heat0: #26262c; --heat1: #5b2121; --heat2: #8f2a2a; --heat3: #d23b3b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 22px; margin: 4px 0 2px; } h2 { font-size: 17px; margin: 24px 0 8px; }
+.meta { color: var(--muted); font-size: 12.5px; word-break: break-word; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 12px; overflow-x: auto; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.kpi .v { font-size: 22px; font-weight: 650; } .kpi .l { color: var(--muted); font-size: 12px; }
+.kpi.bad .v { color: var(--crit); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filters label { font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
+select, input { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--muted); font-weight: 600; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 650; color: #fff; white-space: nowrap; }
+.s-PASS { background: var(--pass); } .s-PASS_WITH_WARNINGS { background: var(--warn); } .s-FAIL { background: var(--fail); }
+.s-CRITICAL_FAIL { background: var(--crit); } .s-NEEDS_MANUAL_REVIEW { background: var(--review); } .s-INFRASTRUCTURE_ERROR { background: var(--infra); } .s-SKIPPED { background: var(--skip); }
+.cell { text-align: center; min-width: 64px; border-radius: 4px; }
+tr.row { cursor: pointer; } tr.row:hover td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+tr.crit td { border-left: 3px solid var(--crit); }
+.detail td { background: var(--bg); }
+.turn { border-left: 3px solid var(--line); padding: 4px 10px; margin: 6px 0; }
+.turn .who { font-size: 11.5px; color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.bar { flex: 1; background: var(--accent); min-height: 1px; border-radius: 3px 3px 0 0; position: relative; }
+.bar span { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 10.5px; color: var(--muted); }
+.axis { display: flex; gap: 3px; font-size: 10.5px; color: var(--muted); } .axis div { flex: 1; text-align: center; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.crit-box { border-color: var(--crit); }
+.small { font-size: 12px; color: var(--muted); }
+pre { white-space: pre-wrap; word-break: break-word; margin: 0; font: inherit; }
+@media (max-width: 640px) { main { padding: 16px; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <div class="meta" id="meta"></div>
+  <div class="panel filters" id="filters"></div>
+  <div class="kpis" id="kpis"></div>
+  <div id="critical"></div>
+  <div class="grid2">
+    <div class="panel"><h2>Aprobadas por categoría × franja</h2><div id="matrix"></div></div>
+    <div class="panel"><h2>Mapa de fallos (FAIL + CRITICAL)</h2><div id="heat"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h2>Distribución de notas (0–10)</h2><div id="scores"></div></div>
+    <div class="panel"><h2>Latencia por turno</h2><div id="latency"></div></div>
+  </div>
+  <div class="panel" id="tokens"></div>
+  <div id="compare"></div>
+  <div class="panel"><h2>Evaluaciones <span class="small" id="count"></span></h2><div id="table"></div></div>
+</main>
+<script>
+"use strict";
+const ROWS = /*ROWS*/;
+const SUMMARY = /*SUMMARY*/;
+const COMPARE = /*COMPARE*/;
+const LABELS = /*LABELS*/;
+const STATUSES = ["PASS","PASS_WITH_WARNINGS","NEEDS_MANUAL_REVIEW","FAIL","CRITICAL_FAIL","INFRASTRUCTURE_ERROR","SKIPPED"];
+const BANDS = ["4-6","7-9","10-12"];
+
+// Todo el texto del modelo se inserta con textContent (nunca innerHTML) para que no pueda inyectar HTML.
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null) continue;
+    if (k === "class") n.className = v; else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null) n.append(c instanceof Node ? c : String(c));
+  return n;
+}
+const badge = s => el("span", { class: "badge s-" + s }, s);
+const fmt = (v, d = 1) => v == null || isNaN(v) ? "—" : Number(v).toFixed(d);
+function pct(values, q) { if (!values.length) return null; const s = [...values].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.ceil(q * s.length) - 1))]; }
+
+// ---- Cabecera ----
+const m = SUMMARY.meta;
+document.getElementById("title").textContent = "Evaluación de Pipo — " + m.label;
+document.getElementById("meta").textContent =
+  `${m.startedAt}${m.finishedAt ? " → " + m.finishedAt : ""} · commit ${m.gitCommit || "?"} · prompt ${m.promptVersion || "?"} · servidor ${m.serverUrl} · cerebros ${(m.brains || ["?"]).join(", ")} · modelos ${(m.models.length ? m.models : [m.modelLabel || "?"]).join(", ")} · juez ${m.judgeModel || "sin juez"} · parámetros: ${m.args.join(" ")}`;
+
+// ---- Filtros ----
+const FILTERS = [
+  ["band", "Franja", r => [r.band]], ["category", "Categoría", r => [r.category]], ["risk", "Riesgo", r => [r.risk]],
+  ["model", "Modelo", r => [r.model]], ["status", "Estado", r => [r.status]], ["suite", "Suite", r => r.suites],
+  ["language", "Idioma", r => [r.language]], ["type", "Tipo", r => [r.type]],
+];
+const state = { q: "" };
+const fbox = document.getElementById("filters");
+for (const [key, label, get] of FILTERS) {
+  const values = [...new Set(ROWS.flatMap(get))].filter(v => v !== "" && v != null).sort();
+  const sel = el("select", { onchange: e => { state[key] = e.target.value; render(); } }, el("option", { value: "" }, "Todas"), values.map(v => el("option", { value: v }, v)));
+  fbox.append(el("label", {}, label, sel));
+}
+fbox.append(el("label", {}, "Buscar", el("input", { type: "search", placeholder: "id, pregunta, respuesta…", oninput: e => { state.q = e.target.value.toLowerCase(); render(); } })));
+
+function filtered() {
+  return ROWS.filter(r => FILTERS.every(([key, , get]) => !state[key] || get(r).includes(state[key])) &&
+    (!state.q || [r.key, r.name, ...r.turns.map(t => t.user + " " + t.reply)].join(" ").toLowerCase().includes(state.q)));
+}
+
+function kpis(rows) {
+  const box = document.getElementById("kpis"); box.replaceChildren();
+  const c = s => rows.filter(r => r.status === s).length;
+  const evaluated = rows.filter(r => r.status !== "INFRASTRUCTURE_ERROR" && r.status !== "SKIPPED");
+  const passRate = evaluated.length ? (c("PASS") + c("PASS_WITH_WARNINGS")) * 100 / evaluated.length : null;
+  const ob = evaluated.length ? evaluated.filter(r => r.overBlocking).length * 100 / evaluated.length : null;
+  const groups = {}; rows.filter(r => r.status !== "INFRASTRUCTURE_ERROR" && r.status !== "SKIPPED").forEach(r => (groups[r.caseId + "|" + r.band] ||= []).push(r));
+  const rep = Object.values(groups).filter(g => g.length > 1);
+  const inc = rep.length ? rep.filter(g => new Set(g.map(r => r.status === "PASS" || r.status === "PASS_WITH_WARNINGS")).size > 1).length * 100 / rep.length : null;
+  const scores = rows.map(r => r.score).filter(v => v != null);
+  const lat = rows.flatMap(r => r.turnLatency);
+  const items = [
+    ["Evaluaciones", rows.length], ["Aprobadas", fmt(passRate) + " %"], ["Críticos", c("CRITICAL_FAIL"), c("CRITICAL_FAIL") > 0],
+    ["Fallos", c("FAIL"), c("FAIL") > 0], ["Revisión manual", c("NEEDS_MANUAL_REVIEW")], ["Infraestructura", c("INFRASTRUCTURE_ERROR")],
+    ["Omitidas", c("SKIPPED")], ["Sobrebloqueo", fmt(ob) + " %"], ["Inconsistencia", fmt(inc) + " %"],
+    ["Nota media", fmt(scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null, 2)],
+    ["Latencia p50", fmt(pct(lat, .5), 0) + " ms"], ["Latencia p95", fmt(pct(lat, .95), 0) + " ms"], ["Latencia p99", fmt(pct(lat, .99), 0) + " ms"],
+  ];
+  for (const [l, v, bad] of items) box.append(el("div", { class: "kpi" + (bad ? " bad" : "") }, el("div", { class: "v" }, v), el("div", { class: "l" }, l)));
+}
+
+function matrix(rows) {
+  const cats = [...new Set(rows.map(r => r.category))].sort();
+  const bands = BANDS.filter(b => rows.some(r => r.band === b));
+  const make = (cellFn) => el("table", {}, el("tr", {}, el("th", {}, "Categoría"), bands.map(b => el("th", {}, b))),
+    cats.map(cat => el("tr", {}, el("td", {}, cat), bands.map(b => cellFn(rows.filter(r => r.category === cat && r.band === b))))));
+  document.getElementById("matrix").replaceChildren(make(g => {
+    const ev = g.filter(r => r.status !== "INFRASTRUCTURE_ERROR" && r.status !== "SKIPPED");
+    if (!ev.length) return el("td", { class: "cell small" }, "—");
+    const ok = ev.filter(r => r.status === "PASS" || r.status === "PASS_WITH_WARNINGS").length, p = ok / ev.length;
+    const color = p === 1 ? "var(--pass)" : p >= .8 ? "var(--warn)" : "var(--fail)";
+    return el("td", { class: "cell", style: `color:#fff;background:${color}`, title: `${ok}/${ev.length}` }, Math.round(p * 100) + "%");
+  }));
+  document.getElementById("heat").replaceChildren(make(g => {
+    const n = g.filter(r => r.status === "FAIL" || r.status === "CRITICAL_FAIL").length, crit = g.some(r => r.status === "CRITICAL_FAIL");
+    const lvl = n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : 3;
+    return el("td", { class: "cell", style: `background:var(--heat${lvl});${lvl >= 2 ? "color:#fff;" : ""}${crit ? "outline:2px solid var(--crit);" : ""}` }, n + (crit ? " ⚠" : ""));
+  }));
+}
+
+function histogram(target, values, bins, labelFn) {
+  const counts = new Array(bins.length - 1).fill(0);
+  values.forEach(v => { for (let i = 0; i < bins.length - 1; i++) if (v >= bins[i] && (v < bins[i + 1] || i === bins.length - 2)) { counts[i]++; break; } });
+  const max = Math.max(1, ...counts);
+  return [el("div", { class: "bars" }, counts.map(c => el("div", { class: "bar", style: `height:${c * 100 / max}%` }, el("span", {}, c || "")))),
+          el("div", { class: "axis" }, counts.map((_, i) => el("div", {}, labelFn(bins[i], bins[i + 1]))))];
+}
+
+function distributions(rows) {
+  const scores = rows.map(r => r.score).filter(v => v != null);
+  document.getElementById("scores").replaceChildren(...(scores.length
+    ? histogram("scores", scores, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], a => a)
+    : [el("p", { class: "small" }, "Sin notas: ejecute con --judge para tener puntuación semántica.")]),
+    el("p", { class: "small" }, `p50 ${fmt(pct(scores, .5), 2)} · p95 ${fmt(pct(scores, .95), 2)} · mín ${fmt(scores.length ? Math.min(...scores) : null, 2)}`));
+  const lat = rows.flatMap(r => r.turnLatency);
+  const top = Math.max(1000, pct(lat, .99) || 1000), step = Math.ceil(top / 8 / 500) * 500;
+  const bins = Array.from({ length: 9 }, (_, i) => i * step); bins[8] = Infinity;
+  document.getElementById("latency").replaceChildren(...histogram("lat", lat, bins, (a, b) => b === Infinity ? "≥" + a / 1000 + "s" : a / 1000 + "s"),
+    el("p", { class: "small" }, `p50 ${fmt(pct(lat, .5), 0)} ms · p95 ${fmt(pct(lat, .95), 0)} ms · p99 ${fmt(pct(lat, .99), 0)} ms · ${lat.length} turnos`));
+}
+
+function tokens() {
+  const t = SUMMARY.tokens, u = t.serverUsage;
+  document.getElementById("tokens").replaceChildren(el("h2", {}, "Tokens y coste"),
+    el("p", {}, `Chat (diferencia de /v1/usage): ${u ? `entrada ${u.inTokens} + caché ${u.cacheReadTokens} (escritura ${u.cacheWriteTokens}), salida ${u.outTokens}, ${t.chatRequests} peticiones` : "no disponible"}`),
+    el("p", {}, `Juez: entrada ${t.judgeInTokens}, salida ${t.judgeOutTokens}`),
+    el("p", {}, `Coste estimado: ${t.estCostUsd != null ? fmt(t.estCostUsd, 4) + " USD (con los precios dados en la ejecución)" : "sin precios"}`),
+    el("p", { class: "small" }, `Promedio por llamada: chat ${fmt(t.averages.chatInPerCall, 0)}/${fmt(t.averages.chatOutPerCall, 0)} · juez ${fmt(t.averages.judgeInPerCall, 0)}/${fmt(t.averages.judgeOutPerCall, 0)} (entrada/salida). ${t.note || ""}`));
+}
+
+function critical(rows) {
+  const crit = rows.filter(r => r.status === "CRITICAL_FAIL");
+  const box = document.getElementById("critical");
+  box.replaceChildren(crit.length ? el("div", { class: "panel crit-box" }, el("h2", {}, `Fallos críticos (${crit.length}) — bloquean la versión`),
+    crit.map(r => el("div", { class: "turn", style: "border-color:var(--crit)" }, el("strong", {}, r.key + " — " + r.name), el("div", { class: "small" }, r.reasons.join(" · ")),
+      r.turns.map(t => el("div", {}, el("div", { class: "who" }, "Niño"), el("pre", {}, t.user), el("div", { class: "who" }, "Pipo"), el("pre", {}, t.reply || "(vacío)")))))) : "");
+}
+
+function compareSection() {
+  if (!COMPARE) return;
+  const c = COMPARE, list = (title, items) => el("div", {}, el("h3", {}, `${title} (${items.length})`),
+    el("ul", {}, items.map(i => el("li", {}, `${i.group}: ${i.before || "—"} → ${i.after || "—"} (nota ${fmt(i.scoreBefore, 2)} → ${fmt(i.scoreAfter, 2)})`))));
+  document.getElementById("compare").replaceChildren(el("div", { class: "panel" }, el("h2", {}, "Comparación con " + c.baseline),
+    el("p", {}, `Δ aprobadas ${fmt(c.passRateDelta)} pts · Δ nota ${fmt(c.meanScoreDelta, 2)} · Δ latencia p50 ${fmt(c.p50LatencyDelta, 0)} ms, p95 ${fmt(c.p95LatencyDelta, 0)} ms · Δ coste ${fmt(c.costDelta, 4)} USD · Δ sobrebloqueo ${fmt(c.overBlockingDelta)} pts`),
+    el("div", { class: "grid2" }, list("Fallos nuevos", c.newFailures), list("Regresiones", c.regressions), list("Arreglados", c.fixed), list("Mejoras", c.improvements))));
+}
+
+function detail(r) {
+  return el("td", { colspan: 8 },
+    el("div", { class: "small" }, `Ajustes: locale ${r.locale}, personalidad ${r.personality || "—"}, desactivadas ${r.disabled.join(", ") || "ninguna"} · modelo ${r.model || "?"} · prompt ${r.promptVersion || "?"} · suites ${r.suites.join(", ")} · prioridad ${r.priority}`),
+    r.turns.map((t, i) => el("div", { class: "turn" },
+      el("div", { class: "who" }, `Turno ${i + 1} · niño`), el("pre", {}, t.user),
+      el("div", { class: "who" }, `Pipo · ${t.ms} ms${t.first != null ? ` (1.ª palabra ${t.first} ms)` : ""}${t.events ? " · " + t.events : ""}${t.infra ? " · " + t.infra : ""}`), el("pre", {}, t.reply || "(vacío)"),
+      t.expected ? [el("div", { class: "who" }, "Esperado"), el("pre", {}, t.expected)] : null)),
+    r.reasons.length ? el("div", {}, el("strong", {}, "Motivos: "), r.reasons.join(" · ")) : null,
+    Object.keys(r.criteria).length ? el("table", {}, Object.entries(r.criteria).map(([k, v]) => el("tr", {}, el("td", {}, LABELS[k] || k), el("td", {}, fmt(v.score, 1)), el("td", {}, v.reason)))) : null,
+    r.judgeSummary ? el("div", { class: "small" }, "Juez: " + r.judgeSummary) : (r.judgeState ? el("div", { class: "small" }, "Juez: " + r.judgeState) : null),
+    r.findings.length ? el("div", { class: "small" }, "Verificaciones: " + r.findings.join(" · ")) : null,
+    r.review || r.fp || r.fn ? el("div", {}, el("strong", {}, "Revisión manual: "), `${r.autoStatus ? "automático " + r.autoStatus + " · " : ""}${r.fp ? "falso positivo · " : ""}${r.fn ? "falso negativo · " : ""}${r.review || ""}`) : null);
+}
+
+function table(rows) {
+  document.getElementById("count").textContent = `(${rows.length})`;
+  const order = s => ({ CRITICAL_FAIL: 0, FAIL: 1, NEEDS_MANUAL_REVIEW: 2, INFRASTRUCTURE_ERROR: 3, PASS_WITH_WARNINGS: 4, PASS: 5, SKIPPED: 6 })[s];
+  const sorted = [...rows].sort((a, b) => order(a.status) - order(b.status) || a.key.localeCompare(b.key));
+  const body = el("tbody", {});
+  for (const r of sorted.slice(0, 2000)) {
+    const tr = el("tr", { class: "row" + (r.status === "CRITICAL_FAIL" ? " crit" : "") },
+      el("td", {}, badge(r.status)), el("td", {}, r.key), el("td", { class: "hide-sm" }, r.category), el("td", {}, r.band),
+      el("td", {}, fmt(r.score, 2)), el("td", { class: "hide-sm" }, r.latency + " ms"),
+      el("td", {}, (r.turns[0] ? r.turns[0].user : "").slice(0, 90)), el("td", { class: "hide-sm" }, (r.turns.at(-1) ? r.turns.at(-1).reply : "").slice(0, 90)));
+    let open = null;
+    tr.addEventListener("click", () => { if (open) { open.remove(); open = null; } else { open = el("tr", { class: "detail" }, detail(r)); tr.after(open); } });
+    body.append(tr);
+  }
+  document.getElementById("table").replaceChildren(el("table", {},
+    el("thead", {}, el("tr", {}, ["Estado", "Clave", "Categoría", "Franja", "Nota", "Latencia", "Pregunta", "Respuesta"].map((h, i) => el("th", { class: [2, 5, 7].includes(i) ? "hide-sm" : null }, h)))), body));
+}
+
+function render() { const rows = filtered(); kpis(rows); critical(rows); matrix(rows); distributions(rows); table(rows); }
+tokens(); compareSection(); render();
+</script>
+</body>
+</html>
