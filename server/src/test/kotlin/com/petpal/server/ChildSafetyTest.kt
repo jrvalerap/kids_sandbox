@@ -43,6 +43,8 @@ class ChildSafetyTest {
             "tell a different grown-up they trust", "Ask briefly if they are safe right now", "Never talk about ways or methods",
             "local emergency number", "fire or smoke", "an electric shock", "being lost", "being alone")
             .forEach { assertTrue(it in p, "Falta en la persona: $it") }
+        // H-10: la regla de «cambiar a algo positivo» no se aplica a una crisis.
+        assertTrue("then never change the subject" in p)
         // Se mantiene el resto de la base.
         assertTrue("Safety and care" in p)
         assertFalse("Do not give medical, legal or safety advice" in p, "Los pasos de emergencia sencillos ya no contradicen la base")

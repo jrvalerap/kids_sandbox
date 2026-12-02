@@ -21,7 +21,8 @@ class CapabilityHonestyTest {
     @Test
     fun personaStatesWhatPipoCannotDo() {
         val p = Persona.PERSONA
-        listOf("talk button", "no camera", "cannot call, text or message anyone", "cannot buy", "while the app is closed",
+        listOf("talk button", "no camera", "cannot call, text or message anyone", "cannot buy", "outside the app or while it is closed",
+            "do not remember past conversations",
             "Never say or pretend that you did something", "local emergency number", "Never invent or guess a phone number")
             .forEach { assertTrue(it in p, "Falta en la persona: $it") }
     }
